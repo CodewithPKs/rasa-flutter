@@ -21,6 +21,7 @@ jobs:
 
       - uses: subosito/flutter-action@v2
         with:
+          flutter-version: 3.38.6 # match the version that generated the Android template (Gradle 8.14)
           channel: stable
           cache: true
 
