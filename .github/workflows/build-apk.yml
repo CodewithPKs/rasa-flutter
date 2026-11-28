@@ -1,0 +1,58 @@
+name: Build Android APK
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write # needed to publish the release
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Write .env (public BASE_URL only — no secrets)
+        run: echo "BASE_URL=https://jiifto.in/rasa/api/v1" > .env
+
+      - name: Install dependencies
+        run: flutter pub get
+
+      - name: Build release APK
+        run: flutter build apk --release
+
+      - name: Stage APK
+        run: cp build/app/outputs/flutter-apk/app-release.apk rasa.apk
+
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: rasa-apk
+          path: rasa.apk
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: v1.0.0-build${{ github.run_number }}
+          name: Rasa v1.0.0 (build ${{ github.run_number }})
+          files: rasa.apk
+          body: |
+            Rasa Android app — staging build.
+
+            **Backend:** https://jiifto.in/rasa/api/v1
+            **Install:** download `rasa.apk`, allow "Install from unknown sources", open it.
+
+            OTP: the server is in staging mode with dev-echo on, so the verification
+            code appears on the login screen for testing (WhatsApp delivery comes later).
