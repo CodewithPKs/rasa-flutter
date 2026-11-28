@@ -1,22 +1,37 @@
 import 'package:flutter/material.dart';
 
-/// Rasa "Mela" palette — festive purple, marigold and pink. Values live only
-/// here; widgets read them through the `ColorScheme` (`AppTheme`) or `AppTones`.
+/// Rasa "Mela" palette — festive velvet-wine night, marigold + pink glow.
+/// Dark by design (the prototype's exact tokens). Values live only here;
+/// widgets read them through the `ColorScheme` (`AppTheme`) or `AppTones`.
 abstract final class AppColors {
-  /// Brand colour — festive Mela purple. Seeds the Material 3 colour scheme.
-  static const Color primary = Color(0xFF7C2FB4);
+  // ----- surfaces -----
+  static const Color bg = Color(0xFF24082F);
+  static const Color surface = Color(0xFF34113F);
+  static const Color surface2 = Color(0xFF401650);
+  static const Color line = Color(0xFF552066);
 
-  // Tones that say *why* something happened (see `AppTones`).
-  static const Color success = Color(0xFF16A34A);
-  static const Color successOnDark = Color(0xFF4ADE80);
+  // ----- text -----
+  static const Color fg = Color(0xFFFFF4E6);
+  static const Color muted = Color(0xFFCBA8D2);
 
-  /// Calm note — Mela pink.
-  static const Color sky = Color(0xFFEC4899);
+  // ----- brand accents -----
+  static const Color accent = Color(0xFFFFB627); // marigold
+  static const Color accentInk = Color(0xFF24082F); // ink on marigold
+  static const Color accentSoft = Color(0xFF4B2340);
+  static const Color pink = Color(0xFFFF2E93);
+  static const Color pinkDeep = Color(0xFF8A0E4F);
+  static const Color goldDeep = Color(0xFFB87900);
 
-  /// Warm attention — marigold.
-  static const Color apricot = Color(0xFFF59E0B);
-  static const Color apricotOnDark = Color(0xFFFBBF24);
+  // ----- tones -----
+  static const Color leaf = Color(0xFF4BE3A6);
+  static const Color leafSoft = Color(0xFF1C3B3C);
+  static const Color gold = Color(0xFFFFB627);
+  static const Color goldSoft = Color(0xFF4A2F2A);
+  static const Color danger = Color(0xFFFF5470);
+  static const Color ok = Color(0xFF4BE3A6);
 
-  /// Rating stars.
-  static const Color star = Color(0xFFF5C518);
+  static const Color star = Color(0xFFFFB627);
+
+  // Gradient used on primary buttons / highlights.
+  static const List<Color> grad = [Color(0xFFFFB627), Color(0xFFFFCB57)];
 }

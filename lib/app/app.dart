@@ -18,9 +18,9 @@ class App extends StatelessWidget {
       providers: [BlocProvider<AuthBloc>.value(value: authBloc)],
       child: MaterialApp.router(
         title: 'Rasa',
-        theme: AppTheme.light,
+        theme: AppTheme.dark,
         darkTheme: AppTheme.dark,
-        themeMode: ThemeMode.light,
+        themeMode: ThemeMode.dark,
         debugShowCheckedModeBanner: false,
         routerConfig: router,
       ),

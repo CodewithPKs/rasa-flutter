@@ -4,7 +4,7 @@ import 'package:flutter/foundation.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rasa/features/auth/presentation/login/pages/login_page.dart';
-import 'package:rasa/features/home/presentation/pages/home_page.dart';
+import 'package:rasa/features/shell/presentation/pages/home_shell.dart';
 import 'package:rasa/features/startup/presentation/pages/splash_page.dart';
 
 import 'app_routes.dart';
@@ -52,7 +52,7 @@ class AppRouter {
       GoRoute(
         path: AppRoute.home.path,
         name: AppRoute.home.name,
-        builder: (context, state) => const HomePage(),
+        builder: (context, state) => const HomeShell(),
       ),
     ],
   );
