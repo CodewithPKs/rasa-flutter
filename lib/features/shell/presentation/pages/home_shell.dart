@@ -6,7 +6,7 @@ import 'package:rasa/features/spa/presentation/bloc/spa_list_bloc.dart';
 
 import '../../../spa/presentation/pages/spa_list_tab.dart';
 import '../../../home/presentation/pages/home_tab.dart';
-import '../../../dating/presentation/pages/discover_tab.dart';
+import '../../../dating/presentation/pages/discover_page.dart';
 import '../../../events/presentation/pages/events_tab.dart';
 import '../../../profile/presentation/pages/me_tab.dart';
 import '../widgets/mela_tab_bar.dart';
@@ -38,7 +38,7 @@ class _HomeShellState extends State<HomeShell> {
           final tabs = [
             HomeTab(city: _city, onCityTap: _toggleCity, onGoTab: _go),
             SpaListTab(city: _city, onCityTap: _toggleCity),
-            const DiscoverTab(),
+            const DiscoverPage(),
             EventsTab(city: _city),
             const MeTab(),
           ];

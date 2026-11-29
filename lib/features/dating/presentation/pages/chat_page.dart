@@ -1,0 +1,220 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/theme/app_colors.dart';
+import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
+
+import '../bloc/chat_bloc.dart';
+
+class DatingChatPage extends StatelessWidget {
+  const DatingChatPage({
+    super.key,
+    required this.conversationId,
+    required this.title,
+  });
+  final String conversationId;
+  final String title;
+
+  @override
+  Widget build(BuildContext context) {
+    final myId = context.read<AuthBloc>().state.user?.id ?? '';
+    return BlocProvider(
+      create: (_) =>
+          sl<ChatBloc>()
+            ..add(ChatOpened(conversationId: conversationId, myUserId: myId)),
+      child: _ChatView(title: title),
+    );
+  }
+}
+
+class _ChatView extends StatefulWidget {
+  const _ChatView({required this.title});
+  final String title;
+  @override
+  State<_ChatView> createState() => _ChatViewState();
+}
+
+class _ChatViewState extends State<_ChatView> {
+  final _controller = TextEditingController();
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _send() {
+    final t = _controller.text.trim();
+    if (t.isEmpty) return;
+    context.read<ChatBloc>().add(ChatMessageSent(t));
+    _controller.clear();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Scaffold(
+      backgroundColor: AppColors.bg,
+      appBar: AppBar(
+        backgroundColor: AppColors.surface,
+        title: Text(
+          widget.title,
+          style: const TextStyle(
+            color: AppColors.fg,
+            fontWeight: FontWeight.w700,
+          ),
+        ),
+        iconTheme: const IconThemeData(color: AppColors.fg),
+        actions: [
+          IconButton(
+            tooltip: 'Report',
+            icon: const Icon(Icons.flag_outlined, color: AppColors.muted),
+            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text(
+                  'Reported. Our team reviews reports within 24 hours.',
+                ),
+              ),
+            ),
+          ),
+        ],
+      ),
+      body: MelaBackground(
+        child: Column(
+          children: [
+            Expanded(
+              child: BlocBuilder<ChatBloc, ChatState>(
+                builder: (context, state) {
+                  if (state.status == ChatStatus.loading ||
+                      state.status == ChatStatus.initial) {
+                    return const Center(
+                      child: CircularProgressIndicator(color: AppColors.accent),
+                    );
+                  }
+                  final msgs = state.messages;
+                  return ListView.builder(
+                    padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
+                    itemCount: msgs.length + 1,
+                    itemBuilder: (_, i) {
+                      if (i == 0) {
+                        return const Padding(
+                          padding: EdgeInsets.only(bottom: 10),
+                          child: Text(
+                            'Aaj match hua · Pehli baar public place pe milo',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              color: AppColors.muted,
+                              fontSize: 12,
+                            ),
+                          ),
+                        );
+                      }
+                      final m = msgs[i - 1];
+                      return Align(
+                        alignment: m.fromMe
+                            ? Alignment.centerRight
+                            : Alignment.centerLeft,
+                        child: Container(
+                          margin: const EdgeInsets.symmetric(vertical: 3),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 10,
+                          ),
+                          constraints: BoxConstraints(
+                            maxWidth: MediaQuery.of(context).size.width * 0.75,
+                          ),
+                          decoration: BoxDecoration(
+                            color: m.fromMe
+                                ? AppColors.accent
+                                : AppColors.surface2,
+                            borderRadius: BorderRadius.only(
+                              topLeft: const Radius.circular(18),
+                              topRight: const Radius.circular(18),
+                              bottomLeft: Radius.circular(m.fromMe ? 18 : 4),
+                              bottomRight: Radius.circular(m.fromMe ? 4 : 18),
+                            ),
+                          ),
+                          child: Text(
+                            m.text,
+                            style: TextStyle(
+                              color: m.fromMe
+                                  ? AppColors.accentInk
+                                  : AppColors.fg,
+                              height: 1.35,
+                            ),
+                          ),
+                        ),
+                      );
+                    },
+                  );
+                },
+              ),
+            ),
+            _composer(context),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _composer(BuildContext context) {
+    return Container(
+      padding: EdgeInsets.fromLTRB(
+        12,
+        10,
+        12,
+        10 + MediaQuery.of(context).padding.bottom,
+      ),
+      decoration: const BoxDecoration(
+        color: Color(0xF2341143),
+        border: Border(top: BorderSide(color: AppColors.line)),
+      ),
+      child: Row(
+        children: [
+          Expanded(
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              height: 48,
+              decoration: BoxDecoration(
+                color: const Color(0x12FFFFFF),
+                borderRadius: BorderRadius.circular(16),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: Center(
+                child: TextField(
+                  controller: _controller,
+                  style: const TextStyle(color: AppColors.fg),
+                  textInputAction: TextInputAction.send,
+                  onSubmitted: (_) => _send(),
+                  decoration: const InputDecoration(
+                    isCollapsed: true,
+                    border: InputBorder.none,
+                    hintText: 'Message',
+                    hintStyle: TextStyle(color: AppColors.muted),
+                  ),
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          GestureDetector(
+            onTap: _send,
+            child: Container(
+              width: 48,
+              height: 48,
+              decoration: const BoxDecoration(
+                color: AppColors.accent,
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(
+                Icons.send_rounded,
+                color: AppColors.accentInk,
+                size: 22,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}

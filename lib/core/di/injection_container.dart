@@ -28,6 +28,13 @@ import 'package:rasa/features/spa/domain/usecases/browse_spas.dart';
 import 'package:rasa/features/spa/domain/usecases/spa_booking_usecases.dart';
 import 'package:rasa/features/spa/presentation/bloc/spa_list_bloc.dart';
 import 'package:rasa/features/spa/presentation/bloc/spa_detail_bloc.dart';
+import 'package:rasa/features/dating/data/datasources/dating_remote_data_source.dart';
+import 'package:rasa/features/dating/data/repositories/dating_repository_impl.dart';
+import 'package:rasa/features/dating/domain/repositories/dating_repository.dart';
+import 'package:rasa/features/dating/domain/usecases/dating_usecases.dart';
+import 'package:rasa/features/dating/presentation/bloc/discover_bloc.dart';
+import 'package:rasa/features/dating/presentation/bloc/chats_bloc.dart';
+import 'package:rasa/features/dating/presentation/bloc/chat_bloc.dart';
 
 final GetIt sl = GetIt.instance;
 
@@ -39,6 +46,34 @@ void configureDependencies() {
   _registerPayments();
   _registerSpaData();
   registerSpaFeature();
+  _registerDatingData();
+  registerDatingFeature();
+}
+
+void _registerDatingData() {
+  sl
+    ..registerLazySingleton<DatingRemoteDataSource>(
+      () => DatingRemoteDataSourceImpl(networking: sl()),
+    )
+    ..registerLazySingleton<DatingRepository>(
+      () => DatingRepositoryImpl(remote: sl()),
+    );
+}
+
+void registerDatingFeature() {
+  sl
+    ..registerLazySingleton(() => GetDatingFeed(sl()))
+    ..registerLazySingleton(() => SwipeProfile(sl()))
+    ..registerLazySingleton(() => GetDatingMatches(sl()))
+    ..registerLazySingleton(() => GetDatingConversations(sl()))
+    ..registerLazySingleton(() => GetDatingMessages(sl()))
+    ..registerLazySingleton(() => SendDatingMessage(sl()))
+    ..registerLazySingleton(() => MarkConversationRead(sl()))
+    ..registerFactory(() => DiscoverBloc(getFeed: sl(), swipe: sl()))
+    ..registerFactory(() => ChatsBloc(getMatches: sl(), getConversations: sl()))
+    ..registerFactory(
+      () => ChatBloc(getMessages: sl(), sendMessage: sl(), markRead: sl()),
+    );
 }
 
 void _registerPayments() {
