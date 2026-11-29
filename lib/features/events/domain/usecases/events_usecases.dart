@@ -73,3 +73,56 @@ class DisableNearby implements UseCase<Unit, String> {
   Future<Either<Failure, Unit>> call(String eventId) =>
       _r.disableNearby(eventId);
 }
+
+class GetOrganiserStatus implements UseCase<bool, NoParams> {
+  const GetOrganiserStatus(this._r);
+  final EventsRepository _r;
+  @override
+  Future<Either<Failure, bool>> call(NoParams _) => _r.organiserStatus();
+}
+
+class CreateUserEvent implements UseCase<Event, CreateEventParams> {
+  const CreateUserEvent(this._r);
+  final EventsRepository _r;
+  @override
+  Future<Either<Failure, Event>> call(CreateEventParams p) => _r.createEvent(
+    title: p.title,
+    venue: p.venue,
+    city: p.city,
+    lng: p.lng,
+    lat: p.lat,
+    startAtIso: p.startAtIso,
+    priceMinor: p.priceMinor,
+    capacity: p.capacity,
+  );
+}
+
+class CreateEventParams extends Equatable {
+  const CreateEventParams({
+    required this.title,
+    required this.venue,
+    required this.city,
+    required this.lng,
+    required this.lat,
+    required this.startAtIso,
+    required this.priceMinor,
+    required this.capacity,
+  });
+  final String title;
+  final String venue;
+  final String city;
+  final double lng;
+  final double lat;
+  final String startAtIso;
+  final int priceMinor;
+  final int capacity;
+  @override
+  List<Object?> get props => [
+    title,
+    venue,
+    city,
+    startAtIso,
+    priceMinor,
+    capacity,
+  ];
+}

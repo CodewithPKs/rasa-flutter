@@ -61,4 +61,31 @@ class EventsRepositoryImpl implements EventsRepository {
         await _remote.disableNearby(eventId);
         return unit;
       });
+
+  @override
+  Future<Either<Failure, bool>> organiserStatus() =>
+      _guard(() => _remote.organiserStatus());
+
+  @override
+  Future<Either<Failure, Event>> createEvent({
+    required String title,
+    required String venue,
+    required String city,
+    required double lng,
+    required double lat,
+    required String startAtIso,
+    required int priceMinor,
+    required int capacity,
+  }) => _guard(
+    () => _remote.createEvent(
+      title: title,
+      venue: venue,
+      city: city,
+      lng: lng,
+      lat: lat,
+      startAtIso: startAtIso,
+      priceMinor: priceMinor,
+      capacity: capacity,
+    ),
+  );
 }

@@ -9,6 +9,7 @@ import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import '../../domain/entities/event_entities.dart';
 import '../bloc/events_list_bloc.dart';
 import 'event_detail_page.dart';
+import 'organise_page.dart';
 
 const _mon = [
   'Jan',
@@ -59,6 +60,53 @@ class _EventsView extends StatelessWidget {
             Text(
               'Meetups and parties at licensed venues. Every ticket is checked against a photo ID at the door.',
               style: MelaText.muted(context),
+            ),
+            const SizedBox(height: 14),
+            MelaCard(
+              onTap: () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const OrganisePage())),
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  Container(
+                    width: 40,
+                    height: 40,
+                    decoration: BoxDecoration(
+                      color: AppColors.pink,
+                      borderRadius: BorderRadius.circular(13),
+                    ),
+                    child: const Icon(
+                      Icons.add_rounded,
+                      color: Colors.white,
+                      size: 22,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        const Text(
+                          'Organise your own event',
+                          style: TextStyle(
+                            color: AppColors.fg,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                        Text(
+                          'Become an organiser for ₹9 and host anything',
+                          style: MelaText.muted(context, size: 12),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const Icon(
+                    Icons.chevron_right_rounded,
+                    color: AppColors.muted,
+                  ),
+                ],
+              ),
             ),
             const SizedBox(height: 14),
             Row(

@@ -27,12 +27,13 @@ class CheckoutInfo extends Equatable {
 }
 
 /// What a checkout is for.
-enum PaymentPurpose { spaBooking, eventTicket, subscription }
+enum PaymentPurpose { spaBooking, eventTicket, subscription, eventOrganiser }
 
 extension PaymentPurposeApi on PaymentPurpose {
   String get api => switch (this) {
     PaymentPurpose.spaBooking => 'spa_booking',
     PaymentPurpose.eventTicket => 'event_ticket',
     PaymentPurpose.subscription => 'subscription',
+    PaymentPurpose.eventOrganiser => 'event_organiser',
   };
 }

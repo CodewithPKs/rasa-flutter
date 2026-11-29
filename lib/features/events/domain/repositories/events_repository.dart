@@ -17,4 +17,15 @@ abstract interface class EventsRepository {
     required double lat,
   });
   Future<Either<Failure, Unit>> disableNearby(String eventId);
+  Future<Either<Failure, bool>> organiserStatus();
+  Future<Either<Failure, Event>> createEvent({
+    required String title,
+    required String venue,
+    required String city,
+    required double lng,
+    required double lat,
+    required String startAtIso,
+    required int priceMinor,
+    required int capacity,
+  });
 }

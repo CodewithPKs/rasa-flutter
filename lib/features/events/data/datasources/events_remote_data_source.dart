@@ -17,6 +17,17 @@ abstract interface class EventsRemoteDataSource {
     required double lat,
   });
   Future<void> disableNearby(String eventId);
+  Future<bool> organiserStatus();
+  Future<Event> createEvent({
+    required String title,
+    required String venue,
+    required String city,
+    required double lng,
+    required double lat,
+    required String startAtIso,
+    required int priceMinor,
+    required int capacity,
+  });
 }
 
 class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
@@ -166,5 +177,39 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
   @override
   Future<void> disableNearby(String eventId) async {
     await _delete('/nearby', {'eventId': eventId});
+  }
+
+  @override
+  Future<bool> organiserStatus() async {
+    final data = _m(_unwrap(await _get('/events/organiser/me')));
+    return data['active'] == true;
+  }
+
+  @override
+  Future<Event> createEvent({
+    required String title,
+    required String venue,
+    required String city,
+    required double lng,
+    required double lat,
+    required String startAtIso,
+    required int priceMinor,
+    required int capacity,
+  }) async {
+    final data = _m(
+      _unwrap(
+        await _post('/events', {
+          'title': title,
+          'venue': venue,
+          'city': city,
+          'lng': lng,
+          'lat': lat,
+          'startAt': startAtIso,
+          'priceMinor': priceMinor,
+          'capacity': capacity,
+        }),
+      ),
+    );
+    return _event(data);
   }
 }

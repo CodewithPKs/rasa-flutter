@@ -7,6 +7,7 @@ import 'package:rasa/core/widgets/mela/art_image.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 
 import '../bloc/nearby_bloc.dart';
+import '../widgets/radar_view.dart';
 
 class NearbyPage extends StatelessWidget {
   const NearbyPage({
@@ -108,6 +109,8 @@ class NearbyPage extends StatelessWidget {
                       ),
                     )
                   else if (state.on) ...[
+                    RadarView(blips: state.people.length),
+                    const SizedBox(height: 12),
                     if (state.people.isEmpty)
                       Text(
                         'No one else is visible here yet. Check back during the event.',

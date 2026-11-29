@@ -42,6 +42,7 @@ import 'package:rasa/features/events/domain/usecases/events_usecases.dart';
 import 'package:rasa/features/events/presentation/bloc/events_list_bloc.dart';
 import 'package:rasa/features/events/presentation/bloc/event_detail_bloc.dart';
 import 'package:rasa/features/events/presentation/bloc/nearby_bloc.dart';
+import 'package:rasa/features/events/presentation/bloc/organiser_bloc.dart';
 import 'package:rasa/features/plus/data/datasources/plus_remote_data_source.dart';
 import 'package:rasa/features/plus/data/repositories/plus_repository_impl.dart';
 import 'package:rasa/features/plus/domain/repositories/plus_repository.dart';
@@ -123,12 +124,18 @@ void registerEventsFeature() {
     ..registerLazySingleton(() => GetNearby(sl()))
     ..registerLazySingleton(() => EnableNearby(sl()))
     ..registerLazySingleton(() => DisableNearby(sl()))
+    ..registerLazySingleton(() => GetOrganiserStatus(sl()))
+    ..registerLazySingleton(() => CreateUserEvent(sl()))
     ..registerFactory(() => EventsListBloc(browseEvents: sl()))
     ..registerFactory(
       () => EventDetailBloc(getEvent: sl(), buyTicket: sl(), paymentFlow: sl()),
     )
     ..registerFactory(
       () => NearbyBloc(enable: sl(), disable: sl(), getNearby: sl()),
+    )
+    ..registerFactory(
+      () =>
+          OrganiserBloc(getStatus: sl(), createEvent: sl(), paymentFlow: sl()),
     );
 }
 
