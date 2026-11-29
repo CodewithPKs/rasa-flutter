@@ -83,8 +83,8 @@ class _LoginPageState extends State<LoginPage> {
                     const SizedBox(height: 8),
                     Text(
                       isCode
-                          ? 'Enter the code sent on WhatsApp to +$_e164'
-                          : 'Spa, events aur dating — sab ek jagah.',
+                          ? 'WhatsApp pe code bheja hai +$_e164 pe 📲'
+                          : 'Spa, parties aur dates — sab ek app mein ✨',
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
@@ -127,7 +127,7 @@ class _LoginPageState extends State<LoginPage> {
         const SizedBox(height: 24),
         PrimaryButton(
           key: const Key('login_sendOtpButton'),
-          label: 'Send OTP',
+          label: 'OTP bhejo 🚀',
           isLoading: state.submitting,
           onPressed: _sendOtp,
         ),
@@ -178,7 +178,7 @@ class _LoginPageState extends State<LoginPage> {
         const SizedBox(height: 16),
         PrimaryButton(
           key: const Key('login_verifyButton'),
-          label: 'Verify & continue',
+          label: 'Verify kar, chalo 🎉',
           isLoading: state.submitting,
           onPressed: _ageConfirmed ? _verify : null,
         ),
@@ -190,7 +190,7 @@ class _LoginPageState extends State<LoginPage> {
               : () => context.read<AuthBloc>().add(
                   const AuthOtpResendRequested(),
                 ),
-          child: const Text('Resend code'),
+          child: const Text('Code nahi aaya? Dobara bhejo'),
         ),
       ],
     );
