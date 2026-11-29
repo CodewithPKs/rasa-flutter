@@ -6,6 +6,7 @@ import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/features/spa/presentation/bloc/spa_list_bloc.dart';
 import 'package:rasa/features/spa/presentation/pages/spa_detail_page.dart';
 import 'package:rasa/features/spa/presentation/widgets/spa_card.dart';
+import 'package:rasa/features/plus/presentation/pages/stays_page.dart';
 
 class HomeTab extends StatelessWidget {
   const HomeTab({
@@ -108,7 +109,9 @@ class HomeTab extends StatelessWidget {
         _spasRail(),
         const SizedBox(height: 20),
         MelaCard(
-          onTap: () {},
+          onTap: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const StaysPage())),
           padding: const EdgeInsets.all(16),
           child: Row(
             children: [

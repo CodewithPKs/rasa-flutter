@@ -35,6 +35,23 @@ import 'package:rasa/features/dating/domain/usecases/dating_usecases.dart';
 import 'package:rasa/features/dating/presentation/bloc/discover_bloc.dart';
 import 'package:rasa/features/dating/presentation/bloc/chats_bloc.dart';
 import 'package:rasa/features/dating/presentation/bloc/chat_bloc.dart';
+import 'package:rasa/features/events/data/datasources/events_remote_data_source.dart';
+import 'package:rasa/features/events/data/repositories/events_repository_impl.dart';
+import 'package:rasa/features/events/domain/repositories/events_repository.dart';
+import 'package:rasa/features/events/domain/usecases/events_usecases.dart';
+import 'package:rasa/features/events/presentation/bloc/events_list_bloc.dart';
+import 'package:rasa/features/events/presentation/bloc/event_detail_bloc.dart';
+import 'package:rasa/features/events/presentation/bloc/nearby_bloc.dart';
+import 'package:rasa/features/plus/data/datasources/plus_remote_data_source.dart';
+import 'package:rasa/features/plus/data/repositories/plus_repository_impl.dart';
+import 'package:rasa/features/plus/domain/repositories/plus_repository.dart';
+import 'package:rasa/features/plus/domain/usecases/get_plus_plans.dart';
+import 'package:rasa/features/plus/presentation/bloc/plus_bloc.dart';
+import 'package:rasa/features/profile/data/datasources/profile_media_remote_data_source.dart';
+import 'package:rasa/features/profile/data/repositories/profile_media_repository_impl.dart';
+import 'package:rasa/features/profile/domain/repositories/profile_media_repository.dart';
+import 'package:rasa/features/profile/domain/usecases/upload_profile_photo.dart';
+import 'package:rasa/features/profile/presentation/bloc/profile_upload_bloc.dart';
 
 final GetIt sl = GetIt.instance;
 
@@ -48,6 +65,71 @@ void configureDependencies() {
   registerSpaFeature();
   _registerDatingData();
   registerDatingFeature();
+  _registerEventsData();
+  registerEventsFeature();
+  _registerPlusData();
+  registerPlusFeature();
+  _registerProfileData();
+  registerProfileFeature();
+}
+
+void _registerPlusData() {
+  sl
+    ..registerLazySingleton<PlusRemoteDataSource>(
+      () => PlusRemoteDataSourceImpl(networking: sl()),
+    )
+    ..registerLazySingleton<PlusRepository>(
+      () => PlusRepositoryImpl(remote: sl()),
+    );
+}
+
+void registerPlusFeature() {
+  sl
+    ..registerLazySingleton(() => GetPlusPlans(sl()))
+    ..registerFactory(() => PlusBloc(getPlans: sl(), paymentFlow: sl()));
+}
+
+void _registerProfileData() {
+  sl
+    ..registerLazySingleton<ProfileMediaRemoteDataSource>(
+      () => ProfileMediaRemoteDataSourceImpl(networking: sl()),
+    )
+    ..registerLazySingleton<ProfileMediaRepository>(
+      () => ProfileMediaRepositoryImpl(remote: sl()),
+    );
+}
+
+void registerProfileFeature() {
+  sl
+    ..registerLazySingleton(() => UploadProfilePhoto(sl()))
+    ..registerFactory(() => ProfileUploadBloc(uploadPhoto: sl()));
+}
+
+void _registerEventsData() {
+  sl
+    ..registerLazySingleton<EventsRemoteDataSource>(
+      () => EventsRemoteDataSourceImpl(networking: sl()),
+    )
+    ..registerLazySingleton<EventsRepository>(
+      () => EventsRepositoryImpl(remote: sl()),
+    );
+}
+
+void registerEventsFeature() {
+  sl
+    ..registerLazySingleton(() => BrowseEvents(sl()))
+    ..registerLazySingleton(() => GetEvent(sl()))
+    ..registerLazySingleton(() => BuyTicket(sl()))
+    ..registerLazySingleton(() => GetNearby(sl()))
+    ..registerLazySingleton(() => EnableNearby(sl()))
+    ..registerLazySingleton(() => DisableNearby(sl()))
+    ..registerFactory(() => EventsListBloc(browseEvents: sl()))
+    ..registerFactory(
+      () => EventDetailBloc(getEvent: sl(), buyTicket: sl(), paymentFlow: sl()),
+    )
+    ..registerFactory(
+      () => NearbyBloc(enable: sl(), disable: sl(), getNearby: sl()),
+    );
 }
 
 void _registerDatingData() {
