@@ -6,11 +6,18 @@ import 'package:rasa/core/usecases/usecase.dart';
 import '../entities/dating_entities.dart';
 import '../repositories/dating_repository.dart';
 
-class GetDatingFeed implements UseCase<List<DiscoverProfile>, NoParams> {
+class GetDatingFeed implements UseCase<List<DiscoverProfile>, FeedParams> {
   const GetDatingFeed(this._r);
   final DatingRepository _r;
   @override
-  Future<Either<Failure, List<DiscoverProfile>>> call(NoParams _) => _r.feed();
+  Future<Either<Failure, List<DiscoverProfile>>> call(FeedParams p) =>
+      _r.feed(city: p.city);
+}
+
+/// People from [city] come first; everyone else after.
+class FeedParams {
+  const FeedParams({this.city});
+  final String? city;
 }
 
 class SwipeProfile implements UseCase<MatchResult, SwipeParams> {

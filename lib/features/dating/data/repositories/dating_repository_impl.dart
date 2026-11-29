@@ -28,7 +28,8 @@ class DatingRepositoryImpl implements DatingRepository {
   }
 
   @override
-  Future<Either<Failure, List<DiscoverProfile>>> feed() => _guard(_remote.feed);
+  Future<Either<Failure, List<DiscoverProfile>>> feed({String? city}) =>
+      _guard(() => _remote.feed(city: city));
 
   @override
   Future<Either<Failure, MatchResult>> swipe({

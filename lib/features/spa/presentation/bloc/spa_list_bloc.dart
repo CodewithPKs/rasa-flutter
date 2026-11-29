@@ -21,11 +21,13 @@ class SpaListBloc extends Bloc<SpaListEvent, SpaListState> {
   Future<void> _load(
     String city,
     String query,
+    double? lng,
+    double? lat,
     Emitter<SpaListState> emit,
   ) async {
     emit(state.copyWith(status: SpaListStatus.loading, failure: () => null));
     final result = await _browseSpas(
-      BrowseSpasParams(city: city, query: query),
+      BrowseSpasParams(city: city, query: query, lng: lng, lat: lat),
     );
     result.match(
       (failure) => emit(
@@ -35,18 +37,15 @@ class SpaListBloc extends Bloc<SpaListEvent, SpaListState> {
     );
   }
 
-  Future<void> _onRequested(
-    SpaListRequested event,
-    Emitter<SpaListState> emit,
-  ) {
-    return _load(event.city, state.query, emit);
+  Future<void> _onRequested(SpaListRequested e, Emitter<SpaListState> emit) {
+    return _load(e.city, state.query, e.lng, e.lat, emit);
   }
 
   Future<void> _onQueryChanged(
-    SpaListQueryChanged event,
+    SpaListQueryChanged e,
     Emitter<SpaListState> emit,
   ) {
-    emit(state.copyWith(query: event.query));
-    return _load(event.city, event.query, emit);
+    emit(state.copyWith(query: e.query));
+    return _load(e.city, e.query, e.lng, e.lat, emit);
   }
 }

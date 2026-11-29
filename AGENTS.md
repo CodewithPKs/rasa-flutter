@@ -32,7 +32,9 @@ asks for that change in so many words.
 
 | Feature | Strategy | What that means here |
 |---|---|---|
-| auth | network-only | OTP request/verify hit the Rasa API; nothing is cached. The session is the only stored state: access + refresh tokens in `SecureStorage`, the user JSON in `PrefUtils`, written/read/cleared only by `AuthLocalDataSource`. |
+| auth | network-only | OTP request/verify hit the Rasa API; nothing is cached. The session is the only stored state: access + refresh tokens in `SecureStorage`, the user JSON in `PrefUtils`, written/read/cleared only by `AuthLocalDataSource`. An expired access token is refreshed transparently by `AuthRefreshInterceptor` (one refresh for parallel 401s); a dead refresh token signs the user out via `SessionEvents`. |
+| location | device-first | The browsing location (GPS fix or a picked city) lives in `PrefUtils` (`location.selected`) and drives every feed; each change is also sent to `PATCH /users/me` (city + lng/lat) best-effort, never blocking the UI. |
+| profile | network-only | `GET/PUT /profiles/me`; nothing cached. Photos upload straight to R2 via a presigned URL as they are picked. Discover is gated on `MyProfile.isComplete` (mirrors the server's rule). |
 
 Strategies:
 

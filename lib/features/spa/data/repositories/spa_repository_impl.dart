@@ -14,9 +14,16 @@ class SpaRepositoryImpl implements SpaRepository {
   Future<Either<Failure, List<Spa>>> browse({
     String? city,
     String? query,
+    double? lng,
+    double? lat,
   }) async {
     try {
-      final models = await _remote.browse(city: city, query: query);
+      final models = await _remote.browse(
+        city: city,
+        query: query,
+        lng: lng,
+        lat: lat,
+      );
       return Right(models.map((m) => m.toEntity()).toList());
     } on ServerException catch (e) {
       return Left(

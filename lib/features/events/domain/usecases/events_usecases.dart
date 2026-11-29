@@ -6,12 +6,21 @@ import 'package:rasa/core/usecases/usecase.dart';
 import '../entities/event_entities.dart';
 import '../repositories/events_repository.dart';
 
-class BrowseEvents implements UseCase<List<Event>, String?> {
+class BrowseEvents implements UseCase<List<Event>, BrowseEventsParams> {
   const BrowseEvents(this._r);
   final EventsRepository _r;
   @override
-  Future<Either<Failure, List<Event>>> call(String? city) =>
-      _r.browse(city: city);
+  Future<Either<Failure, List<Event>>> call(BrowseEventsParams p) =>
+      _r.browse(city: p.city, lng: p.lng, lat: p.lat);
+}
+
+class BrowseEventsParams extends Equatable {
+  const BrowseEventsParams({this.city, this.lng, this.lat});
+  final String? city;
+  final double? lng;
+  final double? lat;
+  @override
+  List<Object?> get props => [city, lng, lat];
 }
 
 class GetEvent implements UseCase<Event, String> {

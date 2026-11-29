@@ -9,8 +9,10 @@ import 'package:rasa/core/app/api/api_response.dart';
 import 'package:rasa/core/app/exceptions/app_exceptions.dart';
 import 'package:rasa/core/repositories/base_api_repository.dart';
 import 'package:rasa/core/services/secure_storage/secure_storage.dart';
+import 'package:rasa/core/services/session_events.dart';
 import 'package:rasa/core/utils/string_constants.dart';
 
+import 'auth_refresh_interceptor.dart';
 import 'curl_logger_interceptor.dart';
 
 /// The backend a call goes to. Each has its own Dio and base URL (see
@@ -82,13 +84,28 @@ class NetworkingService extends BaseApiRepo implements Networking {
   /// app keeps no token; then no `Authorization` header is ever sent.
   final SecureStorage? _secureStorage;
 
-  NetworkingService({this.options, SecureStorage? secureStorage})
-    : _secureStorage = secureStorage {
+  NetworkingService({
+    this.options,
+    SecureStorage? secureStorage,
+    SessionEvents? sessionEvents,
+  }) : _secureStorage = secureStorage {
     // Every request printed as a curl command; debug builds only.
     if (kDebugMode) {
       for (final dio in dios.values) {
         dio.interceptors.add(const CurlLoggerInterceptor());
       }
+    }
+    // When the app keeps tokens, refresh an expired access token on a 401 and
+    // retry once — only on the app's own API, never on third-party hosts.
+    if (secureStorage != null) {
+      final api = dios[ApiHost.api]!;
+      api.interceptors.add(
+        AuthRefreshInterceptor(
+          storage: secureStorage,
+          baseOptions: api.options,
+          sessionEvents: sessionEvents,
+        ),
+      );
     }
   }
 

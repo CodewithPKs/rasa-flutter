@@ -3,6 +3,7 @@ import 'package:rasa/core/services/networking/networking.dart';
 import 'package:rasa/core/services/pref_utils.dart';
 import 'package:rasa/core/services/secure_storage/device_secure_storage.dart';
 import 'package:rasa/core/services/secure_storage/secure_storage.dart';
+import 'package:rasa/core/services/session_events.dart';
 import 'package:rasa/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:rasa/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:rasa/features/auth/data/repositories/auth_repository_impl.dart';
@@ -12,6 +13,13 @@ import 'package:rasa/features/auth/domain/usecases/restore_session.dart';
 import 'package:rasa/features/auth/domain/usecases/sign_out.dart';
 import 'package:rasa/features/auth/domain/usecases/verify_otp.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:rasa/features/location/data/datasources/device_location_source.dart';
+import 'package:rasa/features/location/data/datasources/location_local_data_source.dart';
+import 'package:rasa/features/location/data/datasources/location_remote_data_source.dart';
+import 'package:rasa/features/location/data/repositories/location_repository_impl.dart';
+import 'package:rasa/features/location/domain/repositories/location_repository.dart';
+import 'package:rasa/features/location/domain/usecases/location_usecases.dart';
+import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 import 'package:rasa/core/services/payments/payment_gateway.dart';
 import 'package:rasa/core/services/payments/razorpay_payment_gateway.dart';
 import 'package:rasa/features/payments/data/datasources/payment_remote_data_source.dart';
@@ -52,12 +60,12 @@ import 'package:rasa/features/profile/data/datasources/profile_media_remote_data
 import 'package:rasa/features/profile/data/repositories/profile_media_repository_impl.dart';
 import 'package:rasa/features/profile/domain/repositories/profile_media_repository.dart';
 import 'package:rasa/features/profile/domain/usecases/upload_profile_photo.dart';
-import 'package:rasa/features/profile/presentation/bloc/profile_upload_bloc.dart';
-import 'package:rasa/features/partner/data/datasources/partner_remote_data_source.dart';
-import 'package:rasa/features/partner/data/repositories/partner_repository_impl.dart';
-import 'package:rasa/features/partner/domain/repositories/partner_repository.dart';
-import 'package:rasa/features/partner/domain/usecases/list_spa.dart';
-import 'package:rasa/features/partner/presentation/bloc/list_spa_bloc.dart';
+import 'package:rasa/features/profile/data/datasources/my_profile_remote_data_source.dart';
+import 'package:rasa/features/profile/data/repositories/my_profile_repository_impl.dart';
+import 'package:rasa/features/profile/domain/repositories/my_profile_repository.dart';
+import 'package:rasa/features/profile/domain/usecases/my_profile_usecases.dart';
+import 'package:rasa/features/profile/presentation/bloc/my_profile_bloc.dart';
+import 'package:rasa/features/profile/presentation/builder/bloc/profile_builder_bloc.dart';
 
 final GetIt sl = GetIt.instance;
 
@@ -66,6 +74,8 @@ void configureDependencies() {
   _registerCore();
   _registerAuthData();
   registerAuthFeature();
+  _registerLocationData();
+  registerLocationFeature();
   _registerPayments();
   _registerSpaData();
   registerSpaFeature();
@@ -77,24 +87,6 @@ void configureDependencies() {
   registerPlusFeature();
   _registerProfileData();
   registerProfileFeature();
-  _registerPartnerData();
-  registerPartnerFeature();
-}
-
-void _registerPartnerData() {
-  sl
-    ..registerLazySingleton<PartnerRemoteDataSource>(
-      () => PartnerRemoteDataSourceImpl(networking: sl()),
-    )
-    ..registerLazySingleton<PartnerRepository>(
-      () => PartnerRepositoryImpl(remote: sl()),
-    );
-}
-
-void registerPartnerFeature() {
-  sl
-    ..registerLazySingleton(() => ListSpa(sl()))
-    ..registerFactory(() => ListSpaBloc(listSpa: sl()));
 }
 
 void _registerPlusData() {
@@ -118,6 +110,12 @@ void _registerProfileData() {
     ..registerLazySingleton<ProfileMediaRemoteDataSource>(
       () => ProfileMediaRemoteDataSourceImpl(networking: sl()),
     )
+    ..registerLazySingleton<MyProfileRemoteDataSource>(
+      () => MyProfileRemoteDataSourceImpl(networking: sl()),
+    )
+    ..registerLazySingleton<MyProfileRepository>(
+      () => MyProfileRepositoryImpl(remote: sl()),
+    )
     ..registerLazySingleton<ProfileMediaRepository>(
       () => ProfileMediaRepositoryImpl(remote: sl()),
     );
@@ -126,7 +124,16 @@ void _registerProfileData() {
 void registerProfileFeature() {
   sl
     ..registerLazySingleton(() => UploadProfilePhoto(sl()))
-    ..registerFactory(() => ProfileUploadBloc(uploadPhoto: sl()));
+    ..registerLazySingleton(() => GetMyProfile(sl()))
+    ..registerLazySingleton(() => SaveMyProfile(sl()))
+    ..registerFactory(() => MyProfileBloc(getMyProfile: sl()))
+    ..registerFactory(
+      () => ProfileBuilderBloc(
+        getMyProfile: sl(),
+        saveMyProfile: sl(),
+        uploadPhoto: sl(),
+      ),
+    );
 }
 
 void _registerEventsData() {
@@ -181,7 +188,9 @@ void registerDatingFeature() {
     ..registerLazySingleton(() => GetDatingMessages(sl()))
     ..registerLazySingleton(() => SendDatingMessage(sl()))
     ..registerLazySingleton(() => MarkConversationRead(sl()))
-    ..registerFactory(() => DiscoverBloc(getFeed: sl(), swipe: sl()))
+    ..registerFactory(
+      () => DiscoverBloc(getFeed: sl(), swipe: sl(), getMyProfile: sl()),
+    )
     ..registerFactory(() => ChatsBloc(getMatches: sl(), getConversations: sl()))
     ..registerFactory(
       () => ChatBloc(getMessages: sl(), sendMessage: sl(), markRead: sl()),
@@ -204,8 +213,9 @@ void _registerCore() {
   sl
     ..registerLazySingleton<PrefUtils>(PrefUtils.new)
     ..registerLazySingleton<SecureStorage>(DeviceSecureStorage.new)
+    ..registerLazySingleton<SessionEvents>(SessionEvents.new)
     ..registerLazySingleton<Networking>(
-      () => NetworkingService(secureStorage: sl()),
+      () => NetworkingService(secureStorage: sl(), sessionEvents: sl()),
     );
 }
 
@@ -272,5 +282,30 @@ void registerSpaFeature() {
         createBooking: sl(),
         paymentFlow: sl(),
       ),
+    );
+}
+
+void _registerLocationData() {
+  sl
+    ..registerLazySingleton<DeviceLocationSource>(GeolocatorLocationSource.new)
+    ..registerLazySingleton<LocationLocalDataSource>(
+      () => LocationLocalDataSourceImpl(prefs: sl()),
+    )
+    ..registerLazySingleton<LocationRemoteDataSource>(
+      () => LocationRemoteDataSourceImpl(networking: sl()),
+    )
+    ..registerLazySingleton<LocationRepository>(
+      () => LocationRepositoryImpl(device: sl(), local: sl(), remote: sl()),
+    );
+}
+
+/// App-wide location (one instance for the app and the router redirect).
+void registerLocationFeature() {
+  sl
+    ..registerLazySingleton(() => GetSavedLocation(sl()))
+    ..registerLazySingleton(() => DetectLocation(sl()))
+    ..registerLazySingleton(() => SaveLocation(sl()))
+    ..registerLazySingleton(
+      () => LocationBloc(getSaved: sl(), detect: sl(), save: sl()),
     );
 }

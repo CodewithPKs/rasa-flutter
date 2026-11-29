@@ -8,7 +8,12 @@ import 'package:rasa/core/utils/api_error.dart';
 import '../models/spa_model.dart';
 
 abstract interface class SpaRemoteDataSource {
-  Future<List<SpaModel>> browse({String? city, String? query});
+  Future<List<SpaModel>> browse({
+    String? city,
+    String? query,
+    double? lng,
+    double? lat,
+  });
 }
 
 class SpaRemoteDataSourceImpl implements SpaRemoteDataSource {
@@ -17,7 +22,12 @@ class SpaRemoteDataSourceImpl implements SpaRemoteDataSource {
   final Networking _networking;
 
   @override
-  Future<List<SpaModel>> browse({String? city, String? query}) async {
+  Future<List<SpaModel>> browse({
+    String? city,
+    String? query,
+    double? lng,
+    double? lat,
+  }) async {
     final Object? response;
     try {
       response = await _networking.getAPICall(
@@ -25,6 +35,8 @@ class SpaRemoteDataSourceImpl implements SpaRemoteDataSource {
         queryParameters: {
           if (city != null && city.isNotEmpty) 'city': city,
           if (query != null && query.isNotEmpty) 'q': query,
+          'lng': ?lng,
+          'lat': ?lat,
           'limit': 50,
         },
       );

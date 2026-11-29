@@ -4,8 +4,10 @@ sealed class DiscoverEvent {
   const DiscoverEvent();
 }
 
+/// (Re)check the profile gate and load the deck — people in [city] first.
 class DiscoverRequested extends DiscoverEvent {
-  const DiscoverRequested();
+  const DiscoverRequested({this.city});
+  final String? city;
 }
 
 class DiscoverSwiped extends DiscoverEvent {

@@ -3,22 +3,36 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
+import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:rasa/features/events/presentation/pages/organise_page.dart';
+import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
+import 'package:rasa/features/location/presentation/widgets/location_chip.dart';
 import 'package:rasa/features/plus/presentation/pages/plus_page.dart';
 import 'package:rasa/features/plus/presentation/pages/safety_page.dart';
-import 'package:rasa/features/partner/presentation/pages/list_spa_page.dart';
 
-import 'profile_edit_page.dart';
+import '../bloc/my_profile_bloc.dart';
+import '../widgets/profile_gaps.dart';
 
 class MeTab extends StatelessWidget {
-  const MeTab({super.key});
+  const MeTab({super.key, required this.onEditProfile});
+
+  /// Opens the profile builder (owned by the shell).
+  final VoidCallback onEditProfile;
 
   @override
   Widget build(BuildContext context) {
-    final user = context.select((AuthBloc b) => b.state.user);
-    final phone = user?.phone ?? '';
+    final phone = context.select((AuthBloc b) => b.state.user?.phone ?? '');
     final pretty = phone.length > 2 ? '+$phone' : phone;
+    final s = context.watch<MyProfileBloc>().state;
+    final p = s.profile;
+    final where = context.select(
+      (LocationBloc b) => b.state.location?.label ?? b.state.city,
+    );
+    final title = p.name.trim().isEmpty
+        ? (pretty.isEmpty ? 'Tera profile' : pretty)
+        : '${p.name.trim()}${p.age != null ? ', ${p.age}' : ''}';
 
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 120),
@@ -26,12 +40,21 @@ class MeTab extends StatelessWidget {
         Center(
           child: Column(
             children: [
-              const MelaAvatar(initial: 'R', size: 96, seed: 4),
-              const SizedBox(height: 10),
-              Text(
-                pretty.isEmpty ? 'Your profile' : pretty,
-                style: MelaText.h2(context),
+              GestureDetector(
+                onTap: onEditProfile,
+                child: MelaAvatar(
+                  url: p.photos.isEmpty ? null : p.photos.first,
+                  initial: p.name.trim().isEmpty
+                      ? 'R'
+                      : p.name.trim()[0].toUpperCase(),
+                  size: 96,
+                  seed: 4,
+                ),
               ),
+              const SizedBox(height: 10),
+              Text(title, style: MelaText.h2(context)),
+              if (p.job.trim().isNotEmpty)
+                Text(p.job.trim(), style: MelaText.muted(context)),
               const SizedBox(height: 6),
               Row(
                 mainAxisSize: MainAxisSize.min,
@@ -42,10 +65,10 @@ class MeTab extends StatelessWidget {
                     color: AppColors.muted,
                   ),
                   const SizedBox(width: 4),
-                  Text('Indore', style: MelaText.muted(context)),
+                  Text(where, style: MelaText.muted(context)),
                   const SizedBox(width: 8),
                   const MelaPill(
-                    label: 'Verified',
+                    label: 'Phone verified',
                     icon: Icons.verified_user_rounded,
                     tone: PillTone.leaf,
                   ),
@@ -55,6 +78,14 @@ class MeTab extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 20),
+        if (s.status == MyProfileStatus.ready)
+          _CompletionCard(
+            completion: p.completion,
+            complete: p.isComplete,
+            missing: p.missing,
+            onTap: onEditProfile,
+          ),
+        const SizedBox(height: 14),
         MelaCard(
           onTap: () => Navigator.of(
             context,
@@ -81,14 +112,14 @@ class MeTab extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     const Text(
-                      'Get Plus for ₹49',
+                      'Plus le, sirf ₹49 👑',
                       style: TextStyle(
                         fontWeight: FontWeight.w700,
                         color: AppColors.fg,
                       ),
                     ),
                     Text(
-                      'See who likes you, 10% off spas',
+                      'Dekh kaun tujhe like karta hai + spas pe 10% off',
                       style: MelaText.muted(context, size: 12),
                     ),
                   ],
@@ -106,30 +137,40 @@ class MeTab extends StatelessWidget {
                 context,
                 Icons.person_outline_rounded,
                 'Edit profile',
-                'Photos, bio, prompts',
-                onTap: () => Navigator.of(context).push(
-                  MaterialPageRoute(builder: (_) => const ProfileEditPage()),
-                ),
+                'Pics, bio, vibes, prompts',
+                key: const Key('me_editProfile'),
+                onTap: onEditProfile,
+              ),
+              _divider(),
+              _row(
+                context,
+                Icons.place_outlined,
+                'Location',
+                where,
+                key: const Key('me_location'),
+                onTap: () => showLocationSheet(context),
+              ),
+              _divider(),
+              _row(
+                context,
+                Icons.mic_external_on_rounded,
+                'Host an event',
+                '₹9 organiser pass — koi bhi host kar sakta hai',
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const OrganisePage())),
               ),
               _divider(),
               _row(
                 context,
                 Icons.calendar_today_rounded,
                 'My bookings',
-                'Spa and event tickets',
+                'Spa aur event tickets',
                 onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Your bookings appear here.')),
+                  const SnackBar(
+                    content: Text('Teri bookings yahan dikhengi 📅'),
+                  ),
                 ),
-              ),
-              _divider(),
-              _row(
-                context,
-                Icons.storefront_rounded,
-                'List your spa',
-                'For spa & salon owners',
-                onTap: () => Navigator.of(
-                  context,
-                ).push(MaterialPageRoute(builder: (_) => const ListSpaPage())),
               ),
               _divider(),
               _row(
@@ -174,8 +215,10 @@ class MeTab extends StatelessWidget {
     IconData icon,
     String title,
     String sub, {
+    Key? key,
     VoidCallback? onTap,
   }) => InkWell(
+    key: key,
     onTap: onTap,
     child: Padding(
       padding: const EdgeInsets.all(16),
@@ -214,4 +257,80 @@ class MeTab extends StatelessWidget {
       ),
     ),
   );
+}
+
+class _CompletionCard extends StatelessWidget {
+  const _CompletionCard({
+    required this.completion,
+    required this.complete,
+    required this.missing,
+    required this.onTap,
+  });
+
+  final int completion;
+  final bool complete;
+  final List<String> missing;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return MelaCard(
+      key: const Key('me_completion'),
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Expanded(
+                child: Text(
+                  complete ? 'Profile live hai ✅' : 'Profile $completion% done',
+                  style: const TextStyle(
+                    color: AppColors.fg,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 16,
+                  ),
+                ),
+              ),
+              Text(
+                '$completion%',
+                style: const TextStyle(
+                  color: AppColors.accent,
+                  fontWeight: FontWeight.w800,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 8),
+          ClipRRect(
+            borderRadius: BorderRadius.circular(99),
+            child: LinearProgressIndicator(
+              value: completion / 100,
+              minHeight: 8,
+              backgroundColor: AppColors.bg,
+              color: complete ? AppColors.leaf : AppColors.accent,
+            ),
+          ),
+          const SizedBox(height: 10),
+          Text(
+            complete
+                ? completion < 100
+                      ? 'Log tujhe Discover pe dekh rahe hain. Ek prompt daal aur 100% kar 💯'
+                      : 'Full vibe set hai — ab bas matches ka wait 😎'
+                : 'Discover unlock karne ke liye: ${missing.map(profileGapLabel).join(' · ')}',
+            style: MelaText.muted(context, size: 12),
+          ),
+          if (!complete || completion < 100) ...[
+            const SizedBox(height: 12),
+            MelaButton(
+              label: complete ? 'Profile polish kar ✨' : 'Complete kar ✨',
+              style: complete ? MelaButtonStyle.line : MelaButtonStyle.primary,
+              height: 46,
+              onPressed: onTap,
+            ),
+          ],
+        ],
+      ),
+    );
+  }
 }

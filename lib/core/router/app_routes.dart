@@ -2,6 +2,7 @@
 enum AppRoute {
   splash('/splash'),
   login('/login'),
+  locationOnboarding('/onboarding/location'),
   home('/');
 
   const AppRoute(this.path);

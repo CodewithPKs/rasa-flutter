@@ -20,6 +20,7 @@ class Stay extends Equatable {
   const Stay({
     required this.name,
     required this.area,
+    required this.city,
     required this.wasMinor,
     required this.nowMinor,
     required this.rating,
@@ -27,18 +28,23 @@ class Stay extends Equatable {
   });
   final String name;
   final String area;
+
+  /// The Rasa city this stay is listed under (getaways list under the
+  /// nearest city).
+  final String city;
   final int wasMinor;
   final int nowMinor;
   final double rating;
   final String photoUrl;
   @override
-  List<Object?> get props => [name, area, nowMinor];
+  List<Object?> get props => [name, area, city, nowMinor];
 }
 
 const kRasaStays = <Stay>[
   Stay(
     name: 'Lotus Residency',
     area: 'Vijay Nagar, Indore',
+    city: 'Indore',
     wasMinor: 249900,
     nowMinor: 149900,
     rating: 4.4,
@@ -47,6 +53,7 @@ const kRasaStays = <Stay>[
   Stay(
     name: 'Lakeside Courtyard',
     area: 'Shyamla Hills, Bhopal',
+    city: 'Bhopal',
     wasMinor: 299900,
     nowMinor: 179900,
     rating: 4.6,
@@ -54,10 +61,17 @@ const kRasaStays = <Stay>[
   ),
   Stay(
     name: 'Ahilya Heritage Stay',
-    area: 'Maheshwar',
+    area: 'Maheshwar · 90 km from Indore',
+    city: 'Indore',
     wasMinor: 379900,
     nowMinor: 239900,
     rating: 4.7,
     photoUrl: 'https://codewithpks.github.io/rasa-app/img/resort-night.jpg',
   ),
+];
+
+/// Stays for [city] first, then the rest — so every city sees something.
+List<Stay> staysFor(String city) => [
+  ...kRasaStays.where((s) => s.city == city),
+  ...kRasaStays.where((s) => s.city != city),
 ];

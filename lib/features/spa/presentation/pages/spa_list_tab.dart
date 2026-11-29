@@ -3,15 +3,17 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
+import 'package:rasa/features/location/presentation/widgets/location_chip.dart';
 
 import '../bloc/spa_list_bloc.dart';
 import '../widgets/spa_card.dart';
 import 'spa_detail_page.dart';
 
+/// Licensed spas in the user's city, nearest first. The list comes from the
+/// shell's [SpaListBloc], which follows the app-wide location.
 class SpaListTab extends StatefulWidget {
-  const SpaListTab({super.key, required this.city, required this.onCityTap});
-  final String city;
-  final VoidCallback onCityTap;
+  const SpaListTab({super.key});
 
   @override
   State<SpaListTab> createState() => _SpaListTabState();
@@ -43,27 +45,7 @@ class _SpaListTabState extends State<SpaListTab> {
         Row(
           children: [
             Expanded(child: Text('Spa time 🌿', style: MelaText.h1(context))),
-            GestureDetector(
-              onTap: widget.onCityTap,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.place_rounded,
-                    size: 16,
-                    color: AppColors.fg,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    widget.city,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.fg,
-                    ),
-                  ),
-                ],
-              ),
-            ),
+            const LocationChip(),
           ],
         ),
         const SizedBox(height: 16),
@@ -88,9 +70,17 @@ class _SpaListTabState extends State<SpaListTab> {
                   controller: _search,
                   style: const TextStyle(color: AppColors.fg),
                   textInputAction: TextInputAction.search,
-                  onSubmitted: (v) => context.read<SpaListBloc>().add(
-                    SpaListQueryChanged(city: widget.city, query: v.trim()),
-                  ),
+                  onSubmitted: (v) {
+                    final l = context.read<LocationBloc>().state;
+                    context.read<SpaListBloc>().add(
+                      SpaListQueryChanged(
+                        city: l.city,
+                        query: v.trim(),
+                        lng: l.location?.lng,
+                        lat: l.location?.lat,
+                      ),
+                    );
+                  },
                   decoration: const InputDecoration(
                     isCollapsed: true,
                     border: InputBorder.none,
@@ -140,15 +130,22 @@ class _SpaListTabState extends State<SpaListTab> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      state.failure?.message ?? 'Could not load spas',
+                      state.failure?.message ?? 'Spas load nahi hue 😵',
                       textAlign: TextAlign.center,
                       style: MelaText.muted(context),
                     ),
                     const SizedBox(height: 12),
                     TextButton(
-                      onPressed: () => context.read<SpaListBloc>().add(
-                        SpaListRequested(widget.city),
-                      ),
+                      onPressed: () {
+                        final l = context.read<LocationBloc>().state;
+                        context.read<SpaListBloc>().add(
+                          SpaListRequested(
+                            l.city,
+                            lng: l.location?.lng,
+                            lat: l.location?.lat,
+                          ),
+                        );
+                      },
                       child: const Text(
                         'Retry',
                         style: TextStyle(color: AppColors.accent),
@@ -163,7 +160,7 @@ class _SpaListTabState extends State<SpaListTab> {
               return Padding(
                 padding: const EdgeInsets.only(top: 30),
                 child: Text(
-                  'No spas match here yet.',
+                  'Is filter mein abhi kuch nahi 🙈 — doosra try kar',
                   textAlign: TextAlign.center,
                   style: MelaText.muted(context),
                 ),

@@ -1,69 +1,113 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
+import 'package:rasa/core/widgets/mela/art_image.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/features/dating/presentation/pages/chats_page.dart';
+import 'package:rasa/features/events/presentation/bloc/events_list_bloc.dart';
+import 'package:rasa/features/events/presentation/pages/event_detail_page.dart';
+import 'package:rasa/features/events/presentation/pages/organise_page.dart';
+import 'package:rasa/features/events/presentation/widgets/event_mini_card.dart';
+import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
+import 'package:rasa/features/location/presentation/widgets/location_chip.dart';
+import 'package:rasa/features/plus/domain/entities/plus_entities.dart';
+import 'package:rasa/features/plus/presentation/pages/safety_page.dart';
+import 'package:rasa/features/plus/presentation/pages/stays_page.dart';
+import 'package:rasa/features/profile/presentation/bloc/my_profile_bloc.dart';
 import 'package:rasa/features/spa/presentation/bloc/spa_list_bloc.dart';
 import 'package:rasa/features/spa/presentation/pages/spa_detail_page.dart';
 import 'package:rasa/features/spa/presentation/widgets/spa_card.dart';
-import 'package:rasa/features/plus/presentation/pages/stays_page.dart';
 
+/// Home = "what's happening near me": spas, parties and rooms in the user's
+/// city, plus the two money hooks — finish your profile (→ Discover) and host
+/// your own event (₹9).
 class HomeTab extends StatelessWidget {
   const HomeTab({
     super.key,
-    required this.city,
-    required this.onCityTap,
     required this.onGoTab,
+    required this.onCompleteProfile,
   });
 
-  final String city;
-  final VoidCallback onCityTap;
   final ValueChanged<int> onGoTab;
+  final VoidCallback onCompleteProfile;
 
   @override
   Widget build(BuildContext context) {
+    final loc = context.read<LocationBloc>().state;
+    return BlocProvider(
+      // Home keeps its own events list so the Events tab's filter chips
+      // don't change what "near you" shows.
+      create: (_) => sl<EventsListBloc>()
+        ..add(
+          EventsRequested(
+            loc.city,
+            lng: loc.location?.lng,
+            lat: loc.location?.lat,
+          ),
+        ),
+      child: BlocListener<LocationBloc, LocationState>(
+        listenWhen: (a, b) => a.location != b.location && b.location != null,
+        listener: (context, l) => context.read<EventsListBloc>().add(
+          EventsRequested(l.city, lng: l.location?.lng, lat: l.location?.lat),
+        ),
+        child: _HomeView(
+          onGoTab: onGoTab,
+          onCompleteProfile: onCompleteProfile,
+        ),
+      ),
+    );
+  }
+}
+
+class _HomeView extends StatelessWidget {
+  const _HomeView({required this.onGoTab, required this.onCompleteProfile});
+
+  final ValueChanged<int> onGoTab;
+  final VoidCallback onCompleteProfile;
+
+  @override
+  Widget build(BuildContext context) {
+    final city = context.select((LocationBloc b) => b.state.city);
+    final name = context.select(
+      (MyProfileBloc b) => b.state.profile.name.trim().split(' ').first,
+    );
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 120),
       children: [
         Row(
           children: [
-            GestureDetector(
-              onTap: onCityTap,
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  const Icon(
-                    Icons.place_rounded,
-                    size: 16,
-                    color: AppColors.fg,
-                  ),
-                  const SizedBox(width: 4),
-                  Text(
-                    city,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.fg,
-                    ),
-                  ),
-                  const Icon(
-                    Icons.keyboard_arrow_down_rounded,
-                    size: 18,
-                    color: AppColors.fg,
-                  ),
-                ],
+            const Expanded(
+              child: Align(
+                alignment: Alignment.centerLeft,
+                child: LocationChip(),
               ),
             ),
-            const Spacer(),
-            _iconBtn(Icons.shield_outlined, () {}),
+            _iconBtn(
+              Icons.shield_outlined,
+              () => Navigator.of(
+                context,
+              ).push(MaterialPageRoute(builder: (_) => const SafetyPage())),
+            ),
             const SizedBox(width: 10),
-            _iconBtn(Icons.chat_bubble_outline_rounded, () => onGoTab(2)),
+            _iconBtn(
+              Icons.chat_bubble_outline_rounded,
+              () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const DatingChatsPage()),
+              ),
+            ),
           ],
         ),
         const SizedBox(height: 18),
-        Text('Kya scene hai? 😎', style: MelaText.h1(context)),
+        Text(
+          name.isEmpty ? 'Kya scene hai? 😎' : 'Kya scene hai, $name? 😎',
+          style: MelaText.h1(context),
+        ),
         const SizedBox(height: 4),
-        Text('Aaj ka plan banao', style: MelaText.muted(context)),
-        const SizedBox(height: 20),
+        Text('Aaj $city mein kya plan hai?', style: MelaText.muted(context)),
+        const SizedBox(height: 16),
+        _ProfileNudge(onTap: onCompleteProfile),
         Row(
           children: [
             Expanded(
@@ -72,7 +116,7 @@ class HomeTab extends StatelessWidget {
                 shadow: AppColors.pinkDeep,
                 icon: Icons.favorite_rounded,
                 title: 'Match dhoondo',
-                sub: 'Naye log aapke paas',
+                sub: '$city ke naye log',
                 onTap: () => onGoTab(2),
               ),
             ),
@@ -83,7 +127,7 @@ class HomeTab extends StatelessWidget {
                 shadow: const Color(0xFF2A0E3F),
                 icon: Icons.spa_rounded,
                 title: 'Spa time',
-                sub: '$city mein from ₹599',
+                sub: 'Licensed spas, from ₹599',
                 onTap: () => onGoTab(1),
               ),
             ),
@@ -95,130 +139,43 @@ class HomeTab extends StatelessWidget {
           shadow: const Color(0xFF7B1E3C),
           icon: Icons.confirmation_number_rounded,
           title: 'Party scene',
-          sub: 'Mixers aur parties, Indore + Bhopal',
+          sub: '$city ki parties, mixers aur meetups',
           onTap: () => onGoTab(3),
           wide: true,
         ),
         const SizedBox(height: 24),
         SectionHeader(
-          title: 'Spas near you',
+          title: 'Spas near you 🌿',
           actionLabel: 'See all',
           onAction: () => onGoTab(1),
         ),
         const SizedBox(height: 12),
-        _spasRail(),
-        const SizedBox(height: 20),
-        MelaCard(
+        _SpasRail(city: city),
+        const SizedBox(height: 24),
+        SectionHeader(
+          title: 'Parties near you 🎉',
+          actionLabel: 'See all',
+          onAction: () => onGoTab(3),
+        ),
+        const SizedBox(height: 12),
+        _PartiesRail(city: city),
+        const SizedBox(height: 16),
+        _HostBanner(
           onTap: () => Navigator.of(
             context,
-          ).push(MaterialPageRoute(builder: (_) => const StaysPage())),
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                width: 40,
-                height: 40,
-                decoration: BoxDecoration(
-                  color: AppColors.goldSoft,
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: const Icon(
-                  Icons.king_bed_rounded,
-                  color: AppColors.gold,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const Text(
-                      'Couple stays from ₹1,499',
-                      style: TextStyle(
-                        fontWeight: FontWeight.w700,
-                        color: AppColors.fg,
-                      ),
-                    ),
-                    Text(
-                      'For matched, verified couples on Plus',
-                      style: MelaText.muted(context, size: 12),
-                    ),
-                  ],
-                ),
-              ),
-              const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
-            ],
-          ),
+          ).push(MaterialPageRoute(builder: (_) => const OrganisePage())),
         ),
+        const SizedBox(height: 24),
+        SectionHeader(
+          title: 'Rooms near you 🛏️',
+          actionLabel: 'See all',
+          onAction: () => Navigator.of(
+            context,
+          ).push(MaterialPageRoute(builder: (_) => const StaysPage())),
+        ),
+        const SizedBox(height: 12),
+        _RoomsRail(city: city),
       ],
-    );
-  }
-
-  Widget _spasRail() {
-    return BlocBuilder<SpaListBloc, SpaListState>(
-      builder: (context, state) {
-        if (state.status == SpaListStatus.loading ||
-            state.status == SpaListStatus.initial) {
-          return const SizedBox(
-            height: 210,
-            child: Center(
-              child: CircularProgressIndicator(color: AppColors.accent),
-            ),
-          );
-        }
-        if (state.status == SpaListStatus.failure) {
-          return MelaCard(
-            padding: const EdgeInsets.all(16),
-            child: Row(
-              children: [
-                const Icon(Icons.cloud_off_rounded, color: AppColors.muted),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    state.failure?.message ?? 'Could not load spas',
-                    style: MelaText.muted(context),
-                  ),
-                ),
-                TextButton(
-                  onPressed: () =>
-                      context.read<SpaListBloc>().add(SpaListRequested(city)),
-                  child: const Text(
-                    'Retry',
-                    style: TextStyle(color: AppColors.accent),
-                  ),
-                ),
-              ],
-            ),
-          );
-        }
-        if (state.spas.isEmpty) {
-          return MelaCard(
-            padding: const EdgeInsets.all(16),
-            child: Text(
-              'No spas in $city yet — check back soon.',
-              style: MelaText.muted(context),
-            ),
-          );
-        }
-        return SizedBox(
-          height: 210,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: state.spas.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 12),
-            itemBuilder: (_, i) => SpaMiniCard(
-              spa: state.spas[i],
-              seed: i,
-              onTap: () => Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (_) => SpaDetailPage(spaId: state.spas[i].id),
-                ),
-              ),
-            ),
-          ),
-        );
-      },
     );
   }
 
@@ -298,4 +255,350 @@ class HomeTab extends StatelessWidget {
       ),
     ],
   );
+}
+
+/// "Profile 40% done — finish it to unlock Discover". Hidden once complete.
+class _ProfileNudge extends StatelessWidget {
+  const _ProfileNudge({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final s = context.watch<MyProfileBloc>().state;
+    if (s.status != MyProfileStatus.ready || s.profile.isComplete) {
+      return const SizedBox.shrink();
+    }
+    final pct = s.profile.completion;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 14),
+      child: MelaCard(
+        key: const Key('home_profileNudge'),
+        onTap: onTap,
+        padding: const EdgeInsets.all(14),
+        child: Row(
+          children: [
+            SizedBox(
+              width: 46,
+              height: 46,
+              child: Stack(
+                alignment: Alignment.center,
+                children: [
+                  CircularProgressIndicator(
+                    value: pct / 100,
+                    strokeWidth: 5,
+                    backgroundColor: AppColors.bg,
+                    color: AppColors.accent,
+                  ),
+                  Text(
+                    '$pct%',
+                    style: const TextStyle(
+                      color: AppColors.fg,
+                      fontWeight: FontWeight.w800,
+                      fontSize: 11,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Profile complete kar, matching unlock kar 🔓',
+                    style: TextStyle(
+                      color: AppColors.fg,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    'Pics + bio + vibes = zyada matches',
+                    style: MelaText.muted(context, size: 12),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+class _SpasRail extends StatelessWidget {
+  const _SpasRail({required this.city});
+  final String city;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<SpaListBloc, SpaListState>(
+      builder: (context, state) {
+        if (state.status == SpaListStatus.loading ||
+            state.status == SpaListStatus.initial) {
+          return const SizedBox(
+            height: 210,
+            child: Center(
+              child: CircularProgressIndicator(color: AppColors.accent),
+            ),
+          );
+        }
+        if (state.status == SpaListStatus.failure) {
+          return _RailMessage(
+            text: state.failure?.message ?? 'Spas load nahi hue 😵',
+            onRetry: () {
+              final l = context.read<LocationBloc>().state;
+              context.read<SpaListBloc>().add(
+                SpaListRequested(
+                  l.city,
+                  lng: l.location?.lng,
+                  lat: l.location?.lat,
+                ),
+              );
+            },
+          );
+        }
+        if (state.spas.isEmpty) {
+          return _RailMessage(
+            text: '$city mein abhi koi spa nahi — jald aa rahe hain 🌱',
+          );
+        }
+        return SizedBox(
+          height: 210,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: state.spas.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (_, i) => SpaMiniCard(
+              spa: state.spas[i],
+              seed: i,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => SpaDetailPage(spaId: state.spas[i].id),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _PartiesRail extends StatelessWidget {
+  const _PartiesRail({required this.city});
+  final String city;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<EventsListBloc, EventsListState>(
+      builder: (context, state) {
+        if (state.status == EventsListStatus.loading ||
+            state.status == EventsListStatus.initial) {
+          return const SizedBox(
+            height: 190,
+            child: Center(
+              child: CircularProgressIndicator(color: AppColors.accent),
+            ),
+          );
+        }
+        if (state.status == EventsListStatus.failure) {
+          return _RailMessage(
+            text: state.failure?.message ?? 'Events load nahi hue 😵',
+            onRetry: () {
+              final l = context.read<LocationBloc>().state;
+              context.read<EventsListBloc>().add(
+                EventsRequested(
+                  l.city,
+                  lng: l.location?.lng,
+                  lat: l.location?.lat,
+                ),
+              );
+            },
+          );
+        }
+        if (state.events.isEmpty) {
+          return _RailMessage(
+            text: '$city mein abhi koi party nahi 😴 — pehli tu hi host kar!',
+          );
+        }
+        return SizedBox(
+          height: 190,
+          child: ListView.separated(
+            scrollDirection: Axis.horizontal,
+            itemCount: state.events.length,
+            separatorBuilder: (_, _) => const SizedBox(width: 12),
+            itemBuilder: (_, i) => EventMiniCard(
+              event: state.events[i],
+              seed: i,
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => EventDetailPage(eventId: state.events[i].id),
+                ),
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _RoomsRail extends StatelessWidget {
+  const _RoomsRail({required this.city});
+  final String city;
+
+  @override
+  Widget build(BuildContext context) {
+    final stays = staysFor(city);
+    return SizedBox(
+      height: 196,
+      child: ListView.separated(
+        scrollDirection: Axis.horizontal,
+        itemCount: stays.length,
+        separatorBuilder: (_, _) => const SizedBox(width: 12),
+        itemBuilder: (_, i) {
+          final s = stays[i];
+          return GestureDetector(
+            onTap: () => Navigator.of(
+              context,
+            ).push(MaterialPageRoute(builder: (_) => const StaysPage())),
+            child: Container(
+              width: 200,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(20),
+                border: Border.all(color: AppColors.line),
+              ),
+              clipBehavior: Clip.antiAlias,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  ArtImage(
+                    url: s.photoUrl,
+                    seed: i + 5,
+                    icon: Icons.king_bed_rounded,
+                    height: 112,
+                    width: 200,
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          s.name,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.fg,
+                            fontWeight: FontWeight.w800,
+                          ),
+                        ),
+                        Text(
+                          s.area,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
+                          style: const TextStyle(
+                            color: AppColors.muted,
+                            fontSize: 12,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          '₹${(s.nowMinor / 100).round()} / night · Plus',
+                          style: const TextStyle(
+                            color: AppColors.accent,
+                            fontSize: 12,
+                            fontWeight: FontWeight.w700,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// ₹9 organiser pass — anyone can host.
+class _HostBanner extends StatelessWidget {
+  const _HostBanner({required this.onTap});
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return MelaCard(
+      key: const Key('home_hostBanner'),
+      onTap: onTap,
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Container(
+            width: 44,
+            height: 44,
+            decoration: BoxDecoration(
+              color: AppColors.goldSoft,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Center(
+              child: Text('🎤', style: TextStyle(fontSize: 22)),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Khud ki party host kar — sirf ₹9',
+                  style: TextStyle(
+                    color: AppColors.fg,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  'Open mic, game night, trek — apna crowd bana 🎉',
+                  style: MelaText.muted(context, size: 12),
+                ),
+              ],
+            ),
+          ),
+          const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+        ],
+      ),
+    );
+  }
+}
+
+class _RailMessage extends StatelessWidget {
+  const _RailMessage({required this.text, this.onRetry});
+  final String text;
+  final VoidCallback? onRetry;
+
+  @override
+  Widget build(BuildContext context) {
+    return MelaCard(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Expanded(child: Text(text, style: MelaText.muted(context))),
+          if (onRetry != null)
+            TextButton(
+              onPressed: onRetry,
+              child: const Text(
+                'Retry',
+                style: TextStyle(color: AppColors.accent),
+              ),
+            ),
+        ],
+      ),
+    );
+  }
 }

@@ -18,9 +18,16 @@ class EventsListBloc extends Bloc<EventsListEvent, EventsListState> {
 
   final BrowseEvents _browse;
 
-  Future<void> _load(String? city, Emitter<EventsListState> emit) async {
+  Future<void> _load(
+    String? city,
+    double? lng,
+    double? lat,
+    Emitter<EventsListState> emit,
+  ) async {
     emit(state.copyWith(status: EventsListStatus.loading));
-    final res = await _browse(city);
+    final res = await _browse(
+      BrowseEventsParams(city: city, lng: lng, lat: lat),
+    );
     res.match(
       (f) => emit(
         state.copyWith(status: EventsListStatus.failure, failure: () => f),
@@ -30,14 +37,22 @@ class EventsListBloc extends Bloc<EventsListEvent, EventsListState> {
     );
   }
 
-  Future<void> _onRequested(EventsRequested e, Emitter<EventsListState> emit) =>
-      _load(e.city, emit);
+  Future<void> _onRequested(EventsRequested e, Emitter<EventsListState> emit) {
+    emit(state.copyWith(filter: e.city ?? 'All'));
+    return _load(e.city, e.lng, e.lat, emit);
+  }
 
   Future<void> _onCity(
     EventsCityFilterChanged e,
     Emitter<EventsListState> emit,
   ) {
     emit(state.copyWith(filter: e.filter));
-    return _load(e.filter == 'All' ? null : e.filter, emit);
+    final all = e.filter == 'All';
+    return _load(
+      all ? null : e.filter,
+      all ? null : e.lng,
+      all ? null : e.lat,
+      emit,
+    );
   }
 }

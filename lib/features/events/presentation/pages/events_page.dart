@@ -5,6 +5,8 @@ import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/features/location/domain/entities/user_location.dart';
+import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 
 import '../../domain/entities/event_entities.dart';
 import '../bloc/events_list_bloc.dart';
@@ -33,16 +35,46 @@ String _time(DateTime d) {
   return '$h:${d.minute.toString().padLeft(2, '0')} $ap';
 }
 
+/// Events for the user's city by default (nearest first), any live city or
+/// all of them on a chip tap. Follows the app-wide location.
 class EventsPage extends StatelessWidget {
   const EventsPage({super.key});
 
   @override
   Widget build(BuildContext context) {
+    final loc = context.read<LocationBloc>().state;
     return BlocProvider(
-      create: (_) => sl<EventsListBloc>()..add(const EventsRequested(null)),
-      child: const _EventsView(),
+      create: (_) => sl<EventsListBloc>()
+        ..add(
+          EventsRequested(
+            loc.city,
+            lng: loc.location?.lng,
+            lat: loc.location?.lat,
+          ),
+        ),
+      child: BlocListener<LocationBloc, LocationState>(
+        listenWhen: (a, b) => a.location != b.location && b.location != null,
+        listener: (context, l) => context.read<EventsListBloc>().add(
+          EventsCityFilterChanged(
+            l.city,
+            lng: l.location?.lng,
+            lat: l.location?.lat,
+          ),
+        ),
+        child: const _EventsView(),
+      ),
     );
   }
+}
+
+/// A chip tap: your own city uses your exact spot, another city its centre.
+EventsCityFilterChanged _filterFor(BuildContext context, String filter) {
+  final mine = context.read<LocationBloc>().state.location;
+  if (mine != null && mine.city == filter) {
+    return EventsCityFilterChanged(filter, lng: mine.lng, lat: mine.lat);
+  }
+  final c = kRasaCities.where((c) => c.name == filter).firstOrNull;
+  return EventsCityFilterChanged(filter, lng: c?.lng, lat: c?.lat);
 }
 
 class _EventsView extends StatelessWidget {
@@ -58,7 +90,7 @@ class _EventsView extends StatelessWidget {
             Text('Party scene 🎉', style: MelaText.h1(context)),
             const SizedBox(height: 6),
             Text(
-              'Meetups and parties at licensed venues. Every ticket is checked against a photo ID at the door.',
+              'Licensed venues pe meetups aur parties. Entry pe photo ID check hota hai — safe vibes only 🛡️',
               style: MelaText.muted(context),
             ),
             const SizedBox(height: 14),
@@ -88,14 +120,14 @@ class _EventsView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         const Text(
-                          'Organise your own event',
+                          'Apna event host kar 🎤',
                           style: TextStyle(
                             color: AppColors.fg,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
-                          'Become an organiser for ₹9 and host anything',
+                          'Sirf ₹9 mein organiser ban — koi bhi host kar sakta hai',
                           style: MelaText.muted(context, size: 12),
                         ),
                       ],
@@ -111,14 +143,14 @@ class _EventsView extends StatelessWidget {
             const SizedBox(height: 14),
             Row(
               children: [
-                for (final c in const ['All', 'Indore', 'Bhopal'])
+                for (final c in ['All', ...kLiveCities.map((c) => c.name)])
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: MelaChip(
                       label: c,
                       selected: state.filter == c,
                       onTap: () => context.read<EventsListBloc>().add(
-                        EventsCityFilterChanged(c),
+                        _filterFor(context, c),
                       ),
                     ),
                   ),
@@ -145,14 +177,14 @@ class _EventsView extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      state.failure?.message ?? 'Could not load events',
+                      state.failure?.message ?? 'Events load nahi hue 😵',
                       style: MelaText.muted(context),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 12),
                     TextButton(
                       onPressed: () => context.read<EventsListBloc>().add(
-                        EventsCityFilterChanged(state.filter),
+                        _filterFor(context, state.filter),
                       ),
                       child: const Text(
                         'Retry',
@@ -166,7 +198,9 @@ class _EventsView extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 30),
                 child: Text(
-                  'No events here yet — check back soon.',
+                  state.filter == 'All'
+                      ? 'Abhi koi event nahi 😴 — pehla tu hi host kar de!'
+                      : '${state.filter} mein abhi koi event nahi 😴 — pehla tu hi host kar de!',
                   textAlign: TextAlign.center,
                   style: MelaText.muted(context),
                 ),

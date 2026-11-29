@@ -7,7 +7,7 @@ import 'package:rasa/core/utils/api_error.dart';
 import '../../domain/entities/dating_entities.dart';
 
 abstract interface class DatingRemoteDataSource {
-  Future<List<DiscoverProfile>> feed();
+  Future<List<DiscoverProfile>> feed({String? city});
   Future<MatchResult> swipe({required String toUser, required String type});
   Future<List<MatchSummary>> matches();
   Future<List<DatingConversation>> conversations();
@@ -94,8 +94,13 @@ class DatingRemoteDataSourceImpl implements DatingRemoteDataSource {
   );
 
   @override
-  Future<List<DiscoverProfile>> feed() async {
-    final data = _unwrap(await _get('/dating/feed', {'limit': 30}));
+  Future<List<DiscoverProfile>> feed({String? city}) async {
+    final data = _unwrap(
+      await _get('/dating/feed', {
+        'limit': 30,
+        if (city != null && city.isNotEmpty) 'city': city,
+      }),
+    );
     return _items(
       data,
     ).whereType<Map<String, dynamic>>().map(_profile).toList();

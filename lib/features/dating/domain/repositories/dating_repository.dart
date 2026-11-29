@@ -4,7 +4,7 @@ import 'package:rasa/core/app/failure.dart';
 import '../entities/dating_entities.dart';
 
 abstract interface class DatingRepository {
-  Future<Either<Failure, List<DiscoverProfile>>> feed();
+  Future<Either<Failure, List<DiscoverProfile>>> feed({String? city});
   Future<Either<Failure, MatchResult>> swipe({
     required String toUser,
     required String type,

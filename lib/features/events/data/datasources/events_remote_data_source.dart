@@ -7,7 +7,7 @@ import 'package:rasa/core/utils/api_error.dart';
 import '../../domain/entities/event_entities.dart';
 
 abstract interface class EventsRemoteDataSource {
-  Future<List<Event>> browse({String? city});
+  Future<List<Event>> browse({String? city, double? lng, double? lat});
   Future<Event> getById(String id);
   Future<Ticket> buyTicket({required String eventId, required int quantity});
   Future<List<NearbyPerson>> nearby(String eventId);
@@ -106,10 +106,12 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
   }
 
   @override
-  Future<List<Event>> browse({String? city}) async {
+  Future<List<Event>> browse({String? city, double? lng, double? lat}) async {
     final data = _unwrap(
       await _get('/events', {
         if (city != null && city.isNotEmpty) 'city': city,
+        'lng': ?lng,
+        'lat': ?lat,
       }),
     );
     final items = data is Map<String, dynamic>

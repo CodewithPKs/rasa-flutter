@@ -123,10 +123,14 @@ class AuthBloc extends Bloc<AuthEvent, AuthState> {
     emit(const AuthState(status: AuthStatus.unauthenticated));
   }
 
-  void _onSignedOutByServer(
+  /// The refresh token is dead (expired/revoked): drop the stale tokens so the
+  /// next launch doesn't restore a session that can't work, then go to login.
+  Future<void> _onSignedOutByServer(
     AuthSignedOutByServer event,
     Emitter<AuthState> emit,
-  ) {
+  ) async {
+    if (state.status == AuthStatus.unauthenticated) return;
+    await _signOut(const NoParams());
     emit(const AuthState(status: AuthStatus.unauthenticated));
   }
 

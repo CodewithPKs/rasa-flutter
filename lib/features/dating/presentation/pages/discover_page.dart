@@ -1,31 +1,34 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/features/location/presentation/widgets/location_chip.dart';
+import 'package:rasa/features/profile/presentation/widgets/profile_gaps.dart';
 
 import '../../domain/entities/dating_entities.dart';
 import '../bloc/discover_bloc.dart';
 import 'chats_page.dart';
 import 'match_page.dart';
 
+/// The swipe deck. Its [DiscoverBloc] comes from the home shell so opening the
+/// tab can re-check the profile gate.
 class DiscoverPage extends StatelessWidget {
-  const DiscoverPage({super.key});
+  const DiscoverPage({super.key, required this.onCompleteProfile});
+
+  /// Opens the profile builder (owned by the shell).
+  final VoidCallback onCompleteProfile;
 
   @override
-  Widget build(BuildContext context) {
-    return BlocProvider(
-      create: (_) => sl<DiscoverBloc>()..add(const DiscoverRequested()),
-      child: const _DiscoverView(),
-    );
-  }
+  Widget build(BuildContext context) =>
+      _DiscoverView(onCompleteProfile: onCompleteProfile);
 }
 
 class _DiscoverView extends StatelessWidget {
-  const _DiscoverView();
+  const _DiscoverView({required this.onCompleteProfile});
+  final VoidCallback onCompleteProfile;
 
   @override
   Widget build(BuildContext context) {
@@ -64,20 +67,19 @@ class _DiscoverView extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 12),
-              SizedBox(
-                height: 34,
-                child: ListView(
-                  scrollDirection: Axis.horizontal,
-                  children: const [
-                    _Chip('Indore'),
-                    SizedBox(width: 8),
-                    _Chip('22–30'),
-                    SizedBox(width: 8),
-                    _Chip('Verified only'),
-                    SizedBox(width: 8),
-                    _Chip('Serious dating'),
-                  ],
-                ),
+              const SizedBox(height: 2),
+              Row(
+                children: [
+                  const LocationChip(),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      'Is city ke log pehle dikhenge',
+                      style: MelaText.muted(context, size: 12),
+                      overflow: TextOverflow.ellipsis,
+                    ),
+                  ),
+                ],
               ),
               const SizedBox(height: 14),
               Expanded(child: _deck(context, state)),
@@ -95,14 +97,22 @@ class _DiscoverView extends StatelessWidget {
         child: CircularProgressIndicator(color: AppColors.accent),
       );
     }
+    void reload() =>
+        context.read<DiscoverBloc>().add(DiscoverRequested(city: s.city));
+    if (s.status == DiscoverStatus.needsProfile) {
+      return _ProfileGate(
+        completion: s.completion,
+        missing: s.missing,
+        onComplete: onCompleteProfile,
+      );
+    }
     if (s.status == DiscoverStatus.failure) {
       return _empty(
         context,
         Icons.cloud_off_rounded,
-        'Could not load people',
-        s.failure?.message ?? '',
-        onRetry: () =>
-            context.read<DiscoverBloc>().add(const DiscoverRequested()),
+        'Kuch gadbad ho gayi 😵',
+        s.failure?.message ?? 'Net check kar aur dobara try kar.',
+        onRetry: reload,
       );
     }
     final p = s.current;
@@ -110,10 +120,9 @@ class _DiscoverView extends StatelessWidget {
       return _empty(
         context,
         Icons.favorite_rounded,
-        "You've seen everyone for now",
-        'New people join every day. Widen your filters to see more.',
-        onRetry: () =>
-            context.read<DiscoverBloc>().add(const DiscoverRequested()),
+        'Sab dekh liya tune 🫣',
+        'Naye log roz judte hain — thodi der baad aa, ya city badal ke dekh 👀',
+        onRetry: reload,
       );
     }
     return Column(
@@ -288,7 +297,7 @@ class _DiscoverView extends StatelessWidget {
           if (onRetry != null) ...[
             const SizedBox(height: 14),
             MelaButton(
-              label: 'Refresh',
+              label: 'Refresh karo',
               expand: false,
               style: MelaButtonStyle.line,
               onPressed: onRetry,
@@ -342,10 +351,114 @@ class _DiscoverView extends StatelessWidget {
   );
 }
 
-class _Chip extends StatelessWidget {
-  const _Chip(this.label);
-  final String label;
+/// "Complete your profile first" — Discover only opens for complete profiles.
+class _ProfileGate extends StatelessWidget {
+  const _ProfileGate({
+    required this.completion,
+    required this.missing,
+    required this.onComplete,
+  });
+
+  final int completion;
+  final List<String> missing;
+  final VoidCallback onComplete;
+
   @override
-  Widget build(BuildContext context) =>
-      MelaChip(label: label, selected: false, onTap: () {});
+  Widget build(BuildContext context) {
+    return SingleChildScrollView(
+      child: MelaCard(
+        padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
+        child: Column(
+          children: [
+            Container(
+              width: 76,
+              height: 76,
+              decoration: BoxDecoration(
+                color: AppColors.pink,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: const [
+                  BoxShadow(color: AppColors.pinkDeep, offset: Offset(0, 5)),
+                ],
+              ),
+              child: const Center(
+                child: Text('👀', style: TextStyle(fontSize: 36)),
+              ),
+            ),
+            const SizedBox(height: 16),
+            Text(
+              'Pehle apna profile complete kar',
+              style: MelaText.h2(context),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 6),
+            Text(
+              'Discover pe sirf complete profiles dikhte hain — taaki sabko '
+              'real log milein, no fakes. Khud ko dikhao, tabhi doosre dikhenge 😌',
+              style: MelaText.muted(context),
+              textAlign: TextAlign.center,
+            ),
+            const SizedBox(height: 18),
+            Row(
+              children: [
+                Text('Tera profile', style: MelaText.muted(context, size: 12)),
+                const Spacer(),
+                Text(
+                  '$completion% done',
+                  style: const TextStyle(
+                    color: AppColors.accent,
+                    fontWeight: FontWeight.w800,
+                    fontSize: 12,
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 6),
+            ClipRRect(
+              borderRadius: BorderRadius.circular(99),
+              child: LinearProgressIndicator(
+                key: const Key('discover_gateProgress'),
+                value: completion / 100,
+                minHeight: 8,
+                backgroundColor: AppColors.bg,
+                color: AppColors.accent,
+              ),
+            ),
+            if (missing.isNotEmpty) ...[
+              const SizedBox(height: 16),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Text(
+                  'BAS YE BAAKI HAI',
+                  style: MelaText.muted(context, size: 11),
+                ),
+              ),
+              const SizedBox(height: 8),
+              Align(
+                alignment: Alignment.centerLeft,
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  children: [
+                    for (final m in missing)
+                      MelaPill(label: profileGapLabel(m), tone: PillTone.rose),
+                  ],
+                ),
+              ),
+            ],
+            const SizedBox(height: 20),
+            MelaButton(
+              key: const Key('discover_completeProfile'),
+              label: 'Profile complete kar ✨',
+              onPressed: onComplete,
+            ),
+            const SizedBox(height: 8),
+            Text(
+              '2 min lagenge, promise 🤞',
+              style: MelaText.muted(context, size: 12),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
 }

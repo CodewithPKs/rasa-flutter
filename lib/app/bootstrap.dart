@@ -5,7 +5,9 @@ import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/router/app_router.dart';
 import 'package:rasa/core/services/pref_utils.dart';
 import 'package:rasa/core/services/secure_storage/device_secure_storage.dart';
+import 'package:rasa/core/services/session_events.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -14,13 +16,21 @@ Future<void> bootstrap() async {
   await DeviceSecureStorage.init();
   configureDependencies();
 
-  // One AuthBloc for the whole app and the router redirect.
+  // One AuthBloc + one LocationBloc for the whole app and the router redirect.
   final authBloc = sl<AuthBloc>()..add(const AuthStatusRequested());
+  final locationBloc = sl<LocationBloc>()..add(const LocationStarted());
+
+  // The networking layer refreshes expired access tokens on its own; only when
+  // the refresh token itself is dead does the user have to sign in again.
+  sl<SessionEvents>().expired.listen(
+    (_) => authBloc.add(const AuthSignedOutByServer()),
+  );
 
   runApp(
     App(
       authBloc: authBloc,
-      router: AppRouter(authBloc: authBloc).router,
+      locationBloc: locationBloc,
+      router: AppRouter(authBloc: authBloc, locationBloc: locationBloc).router,
     ),
   );
 }

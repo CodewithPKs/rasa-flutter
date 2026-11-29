@@ -5,15 +5,11 @@ import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:rasa/features/location/domain/entities/user_location.dart';
+import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 
 import '../../domain/usecases/events_usecases.dart';
 import '../bloc/organiser_bloc.dart';
-
-/// City → an approximate centre point (organisers don't pick a map pin).
-const _cityCoords = {
-  'Indore': [75.8577, 22.7196],
-  'Bhopal': [77.4126, 23.2599],
-};
 
 class OrganisePage extends StatelessWidget {
   const OrganisePage({super.key});
@@ -38,7 +34,11 @@ class _OrganiseViewState extends State<_OrganiseView> {
   final _venue = TextEditingController();
   final _price = TextEditingController(text: '299');
   final _capacity = TextEditingController(text: '40');
-  String _city = 'Indore';
+  // Defaults to where the organiser is browsing; any live city can be picked.
+  late String _city = () {
+    final c = context.read<LocationBloc>().state.city;
+    return kLiveCities.any((x) => x.name == c) ? c : kLiveCities.first.name;
+  }();
   DateTime? _when;
 
   @override
@@ -82,7 +82,9 @@ class _OrganiseViewState extends State<_OrganiseView> {
       );
       return;
     }
-    final coords = _cityCoords[_city]!;
+    // Organisers don't drop a map pin: the event sits at the city centre.
+    final city = kLiveCities.firstWhere((c) => c.name == _city);
+    final coords = [city.lng, city.lat];
     context.read<OrganiserBloc>().add(
       OrganiserEventSubmitted(
         CreateEventParams(
@@ -247,7 +249,7 @@ class _OrganiseViewState extends State<_OrganiseView> {
         const SizedBox(height: 6),
         Row(
           children: [
-            for (final c in const ['Indore', 'Bhopal'])
+            for (final c in kLiveCities.map((c) => c.name))
               Padding(
                 padding: const EdgeInsets.only(right: 8),
                 child: MelaChip(

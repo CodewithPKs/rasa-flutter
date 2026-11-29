@@ -1,6 +1,7 @@
 part of 'discover_bloc.dart';
 
-enum DiscoverStatus { initial, loading, ready, failure }
+/// needsProfile = your own profile isn't complete yet → show the gate.
+enum DiscoverStatus { initial, loading, needsProfile, ready, failure }
 
 class DiscoverState extends Equatable {
   const DiscoverState({
@@ -11,6 +12,9 @@ class DiscoverState extends Equatable {
     this.matchedProfile,
     this.matchedConversationId,
     this.matchTick = 0,
+    this.completion = 0,
+    this.missing = const [],
+    this.city,
   });
 
   final DiscoverStatus status;
@@ -23,6 +27,13 @@ class DiscoverState extends Equatable {
   final DiscoverProfile? matchedProfile;
   final String? matchedConversationId;
   final int matchTick;
+
+  /// Your own profile's completion (0–100) and what's still missing.
+  final int completion;
+  final List<String> missing;
+
+  /// The city the deck was loaded for (people there come first).
+  final String? city;
 
   DiscoverProfile? get current =>
       index < profiles.length ? profiles[index] : null;
@@ -38,6 +49,9 @@ class DiscoverState extends Equatable {
     DiscoverProfile? Function()? matchedProfile,
     String? Function()? matchedConversationId,
     int? matchTick,
+    int? completion,
+    List<String>? missing,
+    String? Function()? city,
   }) {
     return DiscoverState(
       status: status ?? this.status,
@@ -51,6 +65,9 @@ class DiscoverState extends Equatable {
           ? matchedConversationId()
           : this.matchedConversationId,
       matchTick: matchTick ?? this.matchTick,
+      completion: completion ?? this.completion,
+      missing: missing ?? this.missing,
+      city: city != null ? city() : this.city,
     );
   }
 
@@ -63,5 +80,8 @@ class DiscoverState extends Equatable {
     matchedProfile,
     matchedConversationId,
     matchTick,
+    completion,
+    missing,
+    city,
   ];
 }

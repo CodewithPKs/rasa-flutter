@@ -28,8 +28,11 @@ class EventsRepositoryImpl implements EventsRepository {
   }
 
   @override
-  Future<Either<Failure, List<Event>>> browse({String? city}) =>
-      _guard(() => _remote.browse(city: city));
+  Future<Either<Failure, List<Event>>> browse({
+    String? city,
+    double? lng,
+    double? lat,
+  }) => _guard(() => _remote.browse(city: city, lng: lng, lat: lat));
 
   @override
   Future<Either<Failure, Event>> getById(String id) =>

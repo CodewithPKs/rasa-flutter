@@ -26,7 +26,7 @@ class AuthLocalDataSourceImpl implements AuthLocalDataSource {
   final SecureStorage _secure;
   final PrefUtils _prefs;
 
-  static const String _refreshKey = 'auth.refresh_token';
+  static const String _refreshKey = StringConstants.appRefreshToken;
   static const String _userKey = 'auth.user';
 
   @override
