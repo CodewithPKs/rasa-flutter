@@ -53,6 +53,11 @@ import 'package:rasa/features/profile/data/repositories/profile_media_repository
 import 'package:rasa/features/profile/domain/repositories/profile_media_repository.dart';
 import 'package:rasa/features/profile/domain/usecases/upload_profile_photo.dart';
 import 'package:rasa/features/profile/presentation/bloc/profile_upload_bloc.dart';
+import 'package:rasa/features/partner/data/datasources/partner_remote_data_source.dart';
+import 'package:rasa/features/partner/data/repositories/partner_repository_impl.dart';
+import 'package:rasa/features/partner/domain/repositories/partner_repository.dart';
+import 'package:rasa/features/partner/domain/usecases/list_spa.dart';
+import 'package:rasa/features/partner/presentation/bloc/list_spa_bloc.dart';
 
 final GetIt sl = GetIt.instance;
 
@@ -72,6 +77,24 @@ void configureDependencies() {
   registerPlusFeature();
   _registerProfileData();
   registerProfileFeature();
+  _registerPartnerData();
+  registerPartnerFeature();
+}
+
+void _registerPartnerData() {
+  sl
+    ..registerLazySingleton<PartnerRemoteDataSource>(
+      () => PartnerRemoteDataSourceImpl(networking: sl()),
+    )
+    ..registerLazySingleton<PartnerRepository>(
+      () => PartnerRepositoryImpl(remote: sl()),
+    );
+}
+
+void registerPartnerFeature() {
+  sl
+    ..registerLazySingleton(() => ListSpa(sl()))
+    ..registerFactory(() => ListSpaBloc(listSpa: sl()));
 }
 
 void _registerPlusData() {

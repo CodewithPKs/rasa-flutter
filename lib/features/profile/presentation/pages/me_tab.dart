@@ -7,6 +7,7 @@ import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rasa/features/plus/presentation/pages/plus_page.dart';
 import 'package:rasa/features/plus/presentation/pages/safety_page.dart';
+import 'package:rasa/features/partner/presentation/pages/list_spa_page.dart';
 
 import 'profile_edit_page.dart';
 
@@ -119,6 +120,16 @@ class MeTab extends StatelessWidget {
                 onTap: () => ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(content: Text('Your bookings appear here.')),
                 ),
+              ),
+              _divider(),
+              _row(
+                context,
+                Icons.storefront_rounded,
+                'List your spa',
+                'For spa & salon owners',
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const ListSpaPage())),
               ),
               _divider(),
               _row(
