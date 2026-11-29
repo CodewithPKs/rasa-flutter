@@ -12,11 +12,22 @@ import 'package:rasa/features/auth/domain/usecases/restore_session.dart';
 import 'package:rasa/features/auth/domain/usecases/sign_out.dart';
 import 'package:rasa/features/auth/domain/usecases/verify_otp.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:rasa/core/services/payments/payment_gateway.dart';
+import 'package:rasa/core/services/payments/razorpay_payment_gateway.dart';
+import 'package:rasa/features/payments/data/datasources/payment_remote_data_source.dart';
+import 'package:rasa/features/payments/data/repositories/payment_repository_impl.dart';
+import 'package:rasa/features/payments/domain/repositories/payment_repository.dart';
+import 'package:rasa/features/payments/domain/services/payment_flow.dart';
 import 'package:rasa/features/spa/data/datasources/spa_remote_data_source.dart';
+import 'package:rasa/features/spa/data/datasources/spa_detail_remote_data_source.dart';
 import 'package:rasa/features/spa/data/repositories/spa_repository_impl.dart';
+import 'package:rasa/features/spa/data/repositories/spa_detail_repository_impl.dart';
 import 'package:rasa/features/spa/domain/repositories/spa_repository.dart';
+import 'package:rasa/features/spa/domain/repositories/spa_detail_repository.dart';
 import 'package:rasa/features/spa/domain/usecases/browse_spas.dart';
+import 'package:rasa/features/spa/domain/usecases/spa_booking_usecases.dart';
 import 'package:rasa/features/spa/presentation/bloc/spa_list_bloc.dart';
+import 'package:rasa/features/spa/presentation/bloc/spa_detail_bloc.dart';
 
 final GetIt sl = GetIt.instance;
 
@@ -25,8 +36,21 @@ void configureDependencies() {
   _registerCore();
   _registerAuthData();
   registerAuthFeature();
+  _registerPayments();
   _registerSpaData();
   registerSpaFeature();
+}
+
+void _registerPayments() {
+  sl
+    ..registerLazySingleton<PaymentGateway>(RazorpayPaymentGateway.new)
+    ..registerLazySingleton<PaymentRemoteDataSource>(
+      () => PaymentRemoteDataSourceImpl(networking: sl()),
+    )
+    ..registerLazySingleton<PaymentRepository>(
+      () => PaymentRepositoryImpl(remote: sl()),
+    )
+    ..registerLazySingleton(() => PaymentFlow(repository: sl(), gateway: sl()));
 }
 
 void _registerCore() {
@@ -76,11 +100,30 @@ void _registerSpaData() {
     )
     ..registerLazySingleton<SpaRepository>(
       () => SpaRepositoryImpl(remote: sl()),
+    )
+    ..registerLazySingleton<SpaDetailRemoteDataSource>(
+      () => SpaDetailRemoteDataSourceImpl(networking: sl()),
+    )
+    ..registerLazySingleton<SpaDetailRepository>(
+      () => SpaDetailRepositoryImpl(remote: sl()),
     );
 }
 
 void registerSpaFeature() {
   sl
     ..registerLazySingleton(() => BrowseSpas(sl()))
-    ..registerFactory(() => SpaListBloc(browseSpas: sl()));
+    ..registerLazySingleton(() => GetSpaDetail(sl()))
+    ..registerLazySingleton(() => GetAvailability(sl()))
+    ..registerLazySingleton(() => QuoteBooking(sl()))
+    ..registerLazySingleton(() => CreateBooking(sl()))
+    ..registerFactory(() => SpaListBloc(browseSpas: sl()))
+    ..registerFactory(
+      () => SpaDetailBloc(
+        getDetail: sl(),
+        getAvailability: sl(),
+        quoteBooking: sl(),
+        createBooking: sl(),
+        paymentFlow: sl(),
+      ),
+    );
 }

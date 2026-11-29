@@ -6,6 +6,7 @@ import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 
 import '../bloc/spa_list_bloc.dart';
 import '../widgets/spa_card.dart';
+import 'spa_detail_page.dart';
 
 class SpaListTab extends StatefulWidget {
   const SpaListTab({super.key, required this.city, required this.onCityTap});
@@ -174,8 +175,10 @@ class _SpaListTabState extends State<SpaListTab> {
                   SpaListCard(
                     spa: spas[i],
                     seed: i,
-                    onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Opening ${spas[i].name}…')),
+                    onTap: () => Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => SpaDetailPage(spaId: spas[i].id),
+                      ),
                     ),
                   ),
                   if (i != spas.length - 1) const SizedBox(height: 12),

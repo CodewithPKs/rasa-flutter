@@ -4,6 +4,7 @@ import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/features/spa/presentation/bloc/spa_list_bloc.dart';
+import 'package:rasa/features/spa/presentation/pages/spa_detail_page.dart';
 import 'package:rasa/features/spa/presentation/widgets/spa_card.dart';
 
 class HomeTab extends StatelessWidget {
@@ -206,8 +207,10 @@ class HomeTab extends StatelessWidget {
             itemBuilder: (_, i) => SpaMiniCard(
               spa: state.spas[i],
               seed: i,
-              onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(content: Text('Opening ${state.spas[i].name}…')),
+              onTap: () => Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => SpaDetailPage(spaId: state.spas[i].id),
+                ),
               ),
             ),
           ),
