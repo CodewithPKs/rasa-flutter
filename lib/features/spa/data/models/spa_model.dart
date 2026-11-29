@@ -14,6 +14,7 @@ class SpaModel {
     required this.ratingAvg,
     required this.ratingCount,
     required this.licenceNo,
+    this.amenities = const [],
     this.distanceMeters,
   });
 
@@ -29,6 +30,7 @@ class SpaModel {
   final double ratingAvg;
   final int ratingCount;
   final String licenceNo;
+  final List<String> amenities;
   final double? distanceMeters;
 
   factory SpaModel.fromJson(Map<String, dynamic> json) {
@@ -47,6 +49,9 @@ class SpaModel {
       ratingAvg: (json['ratingAvg'] as num? ?? 0).toDouble(),
       ratingCount: (json['ratingCount'] as num? ?? 0).toInt(),
       licenceNo: (json['licenceNo'] ?? '').toString(),
+      amenities: (json['amenities'] as List<dynamic>? ?? const [])
+          .map((e) => e.toString())
+          .toList(),
       distanceMeters: (json['distanceMeters'] as num?)?.toDouble(),
     );
   }
@@ -64,6 +69,7 @@ class SpaModel {
     'ratingAvg': ratingAvg,
     'ratingCount': ratingCount,
     'licenceNo': licenceNo,
+    'amenities': amenities,
     if (distanceMeters != null) 'distanceMeters': distanceMeters,
   };
 
@@ -80,6 +86,7 @@ class SpaModel {
     ratingAvg: e.ratingAvg,
     ratingCount: e.ratingCount,
     licenceNo: e.licenceNo,
+    amenities: e.amenities,
     distanceMeters: e.distanceMeters,
   );
 
@@ -96,6 +103,7 @@ class SpaModel {
     ratingAvg: ratingAvg,
     ratingCount: ratingCount,
     licenceNo: licenceNo,
+    amenities: amenities,
     distanceMeters: distanceMeters,
   );
 }

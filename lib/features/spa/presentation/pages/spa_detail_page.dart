@@ -187,12 +187,35 @@ class _SpaDetailView extends StatelessWidget {
                           icon: Icons.verified_user_rounded,
                           tone: PillTone.leaf,
                         ),
-                        const MelaPill(
-                          label: 'Police-verified staff',
-                          tone: PillTone.leaf,
-                        ),
                       ],
                     ),
+                    if (spa.homeVisitAvailable ||
+                        spa.coupleFriendly ||
+                        spa.amenities.isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      _label('Yahan kya milega ✨'),
+                      const SizedBox(height: 8),
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
+                        children: [
+                          if (spa.homeVisitAvailable)
+                            const MelaPill(
+                              label: 'Home visits',
+                              icon: Icons.home_rounded,
+                              tone: PillTone.gold,
+                            ),
+                          if (spa.coupleFriendly)
+                            const MelaPill(
+                              label: 'Couple room',
+                              icon: Icons.favorite_rounded,
+                              tone: PillTone.gold,
+                            ),
+                          for (final a in spa.amenities)
+                            MelaPill(label: a, tone: PillTone.rose),
+                        ],
+                      ),
+                    ],
                     const SizedBox(height: 20),
                     _label('Service'),
                     const SizedBox(height: 8),

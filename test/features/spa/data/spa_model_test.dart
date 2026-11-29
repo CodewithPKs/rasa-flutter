@@ -32,10 +32,17 @@ void main() {
       'ratingAvg': 4.6,
       'ratingCount': 268,
       'licenceNo': 'X',
+      'amenities': ['Steam', 'Parking'],
     });
     final again = SpaModel.fromEntity(model.toEntity()).toJson();
     expect(again['_id'], 's2');
     expect(again['name'], 'Aranya');
     expect(again['ratingAvg'], 4.6);
+    expect(again['amenities'], ['Steam', 'Parking']);
+  });
+
+  test('facilities default to none when the API omits them', () {
+    final spa = SpaModel.fromJson(const {'_id': 's3', 'name': 'N'}).toEntity();
+    expect(spa.amenities, isEmpty);
   });
 }

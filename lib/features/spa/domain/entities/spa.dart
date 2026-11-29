@@ -15,6 +15,7 @@ class Spa extends Equatable {
     required this.ratingAvg,
     required this.ratingCount,
     required this.licenceNo,
+    this.amenities = const [],
     this.distanceMeters,
   });
 
@@ -30,6 +31,9 @@ class Spa extends Equatable {
   final double ratingAvg;
   final int ratingCount;
   final String licenceNo;
+
+  /// Facilities the spa switched on in the partner desk (Steam, Parking…).
+  final List<String> amenities;
   final double? distanceMeters;
 
   String? get firstPhoto => photos.isNotEmpty ? photos.first : null;
