@@ -1,4 +1,5 @@
 import '../../domain/entities/spa.dart';
+import 'spa_hours_model.dart';
 
 class SpaModel {
   const SpaModel({
@@ -15,6 +16,7 @@ class SpaModel {
     required this.ratingCount,
     required this.licenceNo,
     this.amenities = const [],
+    this.workingHours = const [],
     this.distanceMeters,
   });
 
@@ -31,6 +33,7 @@ class SpaModel {
   final int ratingCount;
   final String licenceNo;
   final List<String> amenities;
+  final List<SpaHoursModel> workingHours;
   final double? distanceMeters;
 
   factory SpaModel.fromJson(Map<String, dynamic> json) {
@@ -52,6 +55,10 @@ class SpaModel {
       amenities: (json['amenities'] as List<dynamic>? ?? const [])
           .map((e) => e.toString())
           .toList(),
+      workingHours: (json['workingHours'] as List<dynamic>? ?? const [])
+          .whereType<Map<String, dynamic>>()
+          .map(SpaHoursModel.fromJson)
+          .toList(),
       distanceMeters: (json['distanceMeters'] as num?)?.toDouble(),
     );
   }
@@ -70,6 +77,7 @@ class SpaModel {
     'ratingCount': ratingCount,
     'licenceNo': licenceNo,
     'amenities': amenities,
+    'workingHours': workingHours.map((h) => h.toJson()).toList(),
     if (distanceMeters != null) 'distanceMeters': distanceMeters,
   };
 
@@ -87,6 +95,7 @@ class SpaModel {
     ratingCount: e.ratingCount,
     licenceNo: e.licenceNo,
     amenities: e.amenities,
+    workingHours: e.workingHours.map(SpaHoursModel.fromEntity).toList(),
     distanceMeters: e.distanceMeters,
   );
 
@@ -104,6 +113,7 @@ class SpaModel {
     ratingCount: ratingCount,
     licenceNo: licenceNo,
     amenities: amenities,
+    workingHours: workingHours.map((h) => h.toEntity()).toList(),
     distanceMeters: distanceMeters,
   );
 }

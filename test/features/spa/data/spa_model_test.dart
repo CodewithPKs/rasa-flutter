@@ -44,5 +44,33 @@ void main() {
   test('facilities default to none when the API omits them', () {
     final spa = SpaModel.fromJson(const {'_id': 's3', 'name': 'N'}).toEntity();
     expect(spa.amenities, isEmpty);
+    expect(spa.workingHours, isEmpty);
+  });
+
+  test('working hours parse and round-trip unchanged', () {
+    const json = {
+      '_id': 's4',
+      'name': 'Opal Spa',
+      'description': 'Calm day spa',
+      'city': 'Bhopal',
+      'area': 'Arera Colony',
+      'addressLine': '1st Floor',
+      'photos': ['https://cdn/a.jpg', 'https://cdn/b.jpg'],
+      'homeVisitAvailable': false,
+      'coupleFriendly': true,
+      'ratingAvg': 0.0,
+      'ratingCount': 0,
+      'licenceNo': 'L-1',
+      'amenities': ['Steam'],
+      'workingHours': [
+        {'weekday': 0, 'open': '10:00', 'close': '20:00', 'closed': true},
+        {'weekday': 1, 'open': '10:00', 'close': '20:00', 'closed': false},
+      ],
+    };
+    final spa = SpaModel.fromJson(json).toEntity();
+    expect(spa.workingHours.length, 2);
+    expect(spa.workingHours.first.closed, true);
+    expect(spa.workingHours.last.open, '10:00');
+    expect(SpaModel.fromEntity(spa).toJson(), json);
   });
 }

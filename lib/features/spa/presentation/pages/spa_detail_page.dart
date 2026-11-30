@@ -3,12 +3,15 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
-import 'package:rasa/core/widgets/mela/art_image.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
 
+import '../../domain/utils/spa_info.dart';
 import '../bloc/spa_detail_bloc.dart';
+import '../widgets/spa_info_card.dart';
+import '../widgets/spa_photo_gallery.dart';
+import '../widgets/therapist_card.dart';
 import 'spa_booking_confirmed_page.dart';
 
 String _inr(int minor) => '₹${(minor / 100).round()}';
@@ -133,15 +136,7 @@ class _SpaDetailView extends StatelessWidget {
           ListView(
             padding: const EdgeInsets.only(bottom: 110),
             children: [
-              SizedBox(
-                height: 230,
-                child: ArtImage(
-                  url: spa.firstPhoto,
-                  seed: 0,
-                  icon: Icons.spa_rounded,
-                  overlay: true,
-                ),
-              ),
+              SpaPhotoGallery(photos: spa.photos),
               Padding(
                 padding: const EdgeInsets.fromLTRB(18, 16, 18, 0),
                 child: Column(
@@ -189,6 +184,26 @@ class _SpaDetailView extends StatelessWidget {
                         ),
                       ],
                     ),
+                    if (spa.description.trim().isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      _label('About'),
+                      const SizedBox(height: 8),
+                      Text(
+                        spa.description.trim(),
+                        key: const Key('spaDetail_about'),
+                        style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          height: 1.45,
+                        ),
+                      ),
+                    ],
+                    if (spa.workingHours.isNotEmpty ||
+                        fullAddress(spa).isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      _label('Kab aur kahan 📍'),
+                      const SizedBox(height: 8),
+                      SpaInfoCard(spa: spa, now: DateTime.now()),
+                    ],
                     if (spa.homeVisitAvailable ||
                         spa.coupleFriendly ||
                         spa.amenities.isNotEmpty) ...[
@@ -214,6 +229,32 @@ class _SpaDetailView extends StatelessWidget {
                           for (final a in spa.amenities)
                             MelaPill(label: a, tone: PillTone.rose),
                         ],
+                      ),
+                    ],
+                    if (s.detail!.therapists.isNotEmpty) ...[
+                      const SizedBox(height: 20),
+                      _label('Meet the team'),
+                      const SizedBox(height: 8),
+                      SingleChildScrollView(
+                        key: const Key('spaDetail_team'),
+                        scrollDirection: Axis.horizontal,
+                        child: IntrinsicHeight(
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              for (
+                                var i = 0;
+                                i < s.detail!.therapists.length;
+                                i++
+                              ) ...[
+                                if (i != 0) const SizedBox(width: 10),
+                                TherapistCard(
+                                  therapist: s.detail!.therapists[i],
+                                ),
+                              ],
+                            ],
+                          ),
+                        ),
                       ),
                     ],
                     const SizedBox(height: 20),
@@ -375,6 +416,19 @@ class _SpaDetailView extends StatelessWidget {
                       fontSize: 12,
                     ),
                   ),
+                  if (svc.description.trim().isNotEmpty)
+                    Padding(
+                      padding: const EdgeInsets.only(top: 3),
+                      child: Text(
+                        svc.description.trim(),
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                          color: Theme.of(context).colorScheme.onSurfaceVariant,
+                          height: 1.3,
+                        ),
+                      ),
+                    ),
                 ],
               ),
             ),
@@ -535,7 +589,7 @@ class _SpaDetailView extends StatelessWidget {
     bool available,
   ) {
     final on = s.slot == time;
-    final label = _pretty(time);
+    final label = formatClock(time);
     return GestureDetector(
       onTap: available
           ? () => context.read<SpaDetailBloc>().add(SpaSlotSelected(time))
@@ -563,15 +617,6 @@ class _SpaDetailView extends StatelessWidget {
         ),
       ),
     );
-  }
-
-  String _pretty(String hhmm) {
-    final p = hhmm.split(':');
-    var h = int.tryParse(p[0]) ?? 0;
-    final m = p.length > 1 ? p[1] : '00';
-    final ap = h >= 12 ? 'PM' : 'AM';
-    h = h % 12 == 0 ? 12 : h % 12;
-    return '$h:$m $ap';
   }
 
   Widget _priceCard(BuildContext context, SpaDetailState s) {
@@ -664,7 +709,7 @@ class _SpaDetailView extends StatelessWidget {
                 Text(
                   s.slot == null
                       ? 'Pick a time'
-                      : '${_wd[d.weekday - 1]} ${d.day} ${_mon[d.month - 1]} · ${_pretty(s.slot!)}',
+                      : '${_wd[d.weekday - 1]} ${d.day} ${_mon[d.month - 1]} · ${formatClock(s.slot!)}',
                   style: const TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
               ],

@@ -7,6 +7,7 @@ import 'package:rasa/core/utils/api_error.dart';
 import '../../domain/entities/booking.dart';
 import '../../domain/entities/spa_detail.dart';
 import '../models/spa_model.dart';
+import '../models/therapist_model.dart';
 
 abstract interface class SpaDetailRemoteDataSource {
   Future<SpaDetail> getDetail(String spaId);
@@ -89,16 +90,7 @@ class SpaDetailRemoteDataSourceImpl implements SpaDetailRemoteDataSource {
         .toList();
     final therapists = (d['therapists'] as List<dynamic>? ?? const [])
         .whereType<Map<String, dynamic>>()
-        .map(
-          (t) => Therapist(
-            name: (t['name'] ?? '').toString(),
-            gender: (t['gender'] ?? '').toString(),
-            photo: (t['photo'] ?? '').toString(),
-            languages: (t['languages'] as List<dynamic>? ?? const [])
-                .map((e) => e.toString())
-                .toList(),
-          ),
-        )
+        .map((t) => TherapistModel.fromJson(t).toEntity())
         .toList();
     return SpaDetail(spa: spa, services: services, therapists: therapists);
   }

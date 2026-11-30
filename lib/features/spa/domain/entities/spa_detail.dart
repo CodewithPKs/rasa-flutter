@@ -31,6 +31,8 @@ class Therapist extends Equatable {
     required this.gender,
     this.photo = '',
     this.languages = const [],
+    this.specialities = const [],
+    this.experienceYears = 0,
   });
 
   final String name;
@@ -38,8 +40,21 @@ class Therapist extends Equatable {
   final String photo;
   final List<String> languages;
 
+  /// What they're best at, as the spa listed it (Swedish, Facial…).
+  final List<String> specialities;
+
+  /// 0 when the spa didn't say.
+  final int experienceYears;
+
   @override
-  List<Object?> get props => [name, gender];
+  List<Object?> get props => [
+    name,
+    gender,
+    photo,
+    languages,
+    specialities,
+    experienceYears,
+  ];
 }
 
 class SpaDetail extends Equatable {

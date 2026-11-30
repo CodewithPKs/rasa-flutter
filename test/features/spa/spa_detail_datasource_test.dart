@@ -46,6 +46,8 @@ void main() {
           'name': 'Asha',
           'gender': 'female',
           'languages': ['Hindi'],
+          'specialities': ['Swedish', 'Aromatherapy'],
+          'experienceYears': 4,
         },
       ],
     });
@@ -53,6 +55,8 @@ void main() {
     expect(d.spa.name, 'Neem Tree');
     expect(d.services.single.priceMinor, 149900);
     expect(d.therapists.single.name, 'Asha');
+    expect(d.therapists.single.specialities, ['Swedish', 'Aromatherapy']);
+    expect(d.therapists.single.experienceYears, 4);
   });
 
   test('quote parses the price breakdown', () async {

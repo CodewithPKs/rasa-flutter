@@ -1,5 +1,26 @@
 import 'package:equatable/equatable.dart';
 
+/// One day of a spa's weekly opening hours, as the owner set them in the
+/// partner desk. [weekday] follows the API: 0 = Sunday … 6 = Saturday.
+class SpaHours extends Equatable {
+  const SpaHours({
+    required this.weekday,
+    required this.open,
+    required this.close,
+    this.closed = false,
+  });
+
+  final int weekday;
+
+  /// 24-hour 'HH:mm'.
+  final String open;
+  final String close;
+  final bool closed;
+
+  @override
+  List<Object?> get props => [weekday, open, close, closed];
+}
+
 /// A licensed spa/salon venue as shown in the customer app.
 class Spa extends Equatable {
   const Spa({
@@ -16,6 +37,7 @@ class Spa extends Equatable {
     required this.ratingCount,
     required this.licenceNo,
     this.amenities = const [],
+    this.workingHours = const [],
     this.distanceMeters,
   });
 
@@ -34,6 +56,9 @@ class Spa extends Equatable {
 
   /// Facilities the spa switched on in the partner desk (Steam, Parking…).
   final List<String> amenities;
+
+  /// Weekly opening hours; empty when the spa hasn't set any.
+  final List<SpaHours> workingHours;
   final double? distanceMeters;
 
   String? get firstPhoto => photos.isNotEmpty ? photos.first : null;
@@ -42,5 +67,21 @@ class Spa extends Equatable {
       distanceMeters == null ? null : (distanceMeters! / 1000);
 
   @override
-  List<Object?> get props => [id, name, area, city, ratingAvg, distanceMeters];
+  List<Object?> get props => [
+    id,
+    name,
+    description,
+    city,
+    area,
+    addressLine,
+    photos,
+    homeVisitAvailable,
+    coupleFriendly,
+    ratingAvg,
+    ratingCount,
+    licenceNo,
+    amenities,
+    workingHours,
+    distanceMeters,
+  ];
 }
