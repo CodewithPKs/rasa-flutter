@@ -57,6 +57,7 @@ class AuthRefreshInterceptor extends QueuedInterceptor {
       return handler.next(err);
     }
 
+    final String access;
     try {
       final res = await _plain.post<dynamic>(
         '/auth/refresh',
@@ -64,18 +65,25 @@ class AuthRefreshInterceptor extends QueuedInterceptor {
       );
       final body = res.data;
       final data = body is Map ? body['data'] : null;
-      final access = data is Map ? data['accessToken']?.toString() : null;
+      final fresh = data is Map ? data['accessToken']?.toString() : null;
       final rotated = data is Map ? data['refreshToken']?.toString() : null;
-      if (access == null || access.isEmpty) throw StateError('no access token');
-      await _storage.write(StringConstants.appAuthToken, access);
+      if (fresh == null || fresh.isEmpty) return handler.next(err);
+      await _storage.write(StringConstants.appAuthToken, fresh);
       if (rotated != null && rotated.isNotEmpty) {
         await _storage.write(StringConstants.appRefreshToken, rotated);
       }
-      return _retry(req, access, handler, err);
+      access = fresh;
+    } on DioException catch (e) {
+      // Only the server saying "this session is over" signs the user out.
+      // Offline, a timeout or a server restart keeps the session: the screen
+      // shows its own error and the next call tries the refresh again.
+      final status = e.response?.statusCode;
+      if (status == 401 || status == 403) _events?.notifyExpired();
+      return handler.next(err);
     } catch (_) {
-      _events?.notifyExpired();
       return handler.next(err);
     }
+    return _retry(req, access, handler, err);
   }
 
   Future<void> _retry(

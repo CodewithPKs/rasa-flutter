@@ -11,6 +11,9 @@ class Endpoints {
   static const String refresh = '/auth/refresh';
   static const String logout = '/auth/logout';
 
+  // ----- app health -----
+  static const String clientErrors = '/client-errors';
+
   // ----- spas -----
   static const String spas = '/spas';
   static const String spaById = '/spas/{id}';

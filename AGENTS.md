@@ -656,6 +656,7 @@ a feature widget and stays in the feature.
 | `AppPickerSheet` | `sheets/app_picker_sheet.dart` | A bottom sheet to choose something | `title`, `icon`, `child`, `footer`; `show<T>` |
 | `OptionTile` | `sheets/option_tile.dart` | One row of a pick-one list | `label`, `selected`, `onTap`, `icon`, `subtitle` |
 | `AppNetworkImage` | `app_network_image.dart` | Every image from a URL (section 19) | `url`, `placeholderIcon`, `fit`, `width`, `height` |
+| `AppErrorFallback` | `app_error_fallback.dart` | Shown (release builds only) by `ErrorWidget.builder` in place of a widget that failed to build; never placed by hand | none |
 
 ### Form inputs
 Every input goes through `UniversalFormField` (section 13).
@@ -678,6 +679,16 @@ theme's colours in the effect. Never draw bones by hand.
 
 - Feedback is shown from the UI (a `BlocListener` or a tap handler),
   never from a bloc.
+- **Crashes the user never sees as a message** (a widget that fails to
+  build, an uncaught async error) go to `ErrorReporter`
+  (`core/services/error_reporter.dart` → `POST /client-errors`), wired once
+  in `bootstrap.dart`. Release builds show `AppErrorFallback` instead of the
+  grey error box. Never swallow an error silently in a widget instead.
+- **Release builds turn layout mistakes into grey screens.** `Expanded`,
+  `Flexible` and `Spacer` must be direct children of a `Row`/`Column`/`Flex`
+  (never inside `Padding`, `Container`…); `Positioned` must be a direct child
+  of a `Stack`. Every page gets a widget test that builds it with fake data,
+  which catches these in debug.
 - **Every text the user sees is kept word for word** when code moves into
   this architecture; only the widget that shows it follows this table.
 - Do not add an `AlertDialog` or a hand-built message sheet for a

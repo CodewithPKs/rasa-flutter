@@ -316,12 +316,17 @@ class _SpaDetailView extends StatelessWidget {
                     const SizedBox(height: 8),
                     Row(
                       children: [
+                        // Expanded must sit directly in the Row: inside the
+                        // Padding it breaks the build and release builds
+                        // paint the whole page grey.
                         for (final p in const ['any', 'female', 'male'])
-                          Padding(
-                            padding: EdgeInsets.only(
-                              right: p == 'male' ? 0 : 10,
+                          Expanded(
+                            child: Padding(
+                              padding: EdgeInsets.only(
+                                right: p == 'male' ? 0 : 10,
+                              ),
+                              child: _prefChip(context, s.pref == p, p),
                             ),
-                            child: _prefChip(context, s.pref == p, p),
                           ),
                       ],
                     ),
@@ -490,27 +495,25 @@ class _SpaDetailView extends StatelessWidget {
   }
 
   Widget _prefChip(BuildContext context, bool on, String p) {
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => context.read<SpaDetailBloc>().add(SpaPrefSelected(p)),
-        child: Container(
-          padding: const EdgeInsets.symmetric(vertical: 14),
-          alignment: Alignment.center,
-          decoration: BoxDecoration(
-            color: on ? AppColors.accentSoft : AppColors.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(
-              color: on ? AppColors.accent : AppColors.line,
-              width: 1.5,
-            ),
+    return GestureDetector(
+      onTap: () => context.read<SpaDetailBloc>().add(SpaPrefSelected(p)),
+      child: Container(
+        padding: const EdgeInsets.symmetric(vertical: 14),
+        alignment: Alignment.center,
+        decoration: BoxDecoration(
+          color: on ? AppColors.accentSoft : AppColors.surface,
+          borderRadius: BorderRadius.circular(16),
+          border: Border.all(
+            color: on ? AppColors.accent : AppColors.line,
+            width: 1.5,
           ),
-          child: Text(
-            p[0].toUpperCase() + p.substring(1),
-            style: const TextStyle(
-              color: AppColors.fg,
-              fontWeight: FontWeight.w700,
-              fontSize: 13,
-            ),
+        ),
+        child: Text(
+          p[0].toUpperCase() + p.substring(1),
+          style: const TextStyle(
+            color: AppColors.fg,
+            fontWeight: FontWeight.w700,
+            fontSize: 13,
           ),
         ),
       ),

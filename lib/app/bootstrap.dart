@@ -1,11 +1,14 @@
+import 'package:flutter/foundation.dart';
 import 'package:flutter/widgets.dart';
 import 'package:rasa/app/app.dart';
 import 'package:rasa/core/config/env.dart';
 import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/router/app_router.dart';
+import 'package:rasa/core/services/error_reporter.dart';
 import 'package:rasa/core/services/pref_utils.dart';
 import 'package:rasa/core/services/secure_storage/device_secure_storage.dart';
 import 'package:rasa/core/services/session_events.dart';
+import 'package:rasa/core/widgets/app_error_fallback.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 
@@ -15,6 +18,7 @@ Future<void> bootstrap() async {
   await PrefUtils().init();
   await DeviceSecureStorage.init();
   configureDependencies();
+  _catchErrors(sl<ErrorReporter>());
 
   // One AuthBloc + one LocationBloc for the whole app and the router redirect.
   final authBloc = sl<AuthBloc>()..add(const AuthStatusRequested());
@@ -33,4 +37,25 @@ Future<void> bootstrap() async {
       router: AppRouter(authBloc: authBloc, locationBloc: locationBloc).router,
     ),
   );
+}
+
+/// Every uncaught error is reported to the server. In release builds a
+/// widget that fails to build shows [AppErrorFallback] instead of a grey box.
+void _catchErrors(ErrorReporter reporter) {
+  final present = FlutterError.onError;
+  FlutterError.onError = (details) {
+    present?.call(details);
+    reporter.report(
+      details.exception,
+      details.stack,
+      context: details.context?.toDescription() ?? details.library ?? '',
+    );
+  };
+  WidgetsBinding.instance.platformDispatcher.onError = (error, stack) {
+    reporter.report(error, stack, context: 'uncaught', fatal: true);
+    return true;
+  };
+  if (kReleaseMode) {
+    ErrorWidget.builder = (_) => const AppErrorFallback();
+  }
 }

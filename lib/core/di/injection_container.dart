@@ -1,4 +1,5 @@
 import 'package:get_it/get_it.dart';
+import 'package:rasa/core/services/error_reporter.dart';
 import 'package:rasa/core/services/networking/networking.dart';
 import 'package:rasa/core/services/pref_utils.dart';
 import 'package:rasa/core/services/secure_storage/device_secure_storage.dart';
@@ -216,6 +217,9 @@ void _registerCore() {
     ..registerLazySingleton<SessionEvents>(SessionEvents.new)
     ..registerLazySingleton<Networking>(
       () => NetworkingService(secureStorage: sl(), sessionEvents: sl()),
+    )
+    ..registerLazySingleton<ErrorReporter>(
+      () => ErrorReporter(networking: sl()),
     );
 }
 

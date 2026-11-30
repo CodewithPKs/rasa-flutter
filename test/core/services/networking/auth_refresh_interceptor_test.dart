@@ -12,9 +12,13 @@ import '../../../helpers/fake_secure_storage.dart';
 /// A tiny backend: `/auth/refresh` swaps refresh tokens for a fresh access
 /// token; every other path answers 200 only with the currently valid token.
 class _Server implements HttpClientAdapter {
-  _Server({this.refreshWorks = true});
+  _Server({this.refreshWorks = true, this.refreshFailStatus = 401});
 
   bool refreshWorks;
+
+  /// What `/auth/refresh` answers when it doesn't work: 401 = session dead,
+  /// 5xx = the server is down or restarting.
+  int refreshFailStatus;
   String validAccess = 'fresh-access';
   int refreshCalls = 0;
   final List<String> seen = [];
@@ -38,7 +42,7 @@ class _Server implements HttpClientAdapter {
     );
     if (options.path == '/auth/refresh') {
       refreshCalls++;
-      if (!refreshWorks) return _json({'success': false}, 401);
+      if (!refreshWorks) return _json({'success': false}, refreshFailStatus);
       return _json({
         'success': true,
         'data': {'accessToken': validAccess, 'refreshToken': 'rotated-refresh'},
@@ -63,8 +67,11 @@ void main() {
   late SessionEvents events;
   late Dio api;
 
-  void setUpWith({bool refreshWorks = true}) {
-    server = _Server(refreshWorks: refreshWorks);
+  void setUpWith({bool refreshWorks = true, int refreshFailStatus = 401}) {
+    server = _Server(
+      refreshWorks: refreshWorks,
+      refreshFailStatus: refreshFailStatus,
+    );
     storage = FakeSecureStorage({
       StringConstants.appAuthToken: 'expired-access',
       StringConstants.appRefreshToken: 'old-refresh',
@@ -140,6 +147,24 @@ void main() {
     );
     await Future<void>.delayed(Duration.zero);
     expect(expired, 1);
+  });
+
+  test('a server outage during refresh keeps the user signed in', () async {
+    setUpWith(refreshWorks: false, refreshFailStatus: 502);
+    var expired = 0;
+    events.expired.listen((_) => expired++);
+    await expectLater(
+      api.get<dynamic>('/dating/feed'),
+      throwsA(isA<DioException>()),
+    );
+    await Future<void>.delayed(Duration.zero);
+    expect(expired, 0);
+    expect(storage.values[StringConstants.appRefreshToken], 'old-refresh');
+
+    // Once the server is back, the next call refreshes and works.
+    server.refreshWorks = true;
+    final res = await api.get<dynamic>('/dating/feed');
+    expect((res.data as Map)['data'], 'ok:/dating/feed');
   });
 
   test('auth endpoints are never refreshed or retried', () async {
