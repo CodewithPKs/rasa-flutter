@@ -127,7 +127,7 @@ class _HomeView extends StatelessWidget {
                 shadow: const Color(0xFF2A0E3F),
                 icon: Icons.spa_rounded,
                 title: 'Spa time',
-                sub: 'Licensed spas, from ₹599',
+                sub: 'Licensed spas near you',
                 onTap: () => onGoTab(1),
               ),
             ),
@@ -168,7 +168,7 @@ class _HomeView extends StatelessWidget {
         const SizedBox(height: 24),
         SectionHeader(
           title: 'Rooms near you 🛏️',
-          actionLabel: 'See all',
+          actionLabel: kRasaStays.isEmpty ? null : 'See all',
           onAction: () => Navigator.of(
             context,
           ).push(MaterialPageRoute(builder: (_) => const StaysPage())),
@@ -452,6 +452,39 @@ class _RoomsRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final stays = staysFor(city);
+    if (stays.isEmpty) {
+      return MelaCard(
+        onTap: () => Navigator.of(
+          context,
+        ).push(MaterialPageRoute(builder: (_) => const StaysPage())),
+        padding: const EdgeInsets.all(16),
+        child: Row(
+          children: [
+            const Text('🛏️', style: TextStyle(fontSize: 26)),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const Text(
+                    'Couple stays jald aa rahe hain',
+                    style: TextStyle(
+                      color: AppColors.fg,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Text(
+                    'Verified hotels, Plus members ko pehle 👑',
+                    style: MelaText.muted(context, size: 12),
+                  ),
+                ],
+              ),
+            ),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.muted),
+          ],
+        ),
+      );
+    }
     return SizedBox(
       height: 196,
       child: ListView.separated(

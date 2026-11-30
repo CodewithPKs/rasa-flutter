@@ -70,6 +70,27 @@ class StaysPage extends StatelessWidget {
               ),
             ),
             const SizedBox(height: 16),
+            if (kRasaStays.isEmpty)
+              MelaCard(
+                padding: const EdgeInsets.all(20),
+                child: Column(
+                  children: [
+                    const Text('🛏️', style: TextStyle(fontSize: 40)),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Couple stays jald aa rahe hain',
+                      style: MelaText.h3(context),
+                      textAlign: TextAlign.center,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Hum Indore aur Bhopal ke verified couple-friendly hotels add kar rahe hain. Plus members ko sabse pehle milega 👑',
+                      style: MelaText.muted(context),
+                      textAlign: TextAlign.center,
+                    ),
+                  ],
+                ),
+              ),
             for (final s in kRasaStays) ...[
               _stayCard(context, s),
               const SizedBox(height: 14),
