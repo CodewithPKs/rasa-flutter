@@ -33,6 +33,7 @@ class Spa extends Equatable {
     required this.photos,
     required this.homeVisitAvailable,
     required this.coupleFriendly,
+    this.licenceVerified = false,
     required this.ratingAvg,
     required this.ratingCount,
     required this.licenceNo,
@@ -50,6 +51,9 @@ class Spa extends Equatable {
   final List<String> photos;
   final bool homeVisitAvailable;
   final bool coupleFriendly;
+
+  /// Head office checked the licence document (the "Licensed ✓" badge).
+  final bool licenceVerified;
   final double ratingAvg;
   final int ratingCount;
   final String licenceNo;
@@ -77,6 +81,7 @@ class Spa extends Equatable {
     photos,
     homeVisitAvailable,
     coupleFriendly,
+    licenceVerified,
     ratingAvg,
     ratingCount,
     licenceNo,

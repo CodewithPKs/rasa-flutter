@@ -10,7 +10,8 @@ import 'package:rasa/features/events/presentation/pages/organise_page.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 import 'package:rasa/features/location/presentation/widgets/location_chip.dart';
 import 'package:rasa/features/plus/presentation/pages/plus_page.dart';
-import 'package:rasa/features/plus/presentation/pages/safety_page.dart';
+import 'package:rasa/features/safety/presentation/safety_center/pages/safety_center_page.dart';
+import 'package:rasa/features/verification/presentation/verify/pages/verify_page.dart';
 
 import '../bloc/my_profile_bloc.dart';
 import '../widgets/profile_gaps.dart';
@@ -175,12 +176,23 @@ class MeTab extends StatelessWidget {
               _divider(),
               _row(
                 context,
-                Icons.shield_outlined,
-                'Safety center',
-                'SOS, trusted contacts',
+                Icons.verified_rounded,
+                'Get verified ✓',
+                'Selfie check — free, more matches',
+                key: const Key('me_verify'),
                 onTap: () => Navigator.of(
                   context,
-                ).push(MaterialPageRoute(builder: (_) => const SafetyPage())),
+                ).push(MaterialPageRoute(builder: (_) => const VerifyPage())),
+              ),
+              _divider(),
+              _row(
+                context,
+                Icons.shield_outlined,
+                'Safety center',
+                'SOS, trusted contacts, blocked people',
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const SafetyCenterPage()),
+                ),
               ),
             ],
           ),

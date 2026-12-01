@@ -63,4 +63,14 @@ class DatingRepositoryImpl implements DatingRepository {
         await _remote.markRead(conversationId);
         return unit;
       });
+
+  @override
+  Future<Either<Failure, List<DiscoverProfile>>> likedMe() =>
+      _guard(_remote.likedMe);
+
+  @override
+  Future<Either<Failure, DiscoverProfile?>> rewind() => _guard(_remote.rewind);
+
+  @override
+  Future<Either<Failure, SwipeLimits>> limits() => _guard(_remote.limits);
 }

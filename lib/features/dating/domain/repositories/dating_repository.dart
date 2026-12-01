@@ -20,4 +20,12 @@ abstract interface class DatingRepository {
     String text,
   );
   Future<Either<Failure, Unit>> markRead(String conversationId);
+
+  /// People who liked me and I haven't answered yet — free for everyone.
+  Future<Either<Failure, List<DiscoverProfile>>> likedMe();
+
+  /// Rasa Plus: bring back the last person I passed on.
+  Future<Either<Failure, DiscoverProfile?>> rewind();
+
+  Future<Either<Failure, SwipeLimits>> limits();
 }

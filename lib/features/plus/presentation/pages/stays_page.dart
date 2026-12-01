@@ -84,7 +84,7 @@ class StaysPage extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
                     Text(
-                      'Hum Indore aur Bhopal ke verified couple-friendly hotels add kar rahe hain. Plus members ko sabse pehle milega 👑',
+                      'Hum verified couple-friendly stays add kar rahe hain — jald aa rahe hain 🏡',
                       style: MelaText.muted(context),
                       textAlign: TextAlign.center,
                     ),

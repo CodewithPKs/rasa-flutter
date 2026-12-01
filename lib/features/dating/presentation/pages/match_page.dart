@@ -25,6 +25,7 @@ class DatingMatchPage extends StatelessWidget {
         builder: (_) => DatingChatPage(
           conversationId: conversationId!,
           title: profile.name,
+          otherUserId: profile.userId,
         ),
       ),
     );

@@ -13,7 +13,7 @@ import 'package:rasa/features/events/presentation/widgets/event_mini_card.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 import 'package:rasa/features/location/presentation/widgets/location_chip.dart';
 import 'package:rasa/features/plus/domain/entities/plus_entities.dart';
-import 'package:rasa/features/plus/presentation/pages/safety_page.dart';
+import 'package:rasa/features/safety/presentation/safety_center/pages/safety_center_page.dart';
 import 'package:rasa/features/plus/presentation/pages/stays_page.dart';
 import 'package:rasa/features/profile/presentation/bloc/my_profile_bloc.dart';
 import 'package:rasa/features/spa/presentation/bloc/spa_list_bloc.dart';
@@ -86,9 +86,9 @@ class _HomeView extends StatelessWidget {
             ),
             _iconBtn(
               Icons.shield_outlined,
-              () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const SafetyPage())),
+              () => Navigator.of(context).push(
+                MaterialPageRoute(builder: (_) => const SafetyCenterPage()),
+              ),
             ),
             const SizedBox(width: 10),
             _iconBtn(

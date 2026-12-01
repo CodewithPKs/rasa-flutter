@@ -41,4 +41,22 @@ class Endpoints {
 
   // ----- subscriptions -----
   static const String plans = '/subscriptions/plans';
+
+  // ----- dating extras -----
+  static const String datingLikedMe = '/dating/liked-me';
+  static const String datingLimits = '/dating/limits';
+  static const String datingRewind = '/dating/rewind';
+
+  // ----- safety (always free) -----
+  static const String safetyReports = '/safety/reports';
+  static const String safetyBlocks = '/safety/blocks';
+  static const String safetyBlock = '/safety/blocks/{userId}';
+  static const String safetyTrustedContacts = '/safety/trusted-contacts';
+  static const String safetySos = '/safety/sos';
+
+  // ----- verification -----
+  static const String verificationMe = '/verification/me';
+  static const String verificationChallenge = '/verification/selfie/challenge';
+  static const String verificationSelfie = '/verification/selfie';
+  static const String verificationId = '/verification/id';
 }

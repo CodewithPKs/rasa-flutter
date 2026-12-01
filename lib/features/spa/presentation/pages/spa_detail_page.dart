@@ -204,7 +204,8 @@ class _SpaDetailView extends StatelessWidget {
                       const SizedBox(height: 8),
                       SpaInfoCard(spa: spa, now: DateTime.now()),
                     ],
-                    if (spa.homeVisitAvailable ||
+                    if (spa.licenceVerified ||
+                        spa.homeVisitAvailable ||
                         spa.coupleFriendly ||
                         spa.amenities.isNotEmpty) ...[
                       const SizedBox(height: 20),
@@ -214,6 +215,13 @@ class _SpaDetailView extends StatelessWidget {
                         spacing: 6,
                         runSpacing: 6,
                         children: [
+                          if (spa.licenceVerified)
+                            const MelaPill(
+                              key: Key('spa_licensedBadge'),
+                              label: 'Licence checked by Rasa ✓',
+                              icon: Icons.verified_user_rounded,
+                              tone: PillTone.leaf,
+                            ),
                           if (spa.homeVisitAvailable)
                             const MelaPill(
                               label: 'Home visits',

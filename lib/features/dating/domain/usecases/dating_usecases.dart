@@ -92,3 +92,27 @@ class MarkConversationRead implements UseCase<Unit, String> {
   Future<Either<Failure, Unit>> call(String conversationId) =>
       _r.markRead(conversationId);
 }
+
+/// People who liked me (free — seeing a person is never a paid unlock).
+class GetLikedMe implements UseCase<List<DiscoverProfile>, NoParams> {
+  const GetLikedMe(this._r);
+  final DatingRepository _r;
+  @override
+  Future<Either<Failure, List<DiscoverProfile>>> call(NoParams _) =>
+      _r.likedMe();
+}
+
+/// Rasa Plus: undo the last pass.
+class RewindSwipe implements UseCase<DiscoverProfile?, NoParams> {
+  const RewindSwipe(this._r);
+  final DatingRepository _r;
+  @override
+  Future<Either<Failure, DiscoverProfile?>> call(NoParams _) => _r.rewind();
+}
+
+class GetSwipeLimits implements UseCase<SwipeLimits, NoParams> {
+  const GetSwipeLimits(this._r);
+  final DatingRepository _r;
+  @override
+  Future<Either<Failure, SwipeLimits>> call(NoParams _) => _r.limits();
+}

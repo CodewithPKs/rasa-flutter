@@ -133,11 +133,13 @@ class SpaListCard extends StatelessWidget {
                   spacing: 6,
                   runSpacing: 6,
                   children: [
-                    const MelaPill(
-                      label: 'Licensed',
-                      icon: Icons.verified_user_rounded,
-                      tone: PillTone.leaf,
-                    ),
+                    // Only once a person at Rasa checked the licence document.
+                    if (spa.licenceVerified)
+                      const MelaPill(
+                        label: 'Licensed ✓',
+                        icon: Icons.verified_user_rounded,
+                        tone: PillTone.leaf,
+                      ),
                     if (spa.homeVisitAvailable)
                       const MelaPill(label: 'Home visit', tone: PillTone.gold),
                   ],

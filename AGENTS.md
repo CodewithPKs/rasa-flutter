@@ -63,6 +63,7 @@ Strategies:
 | Tokens and sessions | `flutter_secure_storage` → `SecureStorage` in `lib/core/services/secure_storage/` (section 7) |
 | Network images | `cached_network_image` → `AppNetworkImage` in `lib/core/widgets/app_network_image.dart` (section 19) |
 | Online payment | `razorpay_flutter` → `PaymentGateway` / `RazorpayPaymentGateway` in `lib/core/services/payments/` |
+| Other apps (dialer, SMS, WhatsApp, maps, share sheet) | `url_launcher`, `share_plus` → `ExternalActions` / `DeviceExternalActions` in `lib/core/services/external_actions.dart` (the only file that imports them; fake it in tests) |
 
 Do not add a package without asking first.
 

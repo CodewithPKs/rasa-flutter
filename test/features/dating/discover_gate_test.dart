@@ -62,6 +62,7 @@ void main() {
       getFeed: GetDatingFeed(dating),
       swipe: SwipeProfile(dating),
       getMyProfile: GetMyProfile(_FakeProfiles(mine)),
+      rewind: RewindSwipe(dating),
     );
   }
 

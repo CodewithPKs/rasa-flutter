@@ -1,4 +1,19 @@
 import 'package:get_it/get_it.dart';
+import 'package:rasa/features/verification/data/datasources/verification_remote_data_source.dart';
+import 'package:rasa/features/verification/data/repositories/verification_repository_impl.dart';
+import 'package:rasa/features/verification/domain/repositories/verification_repository.dart';
+import 'package:rasa/features/verification/domain/usecases/verification_usecases.dart';
+import 'package:rasa/features/verification/presentation/id_verify/bloc/id_verify_bloc.dart';
+import 'package:rasa/features/verification/presentation/verify/bloc/verify_bloc.dart';
+import 'package:rasa/core/services/external_actions.dart';
+import 'package:rasa/features/safety/data/datasources/safety_remote_data_source.dart';
+import 'package:rasa/features/safety/data/repositories/safety_repository_impl.dart';
+import 'package:rasa/features/safety/domain/repositories/safety_repository.dart';
+import 'package:rasa/features/safety/domain/usecases/safety_usecases.dart';
+import 'package:rasa/features/safety/presentation/blocked_users/bloc/blocked_users_bloc.dart';
+import 'package:rasa/features/safety/presentation/safety_actions/bloc/safety_actions_bloc.dart';
+import 'package:rasa/features/safety/presentation/safety_center/bloc/safety_center_bloc.dart';
+import 'package:rasa/features/safety/presentation/trusted_contacts/bloc/trusted_contacts_bloc.dart';
 import 'package:rasa/core/services/error_reporter.dart';
 import 'package:rasa/core/services/networking/networking.dart';
 import 'package:rasa/core/services/pref_utils.dart';
@@ -88,6 +103,83 @@ void configureDependencies() {
   registerPlusFeature();
   _registerProfileData();
   registerProfileFeature();
+  _registerSafetyData();
+  registerSafetyFeature();
+  _registerVerificationData();
+  registerVerificationFeature();
+}
+
+void _registerVerificationData() {
+  sl
+    ..registerLazySingleton<VerificationRemoteDataSource>(
+      () => VerificationRemoteDataSourceImpl(networking: sl()),
+    )
+    ..registerLazySingleton<VerificationRepository>(
+      () => VerificationRepositoryImpl(remote: sl()),
+    );
+}
+
+/// Selfie + ID verification. Depends only on [VerificationRepository].
+void registerVerificationFeature() {
+  sl
+    ..registerLazySingleton(() => GetVerification(sl()))
+    ..registerLazySingleton(() => GetSelfieChallenge(sl()))
+    ..registerLazySingleton(() => SubmitSelfie(sl()))
+    ..registerLazySingleton(() => SubmitIdDocument(sl()))
+    ..registerFactory(
+      () => VerifyBloc(
+        getVerification: sl(),
+        getChallenge: sl(),
+        submitSelfie: sl(),
+      ),
+    )
+    ..registerFactory(
+      () => IdVerifyBloc(getVerification: sl(), submitId: sl()),
+    );
+}
+
+void _registerSafetyData() {
+  sl
+    ..registerLazySingleton<SafetyRemoteDataSource>(
+      () => SafetyRemoteDataSourceImpl(networking: sl(), location: sl()),
+    )
+    ..registerLazySingleton<SafetyRepository>(
+      () => SafetyRepositoryImpl(remote: sl()),
+    );
+}
+
+/// Report, block, trusted contacts and SOS. Depends only on [SafetyRepository]
+/// (and [ExternalActions]), so tests can register fakes and call this.
+void registerSafetyFeature() {
+  sl
+    ..registerLazySingleton(() => ReportUser(sl()))
+    ..registerLazySingleton(() => BlockUser(sl()))
+    ..registerLazySingleton(() => UnblockUser(sl()))
+    ..registerLazySingleton(() => GetBlockedUsers(sl()))
+    ..registerLazySingleton(() => GetTrustedContacts(sl()))
+    ..registerLazySingleton(() => SaveTrustedContacts(sl()))
+    ..registerLazySingleton(() => GetSosLocation(sl()))
+    ..registerLazySingleton(() => RaiseSos(sl()))
+    ..registerFactory(
+      () => SafetyCenterBloc(
+        getTrustedContacts: sl(),
+        getSosLocation: sl(),
+        raiseSos: sl(),
+        actions: sl(),
+      ),
+    )
+    ..registerFactory(
+      () => TrustedContactsBloc(
+        getTrustedContacts: sl(),
+        saveTrustedContacts: sl(),
+      ),
+    )
+    ..registerFactory(
+      () => BlockedUsersBloc(getBlockedUsers: sl(), unblockUser: sl()),
+    )
+    ..registerFactory(
+      () => SafetyActionsBloc(reportUser: sl(), blockUser: sl()),
+    );
 }
 
 void _registerPlusData() {
@@ -189,10 +281,25 @@ void registerDatingFeature() {
     ..registerLazySingleton(() => GetDatingMessages(sl()))
     ..registerLazySingleton(() => SendDatingMessage(sl()))
     ..registerLazySingleton(() => MarkConversationRead(sl()))
+    ..registerLazySingleton(() => GetLikedMe(sl()))
+    ..registerLazySingleton(() => RewindSwipe(sl()))
+    ..registerLazySingleton(() => GetSwipeLimits(sl()))
     ..registerFactory(
-      () => DiscoverBloc(getFeed: sl(), swipe: sl(), getMyProfile: sl()),
+      () => DiscoverBloc(
+        getFeed: sl(),
+        swipe: sl(),
+        getMyProfile: sl(),
+        rewind: sl(),
+      ),
     )
-    ..registerFactory(() => ChatsBloc(getMatches: sl(), getConversations: sl()))
+    ..registerFactory(
+      () => ChatsBloc(
+        getMatches: sl(),
+        getConversations: sl(),
+        getLikedMe: sl(),
+        swipe: sl(),
+      ),
+    )
     ..registerFactory(
       () => ChatBloc(getMessages: sl(), sendMessage: sl(), markRead: sl()),
     );
@@ -213,6 +320,7 @@ void _registerPayments() {
 void _registerCore() {
   sl
     ..registerLazySingleton<PrefUtils>(PrefUtils.new)
+    ..registerLazySingleton<ExternalActions>(DeviceExternalActions.new)
     ..registerLazySingleton<SecureStorage>(DeviceSecureStorage.new)
     ..registerLazySingleton<SessionEvents>(SessionEvents.new)
     ..registerLazySingleton<Networking>(

@@ -6,6 +6,7 @@ import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rasa/features/location/domain/entities/user_location.dart';
+import 'package:rasa/features/location/presentation/widgets/city_list.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 
 import '../../domain/usecases/events_usecases.dart';
@@ -37,7 +38,7 @@ class _OrganiseViewState extends State<_OrganiseView> {
   // Defaults to where the organiser is browsing; any live city can be picked.
   late String _city = () {
     final c = context.read<LocationBloc>().state.city;
-    return kLiveCities.any((x) => x.name == c) ? c : kLiveCities.first.name;
+    return cityNamed(c) != null ? c : kRasaCities.first.name;
   }();
   DateTime? _when;
 
@@ -83,7 +84,7 @@ class _OrganiseViewState extends State<_OrganiseView> {
       return;
     }
     // Organisers don't drop a map pin: the event sits at the city centre.
-    final city = kLiveCities.firstWhere((c) => c.name == _city);
+    final city = cityNamed(_city) ?? kRasaCities.first;
     final coords = [city.lng, city.lat];
     context.read<OrganiserBloc>().add(
       OrganiserEventSubmitted(
@@ -247,18 +248,39 @@ class _OrganiseViewState extends State<_OrganiseView> {
         const SizedBox(height: 16),
         _label('City'),
         const SizedBox(height: 6),
-        Row(
-          children: [
-            for (final c in kLiveCities.map((c) => c.name))
-              Padding(
-                padding: const EdgeInsets.only(right: 8),
-                child: MelaChip(
-                  label: c,
-                  selected: _city == c,
-                  onTap: () => setState(() => _city = c),
+        GestureDetector(
+          key: const Key('organise_city'),
+          onTap: () async {
+            final picked = await showCityPicker(context, current: _city);
+            if (picked != null) setState(() => _city = picked.name);
+          },
+          child: Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: const Color(0x12FFFFFF),
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: AppColors.line),
+            ),
+            child: Row(
+              children: [
+                const Icon(
+                  Icons.location_city_rounded,
+                  color: AppColors.accent,
                 ),
-              ),
-          ],
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    _city,
+                    style: const TextStyle(
+                      color: AppColors.fg,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                ),
+                const Icon(Icons.expand_more_rounded, color: AppColors.muted),
+              ],
+            ),
+          ),
         ),
         const SizedBox(height: 16),
         _label('When'),

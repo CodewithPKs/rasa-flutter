@@ -12,6 +12,7 @@ class SpaModel {
     required this.photos,
     required this.homeVisitAvailable,
     required this.coupleFriendly,
+    this.licenceVerified = false,
     required this.ratingAvg,
     required this.ratingCount,
     required this.licenceNo,
@@ -29,6 +30,7 @@ class SpaModel {
   final List<String> photos;
   final bool homeVisitAvailable;
   final bool coupleFriendly;
+  final bool licenceVerified;
   final double ratingAvg;
   final int ratingCount;
   final String licenceNo;
@@ -49,6 +51,7 @@ class SpaModel {
           .toList(),
       homeVisitAvailable: json['homeVisitAvailable'] == true,
       coupleFriendly: json['coupleFriendly'] == true,
+      licenceVerified: json['licenceVerified'] == true,
       ratingAvg: (json['ratingAvg'] as num? ?? 0).toDouble(),
       ratingCount: (json['ratingCount'] as num? ?? 0).toInt(),
       licenceNo: (json['licenceNo'] ?? '').toString(),
@@ -73,6 +76,7 @@ class SpaModel {
     'photos': photos,
     'homeVisitAvailable': homeVisitAvailable,
     'coupleFriendly': coupleFriendly,
+    'licenceVerified': licenceVerified,
     'ratingAvg': ratingAvg,
     'ratingCount': ratingCount,
     'licenceNo': licenceNo,
@@ -91,6 +95,7 @@ class SpaModel {
     photos: e.photos,
     homeVisitAvailable: e.homeVisitAvailable,
     coupleFriendly: e.coupleFriendly,
+    licenceVerified: e.licenceVerified,
     ratingAvg: e.ratingAvg,
     ratingCount: e.ratingCount,
     licenceNo: e.licenceNo,
@@ -109,6 +114,7 @@ class SpaModel {
     photos: photos,
     homeVisitAvailable: homeVisitAvailable,
     coupleFriendly: coupleFriendly,
+    licenceVerified: licenceVerified,
     ratingAvg: ratingAvg,
     ratingCount: ratingCount,
     licenceNo: licenceNo,

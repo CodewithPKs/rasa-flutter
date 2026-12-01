@@ -4,6 +4,8 @@ import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:rasa/features/safety/domain/entities/safety_entities.dart';
+import 'package:rasa/features/safety/presentation/safety_actions/widgets/safety_actions_sheet.dart';
 
 import '../bloc/chat_bloc.dart';
 
@@ -12,9 +14,13 @@ class DatingChatPage extends StatelessWidget {
     super.key,
     required this.conversationId,
     required this.title,
+    this.otherUserId = '',
   });
   final String conversationId;
   final String title;
+
+  /// The other person — needed to report or block them from here.
+  final String otherUserId;
 
   @override
   Widget build(BuildContext context) {
@@ -23,14 +29,24 @@ class DatingChatPage extends StatelessWidget {
       create: (_) =>
           sl<ChatBloc>()
             ..add(ChatOpened(conversationId: conversationId, myUserId: myId)),
-      child: _ChatView(title: title),
+      child: _ChatView(
+        title: title,
+        otherUserId: otherUserId,
+        conversationId: conversationId,
+      ),
     );
   }
 }
 
 class _ChatView extends StatefulWidget {
-  const _ChatView({required this.title});
+  const _ChatView({
+    required this.title,
+    required this.otherUserId,
+    required this.conversationId,
+  });
   final String title;
+  final String otherUserId;
+  final String conversationId;
   @override
   State<_ChatView> createState() => _ChatViewState();
 }
@@ -51,6 +67,30 @@ class _ChatViewState extends State<_ChatView> {
     _controller.clear();
   }
 
+  Future<void> _openSafety() async {
+    final messenger = ScaffoldMessenger.of(context);
+    final navigator = Navigator.of(context);
+    final outcome = await SafetyActionsSheet.show(
+      context,
+      targetUserId: widget.otherUserId,
+      targetName: widget.title,
+      reportContext: ReportContext.chat,
+      contextId: widget.conversationId,
+    );
+    if (outcome == null) return;
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text(
+          outcome.reported
+              ? 'Reported. A person at Rasa will review it.'
+              : '${widget.title} is blocked.',
+        ),
+      ),
+    );
+    // A blocked chat is closed — leave it.
+    if (outcome.blocked && mounted) navigator.pop();
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -66,17 +106,13 @@ class _ChatViewState extends State<_ChatView> {
         ),
         iconTheme: const IconThemeData(color: AppColors.fg),
         actions: [
-          IconButton(
-            tooltip: 'Report',
-            icon: const Icon(Icons.flag_outlined, color: AppColors.muted),
-            onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text(
-                  'Reported. Our team reviews reports within 24 hours.',
-                ),
-              ),
+          if (widget.otherUserId.isNotEmpty)
+            IconButton(
+              key: const Key('chat_safetyMenu'),
+              tooltip: 'Report or block',
+              icon: const Icon(Icons.more_vert_rounded, color: AppColors.fg),
+              onPressed: _openSafety,
             ),
-          ),
         ],
       ),
       body: MelaBackground(

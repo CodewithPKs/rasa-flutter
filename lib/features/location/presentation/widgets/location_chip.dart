@@ -69,48 +69,50 @@ Future<void> showLocationSheet(BuildContext context) {
           }
         },
         builder: (ctx, state) => SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.line,
-                      borderRadius: BorderRadius.circular(2),
+          child: SingleChildScrollView(
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: AppColors.line,
+                        borderRadius: BorderRadius.circular(2),
+                      ),
                     ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Kahan explore karna hai? 🗺️',
-                  style: TextStyle(
-                    color: AppColors.fg,
-                    fontSize: 20,
-                    fontWeight: FontWeight.w800,
+                  const SizedBox(height: 16),
+                  const Text(
+                    'Kahan explore karna hai? 🗺️',
+                    style: TextStyle(
+                      color: AppColors.fg,
+                      fontSize: 20,
+                      fontWeight: FontWeight.w800,
+                    ),
                   ),
-                ),
-                const SizedBox(height: 14),
-                MelaButton(
-                  label: 'Use my current location',
-                  icon: Icons.my_location_rounded,
-                  style: MelaButtonStyle.line,
-                  isLoading: state.detecting,
-                  onPressed: () => ctx.read<LocationBloc>().add(
-                    const LocationDetectRequested(),
+                  const SizedBox(height: 14),
+                  MelaButton(
+                    label: 'Use my current location',
+                    icon: Icons.my_location_rounded,
+                    style: MelaButtonStyle.line,
+                    isLoading: state.detecting,
+                    onPressed: () => ctx.read<LocationBloc>().add(
+                      const LocationDetectRequested(),
+                    ),
                   ),
-                ),
-                const SizedBox(height: 16),
-                CityList(
-                  current: state.location?.city,
-                  onPick: (c) =>
-                      ctx.read<LocationBloc>().add(LocationCityChosen(c)),
-                ),
-              ],
+                  const SizedBox(height: 16),
+                  CityList(
+                    current: state.location?.city,
+                    onPick: (c) =>
+                        ctx.read<LocationBloc>().add(LocationCityChosen(c)),
+                  ),
+                ],
+              ),
             ),
           ),
         ),

@@ -45,6 +45,8 @@ void main() {
     final spa = SpaModel.fromJson(const {'_id': 's3', 'name': 'N'}).toEntity();
     expect(spa.amenities, isEmpty);
     expect(spa.workingHours, isEmpty);
+    // No badge unless head office checked the licence document.
+    expect(spa.licenceVerified, isFalse);
   });
 
   test('working hours parse and round-trip unchanged', () {
@@ -61,6 +63,7 @@ void main() {
       'ratingAvg': 0.0,
       'ratingCount': 0,
       'licenceNo': 'L-1',
+      'licenceVerified': true,
       'amenities': ['Steam'],
       'workingHours': [
         {'weekday': 0, 'open': '10:00', 'close': '20:00', 'closed': true},
@@ -71,6 +74,7 @@ void main() {
     expect(spa.workingHours.length, 2);
     expect(spa.workingHours.first.closed, true);
     expect(spa.workingHours.last.open, '10:00');
+    expect(spa.licenceVerified, isTrue);
     expect(SpaModel.fromEntity(spa).toJson(), json);
   });
 }

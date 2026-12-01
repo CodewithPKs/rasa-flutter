@@ -1,6 +1,7 @@
 import 'package:rasa/core/app/api/api_response.dart';
 import 'package:rasa/core/app/exceptions/api_exceptions.dart';
 import 'package:rasa/core/app/exceptions/app_exceptions.dart' show AppException;
+import 'package:rasa/core/services/networking/endpoints.dart';
 import 'package:rasa/core/services/networking/networking.dart';
 import 'package:rasa/core/utils/api_error.dart';
 
@@ -14,6 +15,9 @@ abstract interface class DatingRemoteDataSource {
   Future<List<DatingMessage>> messages(String conversationId, String myUserId);
   Future<DatingMessage> sendMessage(String conversationId, String text);
   Future<void> markRead(String conversationId);
+  Future<List<DiscoverProfile>> likedMe();
+  Future<DiscoverProfile?> rewind();
+  Future<SwipeLimits> limits();
 }
 
 class DatingRemoteDataSourceImpl implements DatingRemoteDataSource {
@@ -75,6 +79,8 @@ class DatingRemoteDataSourceImpl implements DatingRemoteDataSource {
   DiscoverProfile _profile(Map<String, dynamic> j) => DiscoverProfile(
     userId: (j['userId'] ?? j['user'] ?? j['_id'] ?? '').toString(),
     name: (j['name'] ?? '').toString(),
+    verified: j['photoVerification'] == 'verified',
+    superLike: j['superLike'] == true,
     age: (j['age'] as num?)?.toInt(),
     job: (j['job'] ?? '').toString(),
     bio: (j['bio'] ?? '').toString(),
@@ -130,6 +136,7 @@ class DatingRemoteDataSourceImpl implements DatingRemoteDataSource {
         id: (j['id'] ?? j['_id'] ?? '').toString(),
         conversationId: j['conversationId']?.toString(),
         name: (p['name'] ?? 'Match').toString(),
+        otherUserId: (p['userId'] ?? '').toString(),
         photo: _photoUrls(p['photos']).isEmpty
             ? null
             : _photoUrls(p['photos']).first,
@@ -197,5 +204,30 @@ class DatingRemoteDataSourceImpl implements DatingRemoteDataSource {
     await _post('/chat/conversations/{id}/read', const {}, {
       'id': conversationId,
     });
+  }
+
+  @override
+  Future<List<DiscoverProfile>> likedMe() async {
+    final data = _unwrap(await _get(Endpoints.datingLikedMe, {'limit': 50}));
+    return _items(
+      data,
+    ).whereType<Map<String, dynamic>>().map(_profile).toList();
+  }
+
+  @override
+  Future<DiscoverProfile?> rewind() async {
+    final data = _m(_unwrap(await _post(Endpoints.datingRewind, const {})));
+    final p = data['profile'];
+    return p is Map<String, dynamic> ? _profile(p) : null;
+  }
+
+  @override
+  Future<SwipeLimits> limits() async {
+    final data = _m(_unwrap(await _get(Endpoints.datingLimits)));
+    return SwipeLimits(
+      plus: data['plus'] == true,
+      likesLeft: (data['likesLeft'] as num?)?.toInt(),
+      superLikesLeft: (data['superLikesLeft'] as num? ?? 0).toInt(),
+    );
   }
 }

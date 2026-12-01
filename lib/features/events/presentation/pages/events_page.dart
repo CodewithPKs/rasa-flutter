@@ -73,7 +73,7 @@ EventsCityFilterChanged _filterFor(BuildContext context, String filter) {
   if (mine != null && mine.city == filter) {
     return EventsCityFilterChanged(filter, lng: mine.lng, lat: mine.lat);
   }
-  final c = kRasaCities.where((c) => c.name == filter).firstOrNull;
+  final c = cityNamed(filter);
   return EventsCityFilterChanged(filter, lng: c?.lng, lat: c?.lat);
 }
 
@@ -143,7 +143,11 @@ class _EventsView extends StatelessWidget {
             const SizedBox(height: 14),
             Row(
               children: [
-                for (final c in ['All', ...kLiveCities.map((c) => c.name)])
+                for (final c in <String>{
+                  'All',
+                  context.select((LocationBloc b) => b.state.city),
+                  state.filter,
+                })
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: MelaChip(

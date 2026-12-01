@@ -13,11 +13,12 @@ String _inr(int m) => '₹${(m / 100).round()}';
 class PlusPage extends StatelessWidget {
   const PlusPage({super.key});
 
+  /// Only what Plus really changes. Seeing who liked you, Nearby, safety and
+  /// verification are free for everyone.
   static const _features = [
-    'See who liked you',
-    'Unlimited likes and 5 super likes a week',
-    'Nearby at events',
-    'Couple stays at partner hotels',
+    'Unlimited likes (free: 25 a day)',
+    '5 super likes a day (free: 1)',
+    'Rewind your last pass',
     '10% off every spa booking',
   ];
 
@@ -40,7 +41,7 @@ class PlusPage extends StatelessWidget {
             listenWhen: (a, b) => a.tick != b.tick,
             listener: (context, state) {
               final msg = state.active
-                  ? 'Plus is active. Couple stays unlocked.'
+                  ? 'Plus is active 👑 Unlimited likes unlocked.'
                   : (state.failure?.message ?? 'Could not subscribe');
               ScaffoldMessenger.of(
                 context,

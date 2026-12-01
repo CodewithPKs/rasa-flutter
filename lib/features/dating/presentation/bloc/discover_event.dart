@@ -14,3 +14,14 @@ class DiscoverSwiped extends DiscoverEvent {
   const DiscoverSwiped(this.type); // like | super_like | pass
   final String type;
 }
+
+/// Rasa Plus: undo the last pass.
+class DiscoverRewindPressed extends DiscoverEvent {
+  const DiscoverRewindPressed();
+}
+
+/// They were blocked or reported — take them out of the deck.
+class DiscoverProfileRemoved extends DiscoverEvent {
+  const DiscoverProfileRemoved(this.userId);
+  final String userId;
+}

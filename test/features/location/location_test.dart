@@ -69,11 +69,27 @@ void main() {
       expect(UserLocation.fromGps(23.25, 77.40).city, 'Bhopal');
     });
 
-    test('far outside coverage falls back to the nearest live city centre', () {
-      final l = UserLocation.fromGps(19.07, 72.87); // Mumbai
+    test('all over India: a fix in Mumbai is Mumbai, with the exact spot', () {
+      final l = UserLocation.fromGps(19.07, 72.87);
+      expect(l.city, 'Mumbai');
+      expect(l.outsideCoverage, isFalse);
+      expect(l.isGps, isTrue);
+    });
+
+    test('outside India falls back to the nearest city centre', () {
+      final l = UserLocation.fromGps(25.20, 55.27); // Dubai
       expect(l.outsideCoverage, isTrue);
       expect(kLiveCities.map((c) => c.name), contains(l.city));
       expect(l.label, l.city);
+    });
+
+    test('every city is pickable, names are unique and spelled once', () {
+      final names = kRasaCities.map((c) => c.name).toList();
+      expect(names.toSet().length, names.length);
+      expect(kLiveCities.length, kRasaCities.length);
+      expect(names, containsAll(['Indore', 'Bhopal', 'Delhi', 'Kochi']));
+      expect(cityNamed('Indore')?.state, 'Madhya Pradesh');
+      expect(cityNamed('Atlantis'), isNull);
     });
 
     test('a picked city is not GPS', () {

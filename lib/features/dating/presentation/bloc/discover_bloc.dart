@@ -18,17 +18,60 @@ class DiscoverBloc extends Bloc<DiscoverEvent, DiscoverState> {
     required GetDatingFeed getFeed,
     required SwipeProfile swipe,
     required GetMyProfile getMyProfile,
+    required RewindSwipe rewind,
   }) : _getFeed = getFeed,
        _swipe = swipe,
        _getMyProfile = getMyProfile,
+       _rewind = rewind,
        super(const DiscoverState()) {
     on<DiscoverRequested>(_onRequested);
     on<DiscoverSwiped>(_onSwiped);
+    on<DiscoverRewindPressed>(_onRewind);
+    on<DiscoverProfileRemoved>(_onRemoved);
   }
 
   final GetDatingFeed _getFeed;
   final SwipeProfile _swipe;
   final GetMyProfile _getMyProfile;
+  final RewindSwipe _rewind;
+
+  /// Server codes that mean "you hit today's cap" — Plus lifts it.
+  static const _limitCodes = {
+    'LIKE_LIMIT',
+    'SUPER_LIKE_LIMIT',
+    'PLUS_REQUIRED',
+  };
+
+  DiscoverState _notice(Failure f) => state.copyWith(
+    notice: () => f.message,
+    noticeUpsell: f is ServerFailure && _limitCodes.contains(f.errorCode),
+    noticeTick: state.noticeTick + 1,
+  );
+
+  Future<void> _onRewind(
+    DiscoverRewindPressed e,
+    Emitter<DiscoverState> emit,
+  ) async {
+    final res = await _rewind(const NoParams());
+    res.match((f) => emit(_notice(f)), (profile) {
+      if (profile == null) return;
+      // Put them back on top of the deck.
+      final profiles = [...state.profiles]..insert(state.index, profile);
+      emit(state.copyWith(profiles: profiles));
+    });
+  }
+
+  void _onRemoved(DiscoverProfileRemoved e, Emitter<DiscoverState> emit) {
+    final i = state.profiles.indexWhere((p) => p.userId == e.userId);
+    if (i < 0) return;
+    final profiles = [...state.profiles]..removeAt(i);
+    emit(
+      state.copyWith(
+        profiles: profiles,
+        index: i < state.index ? state.index - 1 : state.index,
+      ),
+    );
+  }
 
   Future<void> _onRequested(
     DiscoverRequested e,
@@ -91,16 +134,26 @@ class DiscoverBloc extends Bloc<DiscoverEvent, DiscoverState> {
       return;
     }
     final res = await _swipe(SwipeParams(toUser: current.userId, type: e.type));
-    res.match((f) => null, (r) {
-      if (r.matched) {
-        emit(
-          state.copyWith(
-            matchedProfile: () => current,
-            matchedConversationId: () => r.conversationId,
-            matchTick: state.matchTick + 1,
-          ),
-        );
-      }
-    });
+    res.match(
+      (f) {
+        if (f is ServerFailure && _limitCodes.contains(f.errorCode)) {
+          // Not sent: bring the card back so they can pass or try tomorrow.
+          emit(
+            _notice(f).copyWith(index: state.index > 0 ? state.index - 1 : 0),
+          );
+        }
+      },
+      (r) {
+        if (r.matched) {
+          emit(
+            state.copyWith(
+              matchedProfile: () => current,
+              matchedConversationId: () => r.conversationId,
+              matchTick: state.matchTick + 1,
+            ),
+          );
+        }
+      },
+    );
   }
 }

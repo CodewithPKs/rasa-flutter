@@ -20,6 +20,8 @@ class DiscoverProfile extends Equatable {
     this.photos = const [],
     this.prompts = const [],
     this.interests = const [],
+    this.verified = false,
+    this.superLike = false,
   });
 
   final String userId;
@@ -31,11 +33,31 @@ class DiscoverProfile extends Equatable {
   final List<ProfilePrompt> prompts;
   final List<String> interests;
 
+  /// Passed a live selfie check by a person at Rasa.
+  final bool verified;
+
+  /// In "Likes you": they sent a super like.
+  final bool superLike;
+
   bool get photosHidden => photos.isEmpty;
   String? get firstPhoto => photos.isEmpty ? null : photos.first;
 
   @override
-  List<Object?> get props => [userId, name, age, photos];
+  List<Object?> get props => [userId, name, age, photos, verified, superLike];
+}
+
+/// Today's likes left (null = unlimited with Rasa Plus).
+class SwipeLimits extends Equatable {
+  const SwipeLimits({
+    required this.plus,
+    this.likesLeft,
+    required this.superLikesLeft,
+  });
+  final bool plus;
+  final int? likesLeft;
+  final int superLikesLeft;
+  @override
+  List<Object?> get props => [plus, likesLeft, superLikesLeft];
 }
 
 /// Result of a like/super-like: whether it made a match + the conversation.
@@ -54,13 +76,17 @@ class MatchSummary extends Equatable {
     this.conversationId,
     required this.name,
     this.photo,
+    this.otherUserId = '',
   });
   final String id;
   final String? conversationId;
   final String name;
   final String? photo;
+
+  /// The person matched with (for report / block from their chat).
+  final String otherUserId;
   @override
-  List<Object?> get props => [id, conversationId, name];
+  List<Object?> get props => [id, conversationId, name, otherUserId];
 }
 
 /// A row in the chat list.

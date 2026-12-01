@@ -15,6 +15,9 @@ class DiscoverState extends Equatable {
     this.completion = 0,
     this.missing = const [],
     this.city,
+    this.notice,
+    this.noticeUpsell = false,
+    this.noticeTick = 0,
   });
 
   final DiscoverStatus status;
@@ -35,6 +38,12 @@ class DiscoverState extends Equatable {
   /// The city the deck was loaded for (people there come first).
   final String? city;
 
+  /// One-shot message (e.g. today's likes are used up); [noticeUpsell] means
+  /// Rasa Plus would lift it. [noticeTick] changes every time.
+  final String? notice;
+  final bool noticeUpsell;
+  final int noticeTick;
+
   DiscoverProfile? get current =>
       index < profiles.length ? profiles[index] : null;
   DiscoverProfile? get next =>
@@ -52,6 +61,9 @@ class DiscoverState extends Equatable {
     int? completion,
     List<String>? missing,
     String? Function()? city,
+    String? Function()? notice,
+    bool? noticeUpsell,
+    int? noticeTick,
   }) {
     return DiscoverState(
       status: status ?? this.status,
@@ -68,6 +80,9 @@ class DiscoverState extends Equatable {
       completion: completion ?? this.completion,
       missing: missing ?? this.missing,
       city: city != null ? city() : this.city,
+      notice: notice != null ? notice() : this.notice,
+      noticeUpsell: noticeUpsell ?? this.noticeUpsell,
+      noticeTick: noticeTick ?? this.noticeTick,
     );
   }
 
@@ -83,5 +98,8 @@ class DiscoverState extends Equatable {
     completion,
     missing,
     city,
+    notice,
+    noticeUpsell,
+    noticeTick,
   ];
 }

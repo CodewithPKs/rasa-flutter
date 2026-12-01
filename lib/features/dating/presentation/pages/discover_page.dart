@@ -5,7 +5,11 @@ import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/core/widgets/sheets/app_info_sheet.dart';
 import 'package:rasa/features/location/presentation/widgets/location_chip.dart';
+import 'package:rasa/features/plus/presentation/pages/plus_page.dart';
+import 'package:rasa/features/safety/domain/entities/safety_entities.dart';
+import 'package:rasa/features/safety/presentation/safety_actions/widgets/safety_actions_sheet.dart';
 import 'package:rasa/features/profile/presentation/widgets/profile_gaps.dart';
 
 import '../../domain/entities/dating_entities.dart';
@@ -32,61 +36,92 @@ class _DiscoverView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return BlocConsumer<DiscoverBloc, DiscoverState>(
-      listenWhen: (a, b) =>
-          a.matchTick != b.matchTick && b.matchedProfile != null,
-      listener: (context, state) {
-        Navigator.of(context).push(
-          MaterialPageRoute(
-            builder: (_) => DatingMatchPage(
-              profile: state.matchedProfile!,
-              conversationId: state.matchedConversationId,
-            ),
-          ),
-        );
-      },
-      builder: (context, state) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 110),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text('Discover 💘', style: MelaText.h1(context)),
-                  ),
-                  _icon(
-                    Icons.chat_bubble_outline_rounded,
-                    () => Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const DatingChatsPage(),
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<DiscoverBloc, DiscoverState>(
+          listenWhen: (a, b) =>
+              a.matchTick != b.matchTick && b.matchedProfile != null,
+          listener: (context, state) {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => DatingMatchPage(
+                  profile: state.matchedProfile!,
+                  conversationId: state.matchedConversationId,
+                ),
+              ),
+            );
+          },
+        ),
+        BlocListener<DiscoverBloc, DiscoverState>(
+          listenWhen: (a, b) => a.noticeTick != b.noticeTick,
+          listener: (context, state) async {
+            final msg = state.notice ?? '';
+            if (!state.noticeUpsell) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(msg)));
+              return;
+            }
+            final navigator = Navigator.of(context);
+            final wantsPlus = await AppInfoSheet.show(
+              context,
+              title: 'Rasa Plus 👑',
+              message: msg,
+              icon: Icons.workspace_premium_rounded,
+              actionLabel: 'See Rasa Plus',
+            );
+            if (wantsPlus) {
+              navigator.push(
+                MaterialPageRoute(builder: (_) => const PlusPage()),
+              );
+            }
+          },
+        ),
+      ],
+      child: BlocBuilder<DiscoverBloc, DiscoverState>(
+        builder: (context, state) {
+          return Padding(
+            padding: const EdgeInsets.fromLTRB(18, 8, 18, 110),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text('Discover 💘', style: MelaText.h1(context)),
+                    ),
+                    _icon(
+                      Icons.chat_bubble_outline_rounded,
+                      () => Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (_) => const DatingChatsPage(),
+                        ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 12),
-              const SizedBox(height: 2),
-              Row(
-                children: [
-                  const LocationChip(),
-                  const SizedBox(width: 10),
-                  Expanded(
-                    child: Text(
-                      'Is city ke log pehle dikhenge',
-                      style: MelaText.muted(context, size: 12),
-                      overflow: TextOverflow.ellipsis,
+                  ],
+                ),
+                const SizedBox(height: 12),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    const LocationChip(),
+                    const SizedBox(width: 10),
+                    Expanded(
+                      child: Text(
+                        'Is city ke log pehle dikhenge',
+                        style: MelaText.muted(context, size: 12),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 14),
-              Expanded(child: _deck(context, state)),
-            ],
-          ),
-        );
-      },
+                  ],
+                ),
+                const SizedBox(height: 14),
+                Expanded(child: _deck(context, state)),
+              ],
+            ),
+          );
+        },
+      ),
     );
   }
 
@@ -132,6 +167,16 @@ class _DiscoverView extends StatelessWidget {
         Row(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
+            _act(
+              Icons.replay_rounded,
+              AppColors.muted,
+              46,
+              () => context.read<DiscoverBloc>().add(
+                const DiscoverRewindPressed(),
+              ),
+              key: const Key('discover_rewind'),
+            ),
+            const SizedBox(width: 14),
             _act(
               Icons.close_rounded,
               AppColors.fg,
@@ -193,6 +238,39 @@ class _DiscoverView extends StatelessWidget {
               ),
             ),
           Positioned(
+            top: 10,
+            right: 10,
+            child: IconButton(
+              key: const Key('discover_safetyMenu'),
+              tooltip: 'Report or block',
+              style: IconButton.styleFrom(
+                backgroundColor: const Color(0x55000000),
+              ),
+              icon: const Icon(Icons.more_horiz_rounded, color: Colors.white),
+              onPressed: () async {
+                final bloc = context.read<DiscoverBloc>();
+                final messenger = ScaffoldMessenger.of(context);
+                final outcome = await SafetyActionsSheet.show(
+                  context,
+                  targetUserId: p.userId,
+                  targetName: p.name,
+                  reportContext: ReportContext.profile,
+                );
+                if (outcome == null) return;
+                bloc.add(DiscoverProfileRemoved(p.userId));
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      outcome.reported
+                          ? 'Reported. A person at Rasa will review it.'
+                          : '${p.name} is blocked.',
+                    ),
+                  ),
+                );
+              },
+            ),
+          ),
+          Positioned(
             left: 16,
             right: 16,
             bottom: 16,
@@ -200,13 +278,30 @@ class _DiscoverView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                Text(
-                  '${p.name}${p.age != null ? ', ${p.age}' : ''}',
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 30,
-                    fontWeight: FontWeight.w800,
-                  ),
+                Row(
+                  children: [
+                    Flexible(
+                      child: Text(
+                        '${p.name}${p.age != null ? ', ${p.age}' : ''}',
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 30,
+                          fontWeight: FontWeight.w800,
+                        ),
+                      ),
+                    ),
+                    if (p.verified) ...[
+                      const SizedBox(width: 8),
+                      const Tooltip(
+                        message: 'Selfie verified by Rasa',
+                        child: Icon(
+                          Icons.verified_rounded,
+                          color: AppColors.leaf,
+                          size: 26,
+                        ),
+                      ),
+                    ],
+                  ],
                 ),
                 if (p.job.isNotEmpty)
                   Text(
@@ -314,8 +409,10 @@ class _DiscoverView extends StatelessWidget {
     double size,
     VoidCallback onTap, {
     bool filled = false,
+    Key? key,
   }) {
     return GestureDetector(
+      key: key,
       onTap: onTap,
       child: Container(
         width: size,

@@ -1,67 +1,95 @@
 import 'package:flutter/material.dart';
 import 'package:rasa/core/theme/app_colors.dart';
+import 'package:rasa/core/widgets/search/app_search_bar.dart';
 
 import '../../domain/entities/user_location.dart';
 
-/// Live cities as tappable rows + "coming soon" cities greyed out.
-class CityList extends StatelessWidget {
+/// Every Indian city Rasa covers: a search box, the big cities first, then
+/// whatever matches what's typed (city or state).
+class CityList extends StatefulWidget {
   const CityList({super.key, required this.current, required this.onPick});
 
   final String? current;
   final ValueChanged<RasaCity> onPick;
 
   @override
+  State<CityList> createState() => _CityListState();
+}
+
+class _CityListState extends State<CityList> {
+  String _query = '';
+
+  List<RasaCity> get _shown {
+    final q = _query.trim().toLowerCase();
+    if (q.isEmpty) {
+      final popular = kRasaCities.take(kPopularCityCount).toList();
+      // Keep the person's own city visible even if it isn't a big one.
+      final mine = widget.current == null ? null : cityNamed(widget.current!);
+      if (mine != null && !popular.contains(mine)) popular.insert(0, mine);
+      return popular;
+    }
+    final hits = kRasaCities
+        .where(
+          (c) =>
+              c.name.toLowerCase().contains(q) ||
+              c.state.toLowerCase().contains(q),
+        )
+        .toList();
+    // Names starting with the query first ("Bho" → Bhopal before Rishikesh).
+    hits.sort((a, b) {
+      final aw = a.name.toLowerCase().startsWith(q) ? 0 : 1;
+      final bw = b.name.toLowerCase().startsWith(q) ? 0 : 1;
+      return aw != bw ? aw - bw : a.name.compareTo(b.name);
+    });
+    return hits;
+  }
+
+  @override
   Widget build(BuildContext context) {
-    final live = kRasaCities.where((c) => c.live).toList();
-    final soon = kRasaCities.where((c) => !c.live).toList();
+    final shown = _shown;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        for (final c in live)
+        KeyedSubtree(
+          key: const Key('cityList_search'),
+          child: AppSearchBar(
+            hintText: 'Search any city in India',
+            onChanged: (v) => setState(() => _query = v),
+          ),
+        ),
+        const SizedBox(height: 12),
+        if (_query.trim().isEmpty)
+          const Padding(
+            padding: EdgeInsets.only(bottom: 8),
+            child: Text(
+              'POPULAR CITIES',
+              style: TextStyle(
+                color: AppColors.muted,
+                fontSize: 11,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 0.8,
+              ),
+            ),
+          ),
+        for (final c in shown)
           Padding(
             padding: const EdgeInsets.only(bottom: 10),
             child: _CityRow(
               city: c,
-              selected: current == c.name,
-              onTap: () => onPick(c),
+              selected: widget.current == c.name,
+              onTap: () => widget.onPick(c),
             ),
           ),
-        const SizedBox(height: 6),
-        const Text(
-          'JALD AA RAHE HAIN 🚀',
-          style: TextStyle(
-            color: AppColors.muted,
-            fontSize: 11,
-            fontWeight: FontWeight.w800,
-            letterSpacing: 0.8,
+        if (shown.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(12),
+            child: Text(
+              'No city by that name yet. Pick the nearest one — feeds show '
+              'what’s closest to you.',
+              textAlign: TextAlign.center,
+              style: TextStyle(color: AppColors.muted),
+            ),
           ),
-        ),
-        const SizedBox(height: 8),
-        Wrap(
-          spacing: 8,
-          runSpacing: 8,
-          children: [
-            for (final c in soon)
-              Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 8,
-                ),
-                decoration: BoxDecoration(
-                  color: AppColors.surface,
-                  borderRadius: BorderRadius.circular(999),
-                  border: Border.all(color: AppColors.line),
-                ),
-                child: Text(
-                  c.name,
-                  style: const TextStyle(
-                    color: AppColors.muted,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-          ],
-        ),
       ],
     );
   }
@@ -80,6 +108,7 @@ class _CityRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return GestureDetector(
+      key: Key('city_${city.name}'),
       onTap: onTap,
       child: Container(
         padding: const EdgeInsets.all(16),
@@ -96,13 +125,26 @@ class _CityRow extends StatelessWidget {
             const Icon(Icons.location_city_rounded, color: AppColors.accent),
             const SizedBox(width: 12),
             Expanded(
-              child: Text(
-                city.name,
-                style: const TextStyle(
-                  color: AppColors.fg,
-                  fontWeight: FontWeight.w700,
-                  fontSize: 16,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    city.name,
+                    style: const TextStyle(
+                      color: AppColors.fg,
+                      fontWeight: FontWeight.w700,
+                      fontSize: 16,
+                    ),
+                  ),
+                  if (city.state.isNotEmpty && city.state != city.name)
+                    Text(
+                      city.state,
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                      ),
+                    ),
+                ],
               ),
             ),
             if (selected)
@@ -112,4 +154,27 @@ class _CityRow extends StatelessWidget {
       ),
     );
   }
+}
+
+/// A sheet to pick one city (e.g. where an event happens). Null if dismissed.
+Future<RasaCity?> showCityPicker(BuildContext context, {String? current}) {
+  return showModalBottomSheet<RasaCity>(
+    context: context,
+    useSafeArea: true,
+    isScrollControlled: true,
+    showDragHandle: true,
+    backgroundColor: AppColors.bg,
+    builder: (sheet) => DraggableScrollableSheet(
+      expand: false,
+      initialChildSize: 0.85,
+      maxChildSize: 0.95,
+      builder: (_, controller) => ListView(
+        controller: controller,
+        padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
+        children: [
+          CityList(current: current, onPick: (c) => Navigator.of(sheet).pop(c)),
+        ],
+      ),
+    ),
+  );
 }
