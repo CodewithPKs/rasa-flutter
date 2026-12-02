@@ -14,6 +14,7 @@ import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 import 'package:rasa/features/location/presentation/widgets/location_chip.dart';
 import 'package:rasa/features/plus/domain/entities/plus_entities.dart';
 import 'package:rasa/features/safety/presentation/safety_center/pages/safety_center_page.dart';
+import 'package:rasa/features/notifications/presentation/widgets/notification_bell.dart';
 import 'package:rasa/features/stays/presentation/browse/pages/stays_page.dart';
 import 'package:rasa/features/profile/presentation/bloc/my_profile_bloc.dart';
 import 'package:rasa/features/spa/presentation/bloc/spa_list_bloc.dart';
@@ -84,6 +85,8 @@ class _HomeView extends StatelessWidget {
                 child: LocationChip(),
               ),
             ),
+            const NotificationBell(),
+            const SizedBox(width: 10),
             _iconBtn(
               Icons.shield_outlined,
               () => Navigator.of(context).push(

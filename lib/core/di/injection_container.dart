@@ -1,4 +1,14 @@
 import 'package:get_it/get_it.dart';
+import 'package:rasa/features/notifications/data/datasources/notifications_remote_data_source.dart';
+import 'package:rasa/features/notifications/data/repositories/notifications_repository_impl.dart';
+import 'package:rasa/features/notifications/domain/repositories/notifications_repository.dart';
+import 'package:rasa/features/notifications/domain/usecases/notification_usecases.dart';
+import 'package:rasa/features/notifications/presentation/bloc/notifications_bloc.dart';
+import 'package:rasa/features/bookings/data/datasources/my_bookings_remote_data_source.dart';
+import 'package:rasa/features/bookings/data/repositories/my_bookings_repository_impl.dart';
+import 'package:rasa/features/bookings/domain/repositories/my_bookings_repository.dart';
+import 'package:rasa/features/bookings/domain/usecases/my_bookings_usecases.dart';
+import 'package:rasa/features/bookings/presentation/bloc/my_bookings_bloc.dart';
 import 'package:rasa/features/stays/data/datasources/stays_remote_data_source.dart';
 import 'package:rasa/features/stays/data/repositories/stays_repository_impl.dart';
 import 'package:rasa/features/stays/domain/repositories/stays_repository.dart';
@@ -118,6 +128,56 @@ void configureDependencies() {
   registerVerificationFeature();
   _registerStaysData();
   registerStaysFeature();
+  _registerNotificationsData();
+  registerNotificationsFeature();
+  _registerMyBookingsData();
+  registerMyBookingsFeature();
+}
+
+void _registerNotificationsData() {
+  sl
+    ..registerLazySingleton<NotificationsRemoteDataSource>(
+      () => NotificationsRemoteDataSourceImpl(networking: sl()),
+    )
+    ..registerLazySingleton<NotificationsRepository>(
+      () => NotificationsRepositoryImpl(remote: sl()),
+    );
+}
+
+/// The bell and its inbox. Depends only on [NotificationsRepository].
+void registerNotificationsFeature() {
+  sl
+    ..registerLazySingleton(() => GetInbox(sl()))
+    ..registerLazySingleton(() => GetUnreadCount(sl()))
+    ..registerLazySingleton(() => MarkNotificationsRead(sl()))
+    ..registerFactory(
+      () => NotificationsBloc(getInbox: sl(), getUnread: sl(), markRead: sl()),
+    );
+}
+
+void _registerMyBookingsData() {
+  sl
+    ..registerLazySingleton<MyBookingsRemoteDataSource>(
+      () => MyBookingsRemoteDataSourceImpl(networking: sl()),
+    )
+    ..registerLazySingleton<MyBookingsRepository>(
+      () => MyBookingsRepositoryImpl(remote: sl()),
+    );
+}
+
+/// Spa bookings + tickets. Depends only on [MyBookingsRepository].
+void registerMyBookingsFeature() {
+  sl
+    ..registerLazySingleton(() => GetSpaBookings(sl()))
+    ..registerLazySingleton(() => GetMyTickets(sl()))
+    ..registerLazySingleton(() => CancelSpaBooking(sl()))
+    ..registerFactory(
+      () => MyBookingsBloc(
+        getSpaBookings: sl(),
+        getTickets: sl(),
+        cancelSpaBooking: sl(),
+      ),
+    );
 }
 
 void _registerStaysData() {

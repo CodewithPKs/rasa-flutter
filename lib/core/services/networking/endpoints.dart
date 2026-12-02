@@ -83,4 +83,13 @@ class Endpoints {
   static const String hostBookingCancel = '/host/bookings/{id}/cancel';
   static const String hostBookingCheckIn = '/host/bookings/{id}/check-in';
   static const String hostEarnings = '/host/earnings';
+
+  // ----- notifications (the bell)
+  static const String notifications = '/notifications';
+  static const String notificationsUnread = '/notifications/unread';
+  static const String notificationsRead = '/notifications/read';
+  static const String notificationRead = '/notifications/{id}/read';
+
+  // ----- my bookings
+  static const String myTickets = '/events/tickets/mine';
 }

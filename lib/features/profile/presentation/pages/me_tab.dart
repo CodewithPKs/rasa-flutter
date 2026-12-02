@@ -14,6 +14,7 @@ import 'package:rasa/features/safety/presentation/safety_center/pages/safety_cen
 import 'package:rasa/features/verification/presentation/verify/pages/verify_page.dart';
 import 'package:rasa/features/stays/presentation/host/pages/host_home_page.dart';
 import 'package:rasa/features/stays/presentation/trips/pages/trips_page.dart';
+import 'package:rasa/features/bookings/presentation/pages/my_bookings_page.dart';
 
 import '../bloc/my_profile_bloc.dart';
 import '../widgets/profile_gaps.dart';
@@ -191,10 +192,9 @@ class MeTab extends StatelessWidget {
                 Icons.calendar_today_rounded,
                 'My bookings',
                 'Spa aur event tickets',
-                onTap: () => ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(
-                    content: Text('Teri bookings yahan dikhengi 📅'),
-                  ),
+                key: const Key('me_bookings'),
+                onTap: () => Navigator.of(context).push(
+                  MaterialPageRoute(builder: (_) => const MyBookingsPage()),
                 ),
               ),
               _divider(),
