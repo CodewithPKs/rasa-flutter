@@ -1,4 +1,5 @@
 import 'package:equatable/equatable.dart';
+import 'package:rasa/features/reviews/domain/entities/review_entities.dart';
 
 enum StayKind {
   entireHome('entire_home', 'Entire home'),
@@ -341,6 +342,7 @@ class Trip extends Equatable {
     this.lat,
     this.lng,
     this.host,
+    this.review = const StayReviewState(),
   });
 
   final String id;
@@ -367,6 +369,9 @@ class Trip extends Equatable {
   final double? lat;
   final double? lng;
   final StayHost? host;
+
+  /// Reviews for a finished stay: mine, the host's about me, can I review.
+  final StayReviewState review;
 
   bool get canCancel =>
       status == TripStatus.pendingPayment ||
@@ -399,6 +404,7 @@ class Trip extends Equatable {
     lat,
     lng,
     host,
+    review,
   ];
 }
 
@@ -622,6 +628,9 @@ class HostBooking extends Equatable {
     this.guestVerified = false,
     this.guestPhone = '',
     this.paidOut = false,
+    this.guestRatingAvg = 0,
+    this.guestRatingCount = 0,
+    this.review = const StayReviewState(),
   });
   final String id;
   final String code;
@@ -640,6 +649,13 @@ class HostBooking extends Equatable {
   final bool guestVerified;
   final String guestPhone;
   final bool paidOut;
+
+  /// What other hosts said about this guest (public reviews only).
+  final double guestRatingAvg;
+  final int guestRatingCount;
+
+  /// Reviews for a finished stay, from the host's side.
+  final StayReviewState review;
   @override
   List<Object?> get props => [
     id,
@@ -659,6 +675,9 @@ class HostBooking extends Equatable {
     guestVerified,
     guestPhone,
     paidOut,
+    guestRatingAvg,
+    guestRatingCount,
+    review,
   ];
 }
 

@@ -26,6 +26,12 @@ import 'package:rasa/features/verification/presentation/id_verify/bloc/id_verify
 import 'package:rasa/features/verification/presentation/verify/bloc/verify_bloc.dart';
 import 'package:rasa/core/services/contact_book.dart';
 import 'package:rasa/core/services/external_actions.dart';
+import 'package:rasa/features/reviews/data/datasources/reviews_remote_data_source.dart';
+import 'package:rasa/features/reviews/data/repositories/reviews_repository_impl.dart';
+import 'package:rasa/features/reviews/domain/repositories/reviews_repository.dart';
+import 'package:rasa/features/reviews/domain/usecases/reviews_usecases.dart';
+import 'package:rasa/features/reviews/presentation/rate/bloc/rate_bloc.dart';
+import 'package:rasa/features/reviews/presentation/reviews_list/bloc/reviews_bloc.dart';
 import 'package:rasa/features/safety/data/datasources/safety_remote_data_source.dart';
 import 'package:rasa/features/safety/data/repositories/safety_repository_impl.dart';
 import 'package:rasa/features/safety/domain/repositories/safety_repository.dart';
@@ -134,6 +140,8 @@ void configureDependencies() {
   registerNotificationsFeature();
   _registerMyBookingsData();
   registerMyBookingsFeature();
+  _registerReviewsData();
+  registerReviewsFeature();
 }
 
 void _registerNotificationsData() {
@@ -290,6 +298,25 @@ void registerVerificationFeature() {
     ..registerFactory(
       () => IdVerifyBloc(getVerification: sl(), submitId: sl()),
     );
+}
+
+void _registerReviewsData() {
+  sl
+    ..registerLazySingleton<ReviewsRemoteDataSource>(
+      () => ReviewsRemoteDataSourceImpl(networking: sl()),
+    )
+    ..registerLazySingleton<ReviewsRepository>(
+      () => ReviewsRepositoryImpl(remote: sl()),
+    );
+}
+
+/// Reading and writing reviews. Depends only on [ReviewsRepository].
+void registerReviewsFeature() {
+  sl
+    ..registerLazySingleton(() => GetPlaceReviews(sl()))
+    ..registerLazySingleton(() => SubmitReview(sl()))
+    ..registerFactory(() => ReviewsBloc(getPlaceReviews: sl()))
+    ..registerFactory(() => RateBloc(submitReview: sl()));
 }
 
 void _registerSafetyData() {

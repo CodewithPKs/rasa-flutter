@@ -54,6 +54,11 @@ class Endpoints {
   static const String safetyTrustedContacts = '/safety/trusted-contacts';
   static const String safetySos = '/safety/sos';
   static const String safetyHiddenContacts = '/safety/hidden-contacts';
+  static const String spaReviews = '/spas/{id}/reviews';
+  static const String stayReviews = '/stays/{id}/reviews';
+  static const String reviewSpaVisit = '/bookings/{id}/review';
+  static const String reviewStay = '/stays/trips/{id}/review';
+  static const String reviewGuest = '/host/bookings/{id}/review';
   static const String myProfile = '/profiles/me';
   static const String myProfilePreferences = '/profiles/me/preferences';
 

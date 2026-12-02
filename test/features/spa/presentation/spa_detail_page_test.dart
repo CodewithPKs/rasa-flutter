@@ -19,9 +19,11 @@ import 'package:rasa/features/spa/domain/entities/spa.dart';
 import 'package:rasa/features/spa/domain/entities/spa_detail.dart';
 import 'package:rasa/features/spa/domain/repositories/spa_detail_repository.dart';
 import 'package:rasa/features/spa/presentation/pages/spa_detail_page.dart';
+import 'package:rasa/features/reviews/domain/repositories/reviews_repository.dart';
 
 import '../../../helpers/fake_auth_repository.dart';
 import '../../../helpers/fake_payment_gateway.dart';
+import '../../../helpers/fake_reviews.dart';
 
 final _detail = SpaDetail(
   spa: Spa(
@@ -152,6 +154,8 @@ void main() {
         () => PaymentFlow(repository: sl(), gateway: sl()),
       );
     registerSpaFeature();
+    sl.registerSingleton<ReviewsRepository>(FakeReviewsRepository());
+    registerReviewsFeature();
   });
   tearDown(sl.reset);
 

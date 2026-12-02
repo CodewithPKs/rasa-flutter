@@ -16,6 +16,8 @@ class SpaBookingItem extends Equatable {
     this.spaPlace = '',
     this.spaPhoto = '',
     this.freeCancelUntil,
+    this.canReview = false,
+    this.reviewed = false,
   });
   final String id;
   final String code;
@@ -34,6 +36,10 @@ class SpaBookingItem extends Equatable {
 
   /// Cancelling before this gets a full refund.
   final DateTime? freeCancelUntil;
+
+  /// The visit is over and not rated yet (open for 30 days).
+  final bool canReview;
+  final bool reviewed;
 
   bool get upcoming =>
       (status == 'confirmed' || status == 'pending_payment') &&
@@ -56,6 +62,8 @@ class SpaBookingItem extends Equatable {
     spaPlace,
     spaPhoto,
     freeCancelUntil,
+    canReview,
+    reviewed,
   ];
 }
 

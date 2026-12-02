@@ -24,10 +24,13 @@ import 'package:rasa/features/stays/presentation/host_editor/pages/listing_edito
 import 'package:rasa/features/stays/presentation/trips/pages/trip_detail_page.dart';
 import 'package:rasa/features/stays/presentation/trips/pages/trips_page.dart';
 import 'package:rasa/features/stays/presentation/widgets/stay_format.dart';
+import 'package:rasa/features/reviews/domain/entities/review_entities.dart';
+import 'package:rasa/features/reviews/domain/repositories/reviews_repository.dart';
 
 import '../../helpers/fake_payment_gateway.dart';
 import '../../helpers/fake_safety.dart';
 import '../../helpers/fake_stays.dart';
+import '../../helpers/fake_reviews.dart';
 
 void main() {
   group('formatting', () {
@@ -327,6 +330,8 @@ void main() {
           () => PaymentFlow(repository: sl(), gateway: sl()),
         );
       registerStaysFeature();
+      sl.registerSingleton<ReviewsRepository>(FakeReviewsRepository());
+      registerReviewsFeature();
     });
     tearDown(() async {
       await location.close();
@@ -418,6 +423,78 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(repo.payoutsSent.single.upiId, 'priya@okaxis');
       expect(find.text('Paid to priya@okaxis'), findsOneWidget);
+    });
+
+    testWidgets('a finished trip offers a review, then shows it hidden', (
+      tester,
+    ) async {
+      final done = Trip(
+        id: 't1',
+        code: 'ST-123456',
+        status: TripStatus.completed,
+        checkIn: '2026-11-28',
+        checkOut: '2026-11-30',
+        price: kTestPrice,
+        stayTitle: 'Sunny room near the lake',
+        review: StayReviewState(
+          canReview: true,
+          openUntil: DateTime(2026, 12, 14),
+        ),
+      );
+      repo.tripAnswer = done;
+      await pump(tester, TripDetailPage(tripId: 't1', initial: done));
+      await tester.pump(const Duration(milliseconds: 50));
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('trip_rate')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.tap(find.byKey(const Key('trip_rate')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('rate_star_5')));
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('rate_submit')));
+      await tester.tap(find.byKey(const Key('rate_submit')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('once your host reviews too'), findsOneWidget);
+    });
+
+    testWidgets('the host sees a guest’s rating and past guests to review', (
+      tester,
+    ) async {
+      repo.bookings = [
+        ...repo.bookings,
+        HostBooking(
+          id: 'b2',
+          code: 'ST-222222',
+          status: TripStatus.completed,
+          checkIn: '2026-11-28',
+          checkOut: '2026-11-30',
+          stayTitle: 'My flat',
+          guestFirstName: 'Riya',
+          guestRatingAvg: 4.5,
+          guestRatingCount: 2,
+          review: StayReviewState(
+            canReview: true,
+            openUntil: DateTime(2026, 12, 14),
+          ),
+        ),
+      ];
+      await pump(tester, const HostHomePage());
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text('New guest — no host reviews yet'),
+        findsOneWidget,
+        reason: 'the request from Aman',
+      );
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('host_review_b2')),
+        300,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.byKey(const Key('host_past_b2')), findsOneWidget);
     });
 
     testWidgets('an unverified host sees the two steps', (tester) async {

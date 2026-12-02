@@ -16,6 +16,8 @@ import 'package:rasa/features/notifications/domain/repositories/notifications_re
 import 'package:rasa/features/notifications/domain/usecases/notification_usecases.dart';
 import 'package:rasa/features/notifications/presentation/bloc/notifications_bloc.dart';
 import 'package:rasa/features/notifications/presentation/pages/notifications_page.dart';
+import 'package:rasa/features/reviews/domain/repositories/reviews_repository.dart';
+import '../helpers/fake_reviews.dart';
 
 class _FakeInbox implements NotificationsRepository {
   final items = <AppNotification>[
@@ -73,10 +75,23 @@ final _spa = SpaBookingItem(
   freeCancelUntil: DateTime.now().add(const Duration(days: 1)),
 );
 
+/// A finished visit that can be rated; added by the test that needs it.
+var _extraSpa = <SpaBookingItem>[];
+final _past = SpaBookingItem(
+  id: 'sb2',
+  code: 'RS-54321',
+  status: 'completed',
+  serviceName: 'Thai Massage',
+  scheduledAt: DateTime.now().subtract(const Duration(days: 1)),
+  totalMinor: 99900,
+  spaName: 'Opal Spa',
+  canReview: true,
+);
+
 class _FakeBookings implements MyBookingsRepository {
   @override
   Future<Either<Failure, List<SpaBookingItem>>> spaBookings() async =>
-      Right([_spa]);
+      Right([_spa, ..._extraSpa]);
 
   @override
   Future<Either<Failure, SpaBookingItem>> cancelSpaBooking(
@@ -180,6 +195,8 @@ void main() {
         ..registerSingleton<MyBookingsRepository>(_FakeBookings());
       registerNotificationsFeature();
       registerMyBookingsFeature();
+      sl.registerSingleton<ReviewsRepository>(FakeReviewsRepository());
+      registerReviewsFeature();
     });
     tearDown(sl.reset);
 
@@ -206,6 +223,31 @@ void main() {
       await tester.tap(find.text('Events'));
       await tester.pumpAndSettle();
       expect(find.text('Garba night'), findsOneWidget);
+    });
+
+    testWidgets('a finished visit can be rated from my bookings', (
+      tester,
+    ) async {
+      _extraSpa = [_past];
+      addTearDown(() => _extraSpa = []);
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(theme: AppTheme.dark, home: const MyBookingsPage()),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.byKey(const Key('spaBooking_rate_sb1')), findsNothing);
+      await tester.tap(find.byKey(const Key('spaBooking_rate_sb2')));
+      await tester.pumpAndSettle();
+      await tester.tap(find.byKey(const Key('rate_star_4')));
+      await tester.pump();
+      await tester.ensureVisible(find.byKey(const Key('rate_submit')));
+      await tester.tap(find.byKey(const Key('rate_submit')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.textContaining('Thanks for rating'), findsOneWidget);
     });
   });
 }

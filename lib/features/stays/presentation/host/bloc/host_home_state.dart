@@ -43,6 +43,17 @@ class HostHomeState extends Equatable {
       )
       .toList();
 
+  /// Finished stays with something to do or see about reviews.
+  List<HostBooking> get pastWithReviews => bookings
+      .where(
+        (b) =>
+            b.status == TripStatus.completed &&
+            (b.review.canReview ||
+                b.review.mine != null ||
+                b.review.theirs != null),
+      )
+      .toList();
+
   HostHomeState copyWith({
     HostHomeStatus? status,
     HostStatus? hostStatus,

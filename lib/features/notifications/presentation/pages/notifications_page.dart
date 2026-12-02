@@ -11,6 +11,7 @@ import 'package:rasa/features/dating/presentation/pages/chats_page.dart';
 import 'package:rasa/features/stays/presentation/host/pages/host_home_page.dart';
 import 'package:rasa/features/stays/presentation/trips/pages/trip_detail_page.dart';
 import 'package:rasa/features/verification/presentation/verify/pages/verify_page.dart';
+import 'package:rasa/features/spa/presentation/pages/spa_detail_page.dart';
 
 import '../../domain/entities/app_notification.dart';
 import '../bloc/notifications_bloc.dart';
@@ -42,6 +43,8 @@ Widget? targetFor(AppNotification n) {
     case 'booking':
     case 'event':
       return const MyBookingsPage();
+    case 'spa':
+      return n.targetId.isEmpty ? null : SpaDetailPage(spaId: n.targetId);
     default:
       return null;
   }

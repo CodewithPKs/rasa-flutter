@@ -31,7 +31,9 @@ class MyBookingsBloc extends Bloc<MyBookingsEvent, MyBookingsState> {
     MyBookingsOpened e,
     Emitter<MyBookingsState> emit,
   ) async {
-    emit(state.copyWith(status: MyBookingsStatus.loading));
+    if (state.status != MyBookingsStatus.ready) {
+      emit(state.copyWith(status: MyBookingsStatus.loading));
+    }
     final spaF = _spa(const NoParams());
     final ticketsF = _tickets(const NoParams());
     final spa = await spaF;

@@ -11,6 +11,9 @@ import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/core/widgets/reload_widget.dart';
 import 'package:rasa/features/location/domain/entities/user_location.dart';
+import 'package:rasa/features/reviews/domain/entities/review_entities.dart';
+import 'package:rasa/features/reviews/presentation/rate/widgets/rate_sheet.dart';
+import 'package:rasa/features/reviews/presentation/widgets/review_tile.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 import 'package:rasa/features/verification/presentation/id_verify/pages/id_verify_page.dart';
 import 'package:rasa/features/verification/presentation/verify/pages/verify_page.dart';
@@ -103,6 +106,11 @@ class _HostHomeView extends StatelessWidget {
                     if (s.upcoming.isNotEmpty) ...[
                       _label(context, 'UPCOMING GUESTS'),
                       for (final b in s.upcoming) _booking(context, s, b),
+                      const SizedBox(height: 8),
+                    ],
+                    if (s.pastWithReviews.isNotEmpty) ...[
+                      _label(context, 'PAST GUESTS — REVIEWS'),
+                      for (final b in s.pastWithReviews) _past(context, b),
                       const SizedBox(height: 8),
                     ],
                     _label(context, 'YOUR LISTINGS'),
@@ -430,6 +438,84 @@ class _HostHomeView extends StatelessWidget {
     );
   }
 
+  /// A finished stay: review the guest, see what they said about the home.
+  Widget _past(BuildContext context, HostBooking b) {
+    final r = b.review;
+    return Padding(
+      padding: const EdgeInsets.only(bottom: 10),
+      child: MelaCard(
+        key: Key('host_past_${b.id}'),
+        padding: const EdgeInsets.all(12),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            Text(
+              '${b.guestFirstName} · ${b.stayTitle}',
+              style: const TextStyle(
+                color: AppColors.fg,
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            Text(
+              stayRange(b.checkIn, b.checkOut),
+              style: MelaText.muted(context, size: 12),
+            ),
+            if (r.canReview) ...[
+              const SizedBox(height: 8),
+              MelaButton(
+                key: Key('host_review_${b.id}'),
+                label: 'Review ${b.guestFirstName}',
+                style: MelaButtonStyle.line,
+                height: 40,
+                onPressed: () async {
+                  final bloc = context.read<HostHomeBloc>();
+                  final messenger = ScaffoldMessenger.of(context);
+                  final saved = await RateSheet.show(
+                    context,
+                    target: ReviewTarget.guest,
+                    id: b.id,
+                    title: 'How was ${b.guestFirstName}?',
+                    subtitle:
+                        '${b.stayTitle} · ${stayRange(b.checkIn, b.checkOut)}',
+                  );
+                  if (saved == null) return;
+                  bloc.add(const HostHomeOpened());
+                  messenger.showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        saved.publishedAt != null
+                            ? 'Thanks! Both reviews are public now ⭐'
+                            : 'Thanks! It shows once the guest reviews too, or in 14 days.',
+                      ),
+                    ),
+                  );
+                },
+              ),
+            ],
+            if (r.mine != null) ...[
+              const SizedBox(height: 8),
+              Text(
+                r.mine!.publishedAt == null
+                    ? 'You rated ${b.guestFirstName} ${'★' * r.mine!.rating} — hidden until they review too'
+                    : 'You rated ${b.guestFirstName} ${'★' * r.mine!.rating}',
+                style: MelaText.muted(context, size: 12),
+              ),
+            ],
+            if (r.theirs != null) ...[
+              const SizedBox(height: 10),
+              Text(
+                'What ${b.guestFirstName} said about your home',
+                style: MelaText.muted(context, size: 12),
+              ),
+              const SizedBox(height: 6),
+              ReviewTile(review: r.theirs!, target: ReviewTarget.stay),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+
   Widget _booking(BuildContext context, HostHomeState s, HostBooking b) {
     final bloc = context.read<HostHomeBloc>();
     final busy = s.busyId == b.id;
@@ -450,6 +536,13 @@ class _HostHomeView extends StatelessWidget {
             ),
             Text(
               '${b.stayTitle} · ${stayRange(b.checkIn, b.checkOut)}',
+              style: MelaText.muted(context, size: 12),
+            ),
+            Text(
+              b.guestRatingCount > 0
+                  ? '★ ${b.guestRatingAvg.toStringAsFixed(1)} from ${b.guestRatingCount} host${b.guestRatingCount == 1 ? '' : 's'}'
+                  : 'New guest — no host reviews yet',
+              key: Key('host_guestRating_${b.id}'),
               style: MelaText.muted(context, size: 12),
             ),
             Text(

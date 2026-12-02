@@ -10,6 +10,8 @@ import 'package:rasa/core/widgets/sheets/app_info_sheet.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rasa/features/spa/presentation/widgets/spa_photo_gallery.dart';
 import 'package:rasa/features/verification/presentation/verify/pages/verify_page.dart';
+import 'package:rasa/features/reviews/domain/entities/review_entities.dart';
+import 'package:rasa/features/reviews/presentation/reviews_list/widgets/reviews_section.dart';
 
 import '../../../domain/entities/stay_entities.dart';
 import '../../trips/pages/trip_detail_page.dart';
@@ -219,6 +221,10 @@ class _StayDetailView extends StatelessWidget {
               _label(context, 'Cancellation'),
               const SizedBox(height: 6),
               Text(d.cancellationLine, style: MelaText.muted(context)),
+              const SizedBox(height: 16),
+              _label(context, 'Reviews'),
+              const SizedBox(height: 6),
+              ReviewsSection(place: ReviewPlace.stay, id: d.card.id),
               const SizedBox(height: 16),
               MelaCard(
                 padding: const EdgeInsets.all(14),

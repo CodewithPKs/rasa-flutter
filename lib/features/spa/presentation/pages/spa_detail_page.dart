@@ -6,6 +6,8 @@ import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:rasa/features/reviews/domain/entities/review_entities.dart';
+import 'package:rasa/features/reviews/presentation/reviews_list/widgets/reviews_section.dart';
 
 import '../../domain/utils/spa_info.dart';
 import '../bloc/spa_detail_bloc.dart';
@@ -265,6 +267,10 @@ class _SpaDetailView extends StatelessWidget {
                         ),
                       ),
                     ],
+                    const SizedBox(height: 20),
+                    _label('Reviews ⭐'),
+                    const SizedBox(height: 8),
+                    ReviewsSection(place: ReviewPlace.spa, id: spa.id),
                     const SizedBox(height: 20),
                     _label('Service'),
                     const SizedBox(height: 8),

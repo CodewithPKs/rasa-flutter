@@ -5,9 +5,12 @@ import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
+import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/core/widgets/reload_widget.dart';
 import 'package:rasa/core/widgets/sheets/app_info_sheet.dart';
+import 'package:rasa/features/reviews/domain/entities/review_entities.dart';
+import 'package:rasa/features/reviews/presentation/rate/widgets/rate_sheet.dart';
 import 'package:rasa/features/stays/presentation/trips/pages/trips_page.dart';
 
 import '../../domain/entities/my_bookings.dart';
@@ -231,6 +234,44 @@ class _SpaRow extends StatelessWidget {
                 ),
               ],
             ),
+            if (b.canReview || b.reviewed) ...[
+              const SizedBox(height: 8),
+              if (b.canReview)
+                MelaButton(
+                  key: Key('spaBooking_rate_${b.id}'),
+                  label: 'Rate your visit ⭐',
+                  style: MelaButtonStyle.line,
+                  height: 40,
+                  onPressed: () async {
+                    final bloc = context.read<MyBookingsBloc>();
+                    final messenger = ScaffoldMessenger.of(context);
+                    final saved = await RateSheet.show(
+                      context,
+                      target: ReviewTarget.spaVisit,
+                      id: b.id,
+                      title: 'How was ${b.spaName}?',
+                      subtitle: '${b.serviceName} · $when',
+                    );
+                    if (saved == null) return;
+                    bloc.add(const MyBookingsOpened());
+                    messenger.showSnackBar(
+                      const SnackBar(
+                        content: Text(
+                          'Thanks for rating! It helps others pick ⭐',
+                        ),
+                      ),
+                    );
+                  },
+                )
+              else
+                const Align(
+                  alignment: Alignment.centerLeft,
+                  child: MelaPill(
+                    label: 'You rated this visit ✓',
+                    tone: PillTone.leaf,
+                  ),
+                ),
+            ],
             if (b.canCancel && b.upcoming)
               Align(
                 alignment: Alignment.centerRight,

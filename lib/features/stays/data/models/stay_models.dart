@@ -1,3 +1,5 @@
+import 'package:rasa/features/reviews/data/models/review_models.dart';
+
 import '../../domain/entities/stay_entities.dart';
 
 Map<String, dynamic> _m(Object? v) => v is Map<String, dynamic> ? v : const {};
@@ -254,6 +256,7 @@ class TripModel {
         host: host is Map<String, dynamic>
             ? StayHostModel.fromJson(host).toEntity()
             : null,
+        review: StayReviewStateModel.fromJson(_m(j['review'])).toEntity(),
       ),
     );
   }
@@ -288,6 +291,7 @@ class TripModel {
           'location': {'lat': trip.lat, 'lng': trip.lng},
       },
       'host': trip.host == null ? null : StayHostModel(trip.host!).toJson(),
+      'review': StayReviewStateModel(trip.review).toJson(),
     };
   }
 
@@ -448,6 +452,9 @@ class HostBookingModel {
         guestVerified: guest['selfieVerified'] == true,
         guestPhone: _s(guest['phone']),
         paidOut: j['hostPaidAt'] != null,
+        guestRatingAvg: (guest['ratingAvg'] as num?)?.toDouble() ?? 0,
+        guestRatingCount: _i(guest['ratingCount']),
+        review: StayReviewStateModel.fromJson(_m(j['review'])).toEntity(),
       ),
     );
   }
@@ -468,8 +475,11 @@ class HostBookingModel {
       'photo': booking.guestPhoto,
       'selfieVerified': booking.guestVerified,
       'phone': booking.guestPhone,
+      'ratingAvg': booking.guestRatingAvg,
+      'ratingCount': booking.guestRatingCount,
     },
     'hostPaidAt': booking.paidOut ? 'paid' : null,
+    'review': StayReviewStateModel(booking.review).toJson(),
   };
   factory HostBookingModel.fromEntity(HostBooking e) => HostBookingModel(e);
   HostBooking toEntity() => booking;

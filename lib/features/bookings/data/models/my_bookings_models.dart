@@ -29,6 +29,8 @@ class SpaBookingItemModel {
         ].where((s) => s.isNotEmpty).join(', '),
         spaPhoto: _s(spa['photo']),
         freeCancelUntil: _dt(j['freeCancelUntil']),
+        canReview: j['canReview'] == true,
+        reviewed: j['reviewed'] == true,
       ),
     );
   }
@@ -52,6 +54,8 @@ class SpaBookingItemModel {
         'photo': item.spaPhoto,
       },
       'freeCancelUntil': item.freeCancelUntil?.toUtc().toIso8601String(),
+      'canReview': item.canReview,
+      'reviewed': item.reviewed,
     };
   }
 

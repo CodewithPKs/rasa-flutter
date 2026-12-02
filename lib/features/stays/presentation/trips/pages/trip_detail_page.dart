@@ -7,6 +7,10 @@ import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/core/widgets/reload_widget.dart';
 import 'package:rasa/core/widgets/sheets/app_info_sheet.dart';
+import 'package:intl/intl.dart';
+import 'package:rasa/features/reviews/domain/entities/review_entities.dart';
+import 'package:rasa/features/reviews/presentation/rate/widgets/rate_sheet.dart';
+import 'package:rasa/features/reviews/presentation/widgets/review_tile.dart';
 import 'package:rasa/features/safety/presentation/safety_center/pages/safety_center_page.dart';
 
 import '../../../domain/entities/stay_entities.dart';
@@ -239,6 +243,10 @@ class _TripView extends StatelessWidget {
           const SizedBox(height: 10),
           _note(context, Icons.info_outline_rounded, t.cancelReason),
         ],
+        if (t.status == TripStatus.completed) ...[
+          const SizedBox(height: 12),
+          _reviews(context, t),
+        ],
         if (t.canCancel) ...[
           const SizedBox(height: 18),
           Text(t.cancellationLine, style: MelaText.muted(context, size: 12)),
@@ -262,6 +270,89 @@ class _TripView extends StatelessWidget {
           ),
         ],
       ],
+    );
+  }
+
+  /// Rate the stay; see my review and what the host said about me.
+  Widget _reviews(BuildContext context, Trip t) {
+    final r = t.review;
+    final until = r.openUntil == null
+        ? ''
+        : DateFormat('d MMM').format(r.openUntil!);
+    return MelaCard(
+      key: const Key('trip_reviews'),
+      padding: const EdgeInsets.all(14),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          if (r.canReview) ...[
+            Text('How was your stay?', style: MelaText.h3(context)),
+            Text(
+              'Review by $until. It stays hidden until your host reviews you '
+              'too — so nobody writes back in reply.',
+              style: MelaText.muted(context, size: 12),
+            ),
+            const SizedBox(height: 10),
+            MelaButton(
+              key: const Key('trip_rate'),
+              label: 'Rate your stay ⭐',
+              onPressed: () async {
+                final bloc = context.read<TripsBloc>();
+                final messenger = ScaffoldMessenger.of(context);
+                final saved = await RateSheet.show(
+                  context,
+                  target: ReviewTarget.stay,
+                  id: t.id,
+                  title: 'How was “${t.stayTitle}”?',
+                  subtitle: stayRange(t.checkIn, t.checkOut),
+                );
+                if (saved == null) return;
+                bloc.add(TripOpened(t.id, initial: t));
+                messenger.showSnackBar(
+                  SnackBar(
+                    content: Text(
+                      saved.publishedAt != null
+                          ? 'Thanks! Both reviews are public now ⭐'
+                          : 'Thanks! It shows once your host reviews too, or after $until.',
+                    ),
+                  ),
+                );
+              },
+            ),
+          ],
+          if (r.mine != null) ...[
+            Text('Your review', style: MelaText.muted(context, size: 12)),
+            const SizedBox(height: 6),
+            ReviewTile(review: r.mine!, target: ReviewTarget.stay),
+            if (r.mine!.publishedAt == null)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Text(
+                  'Hidden until your host reviews you, or after $until.',
+                  style: MelaText.muted(context, size: 11),
+                ),
+              ),
+          ],
+          if (r.theirs != null) ...[
+            if (r.mine != null || r.canReview)
+              const Padding(
+                padding: EdgeInsets.symmetric(vertical: 12),
+                child: Divider(height: 1, color: AppColors.line),
+              ),
+            Text(
+              'What your host said',
+              style: MelaText.muted(context, size: 12),
+            ),
+            const SizedBox(height: 6),
+            ReviewTile(review: r.theirs!, target: ReviewTarget.guest),
+          ],
+          if (!r.canReview && r.mine == null && r.theirs == null)
+            Text(
+              'The review window for this stay has closed.',
+              style: MelaText.muted(context, size: 12),
+            ),
+        ],
+      ),
     );
   }
 
