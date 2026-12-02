@@ -59,9 +59,14 @@ class ChatBloc extends Bloc<ChatEvent, ChatState> {
       SendParams(conversationId: state.conversationId, text: text),
     );
     res.match(
+      // Not sent: take the bubble back off so it doesn't look delivered.
       (f) => emit(
         state.copyWith(
           sending: false,
+          messages: [
+            for (final m in state.messages)
+              if (m.id != optimistic.id) m,
+          ],
           failure: () => f,
           failTick: state.failTick + 1,
         ),

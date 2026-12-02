@@ -1,6 +1,7 @@
 import 'package:rasa/core/app/api/api_response.dart';
 import 'package:rasa/core/app/exceptions/api_exceptions.dart';
 import 'package:rasa/core/app/exceptions/app_exceptions.dart' show AppException;
+import 'package:rasa/core/services/contact_book.dart';
 import 'package:rasa/core/services/networking/endpoints.dart';
 import 'package:rasa/core/services/networking/networking.dart';
 import 'package:rasa/core/utils/api_error.dart';
@@ -21,17 +22,31 @@ abstract interface class SafetyRemoteDataSource {
 
   /// The phone's GPS; null when it can't be had quickly (SOS never waits on it).
   Future<({double lat, double lng})?> currentPosition();
+
+  /// The dating profile's privacy switches; null when there's no profile yet.
+  Future<Map<String, dynamic>?> profilePrivacy();
+  Future<Map<String, dynamic>> savePrivacy(Map<String, dynamic> body);
+  Future<int> hiddenContacts();
+
+  /// Sends these numbers to hide from; an empty list clears them.
+  Future<int> setHiddenContacts(List<String> phones);
+
+  /// The address book's numbers; null when the person declined access.
+  Future<List<String>?> deviceContactNumbers();
 }
 
 class SafetyRemoteDataSourceImpl implements SafetyRemoteDataSource {
   SafetyRemoteDataSourceImpl({
     required Networking networking,
     required DeviceLocationSource location,
+    required ContactBook contacts,
   }) : _net = networking,
-       _location = location;
+       _location = location,
+       _contactBook = contacts;
 
   final Networking _net;
   final DeviceLocationSource _location;
+  final ContactBook _contactBook;
 
   ServerException _toServerException(ErrorResponse r) => serverExceptionFrom(r);
 
@@ -152,4 +167,55 @@ class SafetyRemoteDataSourceImpl implements SafetyRemoteDataSource {
       return null;
     }
   }
+
+  @override
+  Future<Map<String, dynamic>?> profilePrivacy() async {
+    final res = await _call(
+      () => _net.getAPICall(endpoint: Endpoints.myProfile),
+    );
+    if (res is ErrorResponse && res.errorCode == '404') return null;
+    return _data(res);
+  }
+
+  @override
+  Future<Map<String, dynamic>> savePrivacy(Map<String, dynamic> body) async =>
+      _data(
+        await _call(
+          () => _net.patchAPICall(
+            endpoint: Endpoints.myProfilePreferences,
+            data: body,
+          ),
+        ),
+      );
+
+  int _count(Map<String, dynamic> d) => (d['count'] as num? ?? 0).toInt();
+
+  @override
+  Future<int> hiddenContacts() async => _count(
+    _data(
+      await _call(
+        () => _net.getAPICall(endpoint: Endpoints.safetyHiddenContacts),
+      ),
+    ),
+  );
+
+  @override
+  Future<int> setHiddenContacts(List<String> phones) async => _count(
+    _data(
+      phones.isEmpty
+          ? await _call(
+              () =>
+                  _net.deleteAPICall(endpoint: Endpoints.safetyHiddenContacts),
+            )
+          : await _call(
+              () => _net.putAPICall(
+                endpoint: Endpoints.safetyHiddenContacts,
+                data: {'phones': phones},
+              ),
+            ),
+    ),
+  );
+
+  @override
+  Future<List<String>?> deviceContactNumbers() => _contactBook.phoneNumbers();
 }

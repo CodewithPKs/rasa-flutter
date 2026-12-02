@@ -53,6 +53,9 @@ class Endpoints {
   static const String safetyBlock = '/safety/blocks/{userId}';
   static const String safetyTrustedContacts = '/safety/trusted-contacts';
   static const String safetySos = '/safety/sos';
+  static const String safetyHiddenContacts = '/safety/hidden-contacts';
+  static const String myProfile = '/profiles/me';
+  static const String myProfilePreferences = '/profiles/me/preferences';
 
   // ----- verification -----
   static const String verificationMe = '/verification/me';
@@ -83,6 +86,7 @@ class Endpoints {
   static const String hostBookingCancel = '/host/bookings/{id}/cancel';
   static const String hostBookingCheckIn = '/host/bookings/{id}/check-in';
   static const String hostEarnings = '/host/earnings';
+  static const String hostPayout = '/host/payout';
 
   // ----- notifications (the bell)
   static const String notifications = '/notifications';

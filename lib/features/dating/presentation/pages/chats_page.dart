@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/widgets/secure_screen.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
@@ -18,7 +19,7 @@ class DatingChatsPage extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => sl<ChatsBloc>()..add(const ChatsRequested()),
-      child: const _ChatsView(),
+      child: const SecureScreen(child: _ChatsView()),
     );
   }
 }

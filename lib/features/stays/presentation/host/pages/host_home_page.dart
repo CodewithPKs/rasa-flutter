@@ -91,6 +91,8 @@ class _HostHomeView extends StatelessWidget {
                     ],
                     if (s.listings.isNotEmpty) ...[
                       _earnings(context, s.earnings),
+                      const SizedBox(height: 10),
+                      _payout(context, s),
                       const SizedBox(height: 14),
                     ],
                     if (s.requests.isNotEmpty) ...[
@@ -239,6 +241,73 @@ class _HostHomeView extends StatelessWidget {
           cell('Upcoming', e.upcomingMinor),
           cell('Due to you', e.dueMinor),
           cell('Paid', e.paidMinor),
+        ],
+      ),
+    );
+  }
+
+  Widget _payout(BuildContext context, HostHomeState s) {
+    final p = s.hostStatus.payout;
+    final busy = s.busyId == HostHomeBloc.payoutBusyId;
+    return MelaCard(
+      key: const Key('host_payout'),
+      padding: const EdgeInsets.fromLTRB(14, 12, 8, 12),
+      child: Row(
+        children: [
+          Icon(
+            p.isSet
+                ? Icons.account_balance_wallet_rounded
+                : Icons.error_outline_rounded,
+            color: p.isSet ? AppColors.leaf : AppColors.accent,
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  p.isSet
+                      ? 'Paid to ${p.upiId}'
+                      : 'Add your UPI ID to get paid',
+                  key: const Key('host_payoutTitle'),
+                  style: const TextStyle(
+                    color: AppColors.fg,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+                Text(
+                  p.isSet
+                      ? p.accountName
+                      : 'Your share is sent here after each checkout.',
+                  style: MelaText.muted(context, size: 12),
+                ),
+              ],
+            ),
+          ),
+          busy
+              ? const Padding(
+                  padding: EdgeInsets.all(12),
+                  child: SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: AppColors.accent,
+                    ),
+                  ),
+                )
+              : TextButton(
+                  key: const Key('host_payoutEdit'),
+                  onPressed: () async {
+                    final bloc = context.read<HostHomeBloc>();
+                    final next = await _PayoutSheet.show(context, p);
+                    if (next != null) bloc.add(HostPayoutSaved(next));
+                  },
+                  child: Text(
+                    p.isSet ? 'Change' : 'Add',
+                    style: const TextStyle(color: AppColors.accent),
+                  ),
+                ),
         ],
       ),
     );
@@ -491,6 +560,108 @@ class _HostHomeView extends StatelessWidget {
 }
 
 /// Ask for the guest's 4-digit check-in code.
+/// UPI ID + the name on the account; null when dismissed.
+class _PayoutSheet extends StatefulWidget {
+  const _PayoutSheet(this.current);
+  final HostPayout current;
+
+  static Future<HostPayout?> show(BuildContext context, HostPayout current) =>
+      showModalBottomSheet<HostPayout>(
+        context: context,
+        isScrollControlled: true,
+        showDragHandle: true,
+        backgroundColor: AppColors.surface,
+        builder: (_) => _PayoutSheet(current),
+      );
+
+  @override
+  State<_PayoutSheet> createState() => _PayoutSheetState();
+}
+
+class _PayoutSheetState extends State<_PayoutSheet> {
+  late String _upi = widget.current.upiId;
+  late String _name = widget.current.accountName;
+  bool _touched = false;
+
+  bool get _upiOk => HostPayout.validUpi(_upi);
+  bool get _ok => _upiOk && _name.trim().length >= 2;
+
+  @override
+  Widget build(BuildContext context) {
+    return Padding(
+      padding: EdgeInsets.fromLTRB(
+        20,
+        0,
+        20,
+        20 + MediaQuery.of(context).viewInsets.bottom,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Where should we pay you?', style: MelaText.h3(context)),
+          const SizedBox(height: 4),
+          Text(
+            'Your share of each stay is sent to this UPI ID after the guest '
+            'checks out. Check it twice — money sent to a wrong ID is hard '
+            'to get back.',
+            style: MelaText.muted(context, size: 12),
+          ),
+          const SizedBox(height: 12),
+          KeyedSubtree(
+            key: const Key('host_payoutUpiField'),
+            child:
+                UniversalFormField(
+                  fieldType: UFFType.text,
+                  label: 'UPI ID',
+                  initialValue: _upi,
+                  onChanged: (v) => setState(() {
+                    _upi = '${v ?? ''}'.trim();
+                    _touched = true;
+                  }),
+                ).build(
+                  textInputConfig: TextInputConfig(
+                    hintText: 'name@okaxis',
+                    textInputType: TextInputType.emailAddress,
+                    maxLength: 120,
+                    errorText: _touched && _upi.isNotEmpty && !_upiOk
+                        ? 'That doesn’t look like a UPI ID (name@bank)'
+                        : null,
+                  ),
+                ),
+          ),
+          const SizedBox(height: 8),
+          KeyedSubtree(
+            key: const Key('host_payoutNameField'),
+            child:
+                UniversalFormField(
+                  fieldType: UFFType.text,
+                  label: 'Name on the account',
+                  initialValue: _name,
+                  onChanged: (v) => setState(() => _name = '${v ?? ''}'),
+                ).build(
+                  textInputConfig: TextInputConfig(
+                    hintText: 'As your bank shows it',
+                    maxLength: 80,
+                  ),
+                ),
+          ),
+          const SizedBox(height: 12),
+          MelaButton(
+            key: const Key('host_payoutSave'),
+            label: 'Save',
+            onPressed: _ok
+                ? () => Navigator.of(context).pop(
+                    HostPayout(upiId: _upi.trim(), accountName: _name.trim()),
+                  )
+                : null,
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _CodeSheet extends StatefulWidget {
   const _CodeSheet();
 

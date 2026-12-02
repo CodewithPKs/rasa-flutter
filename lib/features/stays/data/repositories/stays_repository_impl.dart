@@ -196,6 +196,14 @@ class StaysRepositoryImpl implements StaysRepository {
       _guard(() async => (await _remote.earnings()).toEntity());
 
   @override
+  Future<Either<Failure, HostStatus>> setPayout(HostPayout payout) => _guard(
+    () async => (await _remote.setPayout({
+      'upiId': payout.upiId.trim(),
+      'accountName': payout.accountName.trim(),
+    })).toEntity(),
+  );
+
+  @override
   Future<Either<Failure, String>> uploadPhoto(
     List<int> bytes,
     String contentType,

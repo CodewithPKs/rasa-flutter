@@ -207,6 +207,13 @@ class GetHostEarnings implements UseCase<HostEarnings, NoParams> {
   Future<Either<Failure, HostEarnings>> call(NoParams _) => _r.earnings();
 }
 
+class SetHostPayout implements UseCase<HostStatus, HostPayout> {
+  const SetHostPayout(this._r);
+  final StaysRepository _r;
+  @override
+  Future<Either<Failure, HostStatus>> call(HostPayout p) => _r.setPayout(p);
+}
+
 class PhotoParams {
   const PhotoParams(this.bytes, this.contentType);
   final List<int> bytes;

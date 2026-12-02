@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/widgets/secure_screen.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/features/dating/presentation/bloc/discover_bloc.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
@@ -62,7 +63,12 @@ class _HomeShellState extends State<HomeShell> {
                 onCompleteProfile: () => _openBuilder(context),
               ),
               const SpaListTab(),
-              DiscoverPage(onCompleteProfile: () => _openBuilder(context)),
+              SecureScreen(
+                active: _index == _discoverTab,
+                child: DiscoverPage(
+                  onCompleteProfile: () => _openBuilder(context),
+                ),
+              ),
               const EventsPage(),
               MeTab(onEditProfile: () => _openBuilder(context)),
             ];

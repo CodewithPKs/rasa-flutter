@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/widgets/secure_screen.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
@@ -29,10 +30,12 @@ class DatingChatPage extends StatelessWidget {
       create: (_) =>
           sl<ChatBloc>()
             ..add(ChatOpened(conversationId: conversationId, myUserId: myId)),
-      child: _ChatView(
-        title: title,
-        otherUserId: otherUserId,
-        conversationId: conversationId,
+      child: SecureScreen(
+        child: _ChatView(
+          title: title,
+          otherUserId: otherUserId,
+          conversationId: conversationId,
+        ),
       ),
     );
   }
@@ -93,6 +96,16 @@ class _ChatViewState extends State<_ChatView> {
 
   @override
   Widget build(BuildContext context) {
+    return BlocListener<ChatBloc, ChatState>(
+      listenWhen: (a, b) => a.failTick != b.failTick && b.failure != null,
+      listener: (context, s) => ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(s.failure!.message))),
+      child: _scaffold(context),
+    );
+  }
+
+  Widget _scaffold(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(

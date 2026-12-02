@@ -3,6 +3,7 @@ import 'package:rasa/core/app/exceptions/api_exceptions.dart';
 import 'package:rasa/core/app/failure.dart';
 
 import '../../domain/entities/safety_entities.dart';
+import '../../domain/failures/safety_failures.dart';
 import '../../domain/repositories/safety_repository.dart';
 import '../datasources/safety_remote_data_source.dart';
 import '../models/safety_models.dart';
@@ -100,4 +101,46 @@ class SafetyRepositoryImpl implements SafetyRepository {
       if (contextId != null && contextId.isNotEmpty) 'contextId': contextId,
     })).toEntity(),
   );
+
+  @override
+  Future<Either<Failure, PrivacySettings>> privacy() => _guard(() async {
+    final p = await _remote.profilePrivacy();
+    final hidden = await _remote.hiddenContacts();
+    if (p == null) {
+      return PrivacySettings(hasProfile: false, hiddenContacts: hidden);
+    }
+    return PrivacySettings(
+      hidePhotosUntilMatch: p['hidePhotosUntilMatch'] == true,
+      incognito: p['incognito'] == true,
+      firstMoveOnly: p['firstMoveOnly'] == true,
+      verifiedOnly: p['verifiedOnly'] == true,
+      hiddenContacts: hidden,
+    );
+  });
+
+  @override
+  Future<Either<Failure, Unit>> setPrivacySwitch(
+    PrivacySwitch which, {
+    required bool on,
+  }) => _guard(() async {
+    await _remote.savePrivacy({which.apiField: on});
+    return unit;
+  });
+
+  @override
+  Future<Either<Failure, int>> hideFromContacts() async {
+    final List<String>? numbers;
+    try {
+      numbers = await _remote.deviceContactNumbers();
+    } catch (_) {
+      return Left(NoContactsFailure());
+    }
+    if (numbers == null) return Left(ContactsPermissionFailure());
+    if (numbers.isEmpty) return Left(NoContactsFailure());
+    return _guard(() => _remote.setHiddenContacts(numbers!));
+  }
+
+  @override
+  Future<Either<Failure, int>> stopHidingFromContacts() =>
+      _guard(() => _remote.setHiddenContacts(const []));
 }

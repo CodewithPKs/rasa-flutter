@@ -106,3 +106,78 @@ enum ReportContext {
   const ReportContext(this.apiValue);
   final String apiValue;
 }
+
+/// One privacy switch. [apiField] is the profile field the server stores.
+enum PrivacySwitch {
+  hidePhotosUntilMatch('hidePhotosUntilMatch'),
+  incognito('incognito'),
+  firstMoveOnly('firstMoveOnly'),
+  verifiedOnly('verifiedOnly');
+
+  const PrivacySwitch(this.apiField);
+  final String apiField;
+}
+
+/// Who can see me and how — every switch is free.
+class PrivacySettings extends Equatable {
+  const PrivacySettings({
+    this.hasProfile = true,
+    this.hidePhotosUntilMatch = false,
+    this.incognito = false,
+    this.firstMoveOnly = false,
+    this.verifiedOnly = false,
+    this.hiddenContacts = 0,
+  });
+
+  /// Dating switches only apply once a dating profile exists.
+  final bool hasProfile;
+  final bool hidePhotosUntilMatch;
+  final bool incognito;
+  final bool firstMoveOnly;
+  final bool verifiedOnly;
+
+  /// How many of my contacts' numbers I'm hidden from.
+  final int hiddenContacts;
+
+  bool valueOf(PrivacySwitch which) => switch (which) {
+    PrivacySwitch.hidePhotosUntilMatch => hidePhotosUntilMatch,
+    PrivacySwitch.incognito => incognito,
+    PrivacySwitch.firstMoveOnly => firstMoveOnly,
+    PrivacySwitch.verifiedOnly => verifiedOnly,
+  };
+
+  PrivacySettings withSwitch(PrivacySwitch which, {required bool on}) =>
+      switch (which) {
+        PrivacySwitch.hidePhotosUntilMatch => copyWith(
+          hidePhotosUntilMatch: on,
+        ),
+        PrivacySwitch.incognito => copyWith(incognito: on),
+        PrivacySwitch.firstMoveOnly => copyWith(firstMoveOnly: on),
+        PrivacySwitch.verifiedOnly => copyWith(verifiedOnly: on),
+      };
+
+  PrivacySettings copyWith({
+    bool? hidePhotosUntilMatch,
+    bool? incognito,
+    bool? firstMoveOnly,
+    bool? verifiedOnly,
+    int? hiddenContacts,
+  }) => PrivacySettings(
+    hasProfile: hasProfile,
+    hidePhotosUntilMatch: hidePhotosUntilMatch ?? this.hidePhotosUntilMatch,
+    incognito: incognito ?? this.incognito,
+    firstMoveOnly: firstMoveOnly ?? this.firstMoveOnly,
+    verifiedOnly: verifiedOnly ?? this.verifiedOnly,
+    hiddenContacts: hiddenContacts ?? this.hiddenContacts,
+  );
+
+  @override
+  List<Object?> get props => [
+    hasProfile,
+    hidePhotosUntilMatch,
+    incognito,
+    firstMoveOnly,
+    verifiedOnly,
+    hiddenContacts,
+  ];
+}

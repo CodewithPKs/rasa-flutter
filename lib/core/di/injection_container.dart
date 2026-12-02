@@ -24,12 +24,14 @@ import 'package:rasa/features/verification/domain/repositories/verification_repo
 import 'package:rasa/features/verification/domain/usecases/verification_usecases.dart';
 import 'package:rasa/features/verification/presentation/id_verify/bloc/id_verify_bloc.dart';
 import 'package:rasa/features/verification/presentation/verify/bloc/verify_bloc.dart';
+import 'package:rasa/core/services/contact_book.dart';
 import 'package:rasa/core/services/external_actions.dart';
 import 'package:rasa/features/safety/data/datasources/safety_remote_data_source.dart';
 import 'package:rasa/features/safety/data/repositories/safety_repository_impl.dart';
 import 'package:rasa/features/safety/domain/repositories/safety_repository.dart';
 import 'package:rasa/features/safety/domain/usecases/safety_usecases.dart';
 import 'package:rasa/features/safety/presentation/blocked_users/bloc/blocked_users_bloc.dart';
+import 'package:rasa/features/safety/presentation/privacy/bloc/privacy_bloc.dart';
 import 'package:rasa/features/safety/presentation/safety_actions/bloc/safety_actions_bloc.dart';
 import 'package:rasa/features/safety/presentation/safety_center/bloc/safety_center_bloc.dart';
 import 'package:rasa/features/safety/presentation/trusted_contacts/bloc/trusted_contacts_bloc.dart';
@@ -213,6 +215,7 @@ void registerStaysFeature() {
     ..registerLazySingleton(() => CancelAsHost(sl()))
     ..registerLazySingleton(() => CheckInGuest(sl()))
     ..registerLazySingleton(() => GetHostEarnings(sl()))
+    ..registerLazySingleton(() => SetHostPayout(sl()))
     ..registerLazySingleton(() => UploadStayPhoto(sl()))
     ..registerLazySingleton(() => GetCurrentPosition(sl()))
     ..registerFactory(() => StaysBrowseBloc(browseStays: sl()))
@@ -245,6 +248,7 @@ void registerStaysFeature() {
         decline: sl(),
         checkIn: sl(),
         cancelAsHost: sl(),
+        setPayout: sl(),
         actions: sl(),
       ),
     )
@@ -291,7 +295,11 @@ void registerVerificationFeature() {
 void _registerSafetyData() {
   sl
     ..registerLazySingleton<SafetyRemoteDataSource>(
-      () => SafetyRemoteDataSourceImpl(networking: sl(), location: sl()),
+      () => SafetyRemoteDataSourceImpl(
+        networking: sl(),
+        location: sl(),
+        contacts: sl(),
+      ),
     )
     ..registerLazySingleton<SafetyRepository>(
       () => SafetyRepositoryImpl(remote: sl()),
@@ -310,6 +318,18 @@ void registerSafetyFeature() {
     ..registerLazySingleton(() => SaveTrustedContacts(sl()))
     ..registerLazySingleton(() => GetSosLocation(sl()))
     ..registerLazySingleton(() => RaiseSos(sl()))
+    ..registerLazySingleton(() => GetPrivacy(sl()))
+    ..registerLazySingleton(() => SetPrivacySwitch(sl()))
+    ..registerLazySingleton(() => HideFromContacts(sl()))
+    ..registerLazySingleton(() => StopHidingFromContacts(sl()))
+    ..registerFactory(
+      () => PrivacyBloc(
+        getPrivacy: sl(),
+        setPrivacySwitch: sl(),
+        hideFromContacts: sl(),
+        stopHidingFromContacts: sl(),
+      ),
+    )
     ..registerFactory(
       () => SafetyCenterBloc(
         getTrustedContacts: sl(),
@@ -471,6 +491,7 @@ void _registerCore() {
   sl
     ..registerLazySingleton<PrefUtils>(PrefUtils.new)
     ..registerLazySingleton<ExternalActions>(DeviceExternalActions.new)
+    ..registerLazySingleton<ContactBook>(DeviceContactBook.new)
     ..registerLazySingleton<SecureStorage>(DeviceSecureStorage.new)
     ..registerLazySingleton<SessionEvents>(SessionEvents.new)
     ..registerLazySingleton<Networking>(

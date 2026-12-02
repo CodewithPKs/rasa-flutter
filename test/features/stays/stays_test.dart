@@ -241,6 +241,7 @@ void main() {
         decline: DeclineBooking(repo),
         checkIn: CheckInGuest(repo),
         cancelAsHost: CancelAsHost(repo),
+        setPayout: SetHostPayout(repo),
         actions: FakeExternalActions(),
       )..add(const HostHomeOpened());
       final ready = await bloc.stream.firstWhere(
@@ -252,6 +253,56 @@ void main() {
       expect(s.upcoming.single.status, TripStatus.confirmed);
       expect(repo.accepted.single, 'b1');
       await bloc.close();
+    });
+
+    test('saving a UPI ID updates the host status', () async {
+      final repo = FakeStaysRepository();
+      final bloc = HostHomeBloc(
+        getStatus: GetHostStatus(repo),
+        getListings: GetMyListings(repo),
+        getBookings: GetHostBookings(repo),
+        getEarnings: GetHostEarnings(repo),
+        setPaused: SetListingPaused(repo),
+        publish: PublishListing(repo),
+        accept: AcceptBooking(repo),
+        decline: DeclineBooking(repo),
+        checkIn: CheckInGuest(repo),
+        cancelAsHost: CancelAsHost(repo),
+        setPayout: SetHostPayout(repo),
+        actions: FakeExternalActions(),
+      )..add(const HostHomeOpened());
+      await bloc.stream.firstWhere((s) => s.status == HostHomeStatus.ready);
+      bloc.add(
+        const HostPayoutSaved(
+          HostPayout(upiId: 'Priya@OkAxis', accountName: 'Priya Sharma'),
+        ),
+      );
+      final s = await bloc.stream.firstWhere((s) => s.tick == 1);
+      expect(s.hostStatus.payout.upiId, 'priya@okaxis');
+      expect(s.notice, 'Payout details saved ✅');
+      expect(s.busyId, isNull);
+      await bloc.close();
+    });
+
+    test('UPI IDs are checked like the server does', () {
+      expect(HostPayout.validUpi('priya.s@okaxis'), isTrue);
+      expect(HostPayout.validUpi('98765-43210@ybl'), isTrue);
+      expect(HostPayout.validUpi('priya'), isFalse);
+      expect(HostPayout.validUpi('priya@'), isFalse);
+      expect(HostPayout.validUpi('p@ok1'), isFalse);
+    });
+
+    test('host status keeps the payout through JSON', () {
+      const json = {
+        'selfieVerified': true,
+        'idVerified': true,
+        'canPublish': true,
+        'listings': 2,
+        'payout': {'upiId': 'priya@okaxis', 'accountName': 'Priya Sharma'},
+      };
+      final e = HostStatusModel.fromJson(json).toEntity();
+      expect(e.payout.isSet, isTrue);
+      expect(HostStatusModel.fromEntity(e).toJson(), json);
     });
   });
 
@@ -340,6 +391,33 @@ void main() {
       expect(find.byKey(const Key('host_accept_b1')), findsOneWidget);
       expect(find.byKey(const Key('host_listing_l1')), findsOneWidget);
       expect(find.byKey(const Key('host_verifySteps')), findsNothing);
+    });
+
+    testWidgets('a host adds a UPI ID from the payout card', (tester) async {
+      await pump(tester, const HostHomePage());
+      expect(find.text('Add your UPI ID to get paid'), findsOneWidget);
+      await tester.tap(find.byKey(const Key('host_payoutEdit')));
+      await tester.pumpAndSettle();
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('host_payoutUpiField')),
+          matching: find.byType(EditableText),
+        ),
+        'priya@okaxis',
+      );
+      await tester.enterText(
+        find.descendant(
+          of: find.byKey(const Key('host_payoutNameField')),
+          matching: find.byType(EditableText),
+        ),
+        'Priya Sharma',
+      );
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('host_payoutSave')));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(repo.payoutsSent.single.upiId, 'priya@okaxis');
+      expect(find.text('Paid to priya@okaxis'), findsOneWidget);
     });
 
     testWidgets('an unverified host sees the two steps', (tester) async {

@@ -30,4 +30,18 @@ abstract interface class SafetyRepository {
     String context,
     String? contextId,
   });
+
+  Future<Either<Failure, PrivacySettings>> privacy();
+  Future<Either<Failure, Unit>> setPrivacySwitch(
+    PrivacySwitch which, {
+    required bool on,
+  });
+
+  /// Reads the phone's contacts and hides me from those numbers (the server
+  /// keeps only hashes); returns how many. [ContactsPermissionFailure] when
+  /// the person declines access.
+  Future<Either<Failure, int>> hideFromContacts();
+
+  /// Stop hiding from contacts; returns 0.
+  Future<Either<Failure, int>> stopHidingFromContacts();
 }

@@ -24,6 +24,7 @@ class HostHomeBloc extends Bloc<HostHomeEvent, HostHomeState> {
     required DeclineBooking decline,
     required CheckInGuest checkIn,
     required CancelAsHost cancelAsHost,
+    required SetHostPayout setPayout,
     required ExternalActions actions,
   }) : _getStatus = getStatus,
        _getListings = getListings,
@@ -35,6 +36,7 @@ class HostHomeBloc extends Bloc<HostHomeEvent, HostHomeState> {
        _decline = decline,
        _checkIn = checkIn,
        _cancel = cancelAsHost,
+       _setPayout = setPayout,
        _actions = actions,
        super(const HostHomeState()) {
     on<HostCallGuestPressed>((e, emit) async {
@@ -48,6 +50,7 @@ class HostHomeBloc extends Bloc<HostHomeEvent, HostHomeState> {
       }
     });
     on<HostHomeOpened>(_onOpened);
+    on<HostPayoutSaved>(_onPayout);
     on<HostListingPauseToggled>(
       (e, emit) => _listingAction(
         emit,
@@ -104,7 +107,33 @@ class HostHomeBloc extends Bloc<HostHomeEvent, HostHomeState> {
   final DeclineBooking _decline;
   final CheckInGuest _checkIn;
   final CancelAsHost _cancel;
+  final SetHostPayout _setPayout;
   final ExternalActions _actions;
+
+  static const payoutBusyId = 'payout';
+
+  Future<void> _onPayout(HostPayoutSaved e, Emitter<HostHomeState> emit) async {
+    if (state.busyId != null) return;
+    emit(state.copyWith(busyId: () => payoutBusyId));
+    final res = await _setPayout(e.payout);
+    res.match(
+      (f) => emit(
+        state.copyWith(
+          busyId: () => null,
+          notice: f.message,
+          tick: state.tick + 1,
+        ),
+      ),
+      (st) => emit(
+        state.copyWith(
+          busyId: () => null,
+          hostStatus: st,
+          notice: 'Payout details saved ✅',
+          tick: state.tick + 1,
+        ),
+      ),
+    );
+  }
 
   Future<void> _onOpened(HostHomeOpened e, Emitter<HostHomeState> emit) async {
     if (state.status != HostHomeStatus.ready) {

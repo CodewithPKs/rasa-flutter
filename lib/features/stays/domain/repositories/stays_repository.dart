@@ -46,6 +46,7 @@ abstract interface class StaysRepository {
   );
   Future<Either<Failure, HostBooking>> checkIn(String bookingId, String code);
   Future<Either<Failure, HostEarnings>> earnings();
+  Future<Either<Failure, HostStatus>> setPayout(HostPayout payout);
 
   /// Uploads a listing photo; returns its public URL.
   Future<Either<Failure, String>> uploadPhoto(

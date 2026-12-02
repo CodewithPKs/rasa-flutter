@@ -574,13 +574,32 @@ class HostStatus extends Equatable {
     this.selfieVerified = false,
     this.idVerified = false,
     this.listings = 0,
+    this.payout = const HostPayout(),
   });
   final bool selfieVerified;
   final bool idVerified;
   final int listings;
+
+  /// Where head office sends the host's share.
+  final HostPayout payout;
   bool get canPublish => selfieVerified && idVerified;
   @override
-  List<Object?> get props => [selfieVerified, idVerified, listings];
+  List<Object?> get props => [selfieVerified, idVerified, listings, payout];
+}
+
+/// The host's UPI ID and the name on that account.
+class HostPayout extends Equatable {
+  const HostPayout({this.upiId = '', this.accountName = ''});
+  final String upiId;
+  final String accountName;
+  bool get isSet => upiId.isNotEmpty;
+
+  /// Same rule as the server: name@bank.
+  static bool validUpi(String v) =>
+      RegExp(r'^[\w.\-]{2,256}@[a-zA-Z]{2,64}$').hasMatch(v.trim());
+
+  @override
+  List<Object?> get props => [upiId, accountName];
 }
 
 /// A booking of one of my homes, as the host sees it.

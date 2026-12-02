@@ -3,6 +3,8 @@
     <!-- Location: suggest spas, rooms and parties near the user. -->
     <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION"/>
     <uses-permission android:name="android.permission.ACCESS_FINE_LOCATION"/>
+    <!-- "Hide me from my contacts": numbers are sent once to be hashed, never stored. -->
+    <uses-permission android:name="android.permission.READ_CONTACTS"/>
     <application
         android:label="Rasa"
         android:name="${applicationName}"

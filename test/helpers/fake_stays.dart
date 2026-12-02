@@ -148,6 +148,23 @@ class FakeStaysRepository implements StaysRepository {
   @override
   Future<Either<Failure, HostStatus>> hostStatus() async => Right(status);
 
+  final List<HostPayout> payoutsSent = [];
+
+  @override
+  Future<Either<Failure, HostStatus>> setPayout(HostPayout payout) async {
+    payoutsSent.add(payout);
+    status = HostStatus(
+      selfieVerified: status.selfieVerified,
+      idVerified: status.idVerified,
+      listings: status.listings,
+      payout: HostPayout(
+        upiId: payout.upiId.toLowerCase(),
+        accountName: payout.accountName,
+      ),
+    );
+    return Right(status);
+  }
+
   @override
   Future<Either<Failure, List<HostListing>>> myListings() async =>
       Right(listings);

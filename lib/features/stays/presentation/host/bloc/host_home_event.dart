@@ -47,3 +47,9 @@ class HostCallGuestPressed extends HostHomeEvent {
   const HostCallGuestPressed(this.phone);
   final String phone;
 }
+
+/// The host typed where to be paid.
+class HostPayoutSaved extends HostHomeEvent {
+  const HostPayoutSaved(this.payout);
+  final HostPayout payout;
+}

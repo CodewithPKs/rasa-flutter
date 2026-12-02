@@ -76,6 +76,44 @@ class FakeSafetyRepository implements SafetyRepository {
   @override
   Future<Either<Failure, SosLocation?>> sosLocation() async => Right(location);
 
+  PrivacySettings privacySettings = const PrivacySettings();
+  Failure? privacyFailure;
+  Failure? switchFailure;
+
+  /// The numbers "in the phone"; null = the person declined access.
+  List<String>? phoneContacts = const ['+91 98765 43210', '98111 22233'];
+  Failure? contactsFailure;
+  final List<String> switchesSent = [];
+
+  @override
+  Future<Either<Failure, PrivacySettings>> privacy() async =>
+      privacyFailure != null ? Left(privacyFailure!) : Right(privacySettings);
+
+  @override
+  Future<Either<Failure, Unit>> setPrivacySwitch(
+    PrivacySwitch which, {
+    required bool on,
+  }) async {
+    switchesSent.add('${which.apiField}=$on');
+    if (switchFailure != null) return Left(switchFailure!);
+    privacySettings = privacySettings.withSwitch(which, on: on);
+    return const Right(unit);
+  }
+
+  @override
+  Future<Either<Failure, int>> hideFromContacts() async {
+    if (contactsFailure != null) return Left(contactsFailure!);
+    final n = phoneContacts?.length ?? 0;
+    privacySettings = privacySettings.copyWith(hiddenContacts: n);
+    return Right(n);
+  }
+
+  @override
+  Future<Either<Failure, int>> stopHidingFromContacts() async {
+    privacySettings = privacySettings.copyWith(hiddenContacts: 0);
+    return const Right(0);
+  }
+
   @override
   Future<Either<Failure, SosReceipt>> raiseSos({
     SosLocation? location,

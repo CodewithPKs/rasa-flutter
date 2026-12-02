@@ -103,3 +103,38 @@ class SosParams {
   final String context;
   final String? contextId;
 }
+
+class GetPrivacy implements UseCase<PrivacySettings, NoParams> {
+  const GetPrivacy(this._r);
+  final SafetyRepository _r;
+  @override
+  Future<Either<Failure, PrivacySettings>> call(NoParams _) => _r.privacy();
+}
+
+class PrivacySwitchParams {
+  const PrivacySwitchParams(this.which, {required this.on});
+  final PrivacySwitch which;
+  final bool on;
+}
+
+class SetPrivacySwitch implements UseCase<Unit, PrivacySwitchParams> {
+  const SetPrivacySwitch(this._r);
+  final SafetyRepository _r;
+  @override
+  Future<Either<Failure, Unit>> call(PrivacySwitchParams p) =>
+      _r.setPrivacySwitch(p.which, on: p.on);
+}
+
+class HideFromContacts implements UseCase<int, NoParams> {
+  const HideFromContacts(this._r);
+  final SafetyRepository _r;
+  @override
+  Future<Either<Failure, int>> call(NoParams _) => _r.hideFromContacts();
+}
+
+class StopHidingFromContacts implements UseCase<int, NoParams> {
+  const StopHidingFromContacts(this._r);
+  final SafetyRepository _r;
+  @override
+  Future<Either<Failure, int>> call(NoParams _) => _r.stopHidingFromContacts();
+}

@@ -403,6 +403,10 @@ class HostStatusModel {
       selfieVerified: j['selfieVerified'] == true,
       idVerified: j['idVerified'] == true,
       listings: _i(j['listings']),
+      payout: HostPayout(
+        upiId: _s(_m(j['payout'])['upiId']),
+        accountName: _s(_m(j['payout'])['accountName']),
+      ),
     ),
   );
   Map<String, dynamic> toJson() => {
@@ -410,6 +414,10 @@ class HostStatusModel {
     'idVerified': status.idVerified,
     'canPublish': status.canPublish,
     'listings': status.listings,
+    'payout': {
+      'upiId': status.payout.upiId,
+      'accountName': status.payout.accountName,
+    },
   };
   factory HostStatusModel.fromEntity(HostStatus e) => HostStatusModel(e);
   HostStatus toEntity() => status;

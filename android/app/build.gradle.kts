@@ -24,7 +24,7 @@ android {
         applicationId = "com.rasa.rasa"
         // You can update the following values to match your application needs.
         // For more information, see: https://flutter.dev/to/review-gradle-config.
-        minSdk = 23 // flutter_secure_storage v11 requires API 23+
+        minSdk = 24 // flutter_contacts 2.x needs API 24+ (secure storage needs 23+)
         targetSdk = flutter.targetSdkVersion
         versionCode = flutter.versionCode
         versionName = flutter.versionName

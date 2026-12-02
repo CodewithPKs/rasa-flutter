@@ -32,6 +32,7 @@ abstract interface class StaysRemoteDataSource {
     Map<String, dynamic>? body,
   ]);
   Future<HostEarningsModel> earnings();
+  Future<HostStatusModel> setPayout(Map<String, dynamic> body);
 }
 
 class StaysRemoteDataSourceImpl implements StaysRemoteDataSource {
@@ -207,4 +208,10 @@ class StaysRemoteDataSourceImpl implements StaysRemoteDataSource {
   @override
   Future<HostEarningsModel> earnings() async =>
       HostEarningsModel.fromJson(_map(await _get(Endpoints.hostEarnings)));
+
+  @override
+  Future<HostStatusModel> setPayout(Map<String, dynamic> body) async =>
+      HostStatusModel.fromJson(
+        _map(await _put(Endpoints.hostPayout, body: body)),
+      );
 }

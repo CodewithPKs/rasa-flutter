@@ -64,6 +64,8 @@ Strategies:
 | Network images | `cached_network_image` → `AppNetworkImage` in `lib/core/widgets/app_network_image.dart` (section 19) |
 | Online payment | `razorpay_flutter` → `PaymentGateway` / `RazorpayPaymentGateway` in `lib/core/services/payments/` |
 | Other apps (dialer, SMS, WhatsApp, maps, share sheet) | `url_launcher`, `share_plus` → `ExternalActions` / `DeviceExternalActions` in `lib/core/services/external_actions.dart` (the only file that imports them; fake it in tests) |
+| Phone contacts ("hide me from my contacts") | `flutter_contacts` → `ContactBook` / `DeviceContactBook` in `lib/core/services/contact_book.dart` (the only file that imports it; read only by the safety data source) |
+| Screenshot / screen-recording block | Android `FLAG_SECURE` via the `rasa/screen_guard` channel in `MainActivity.kt` → `ScreenGuard` / `ChannelScreenGuard` in `lib/core/services/screen_guard.dart` (counts holders); screens use `SecureScreen` |
 
 Do not add a package without asking first.
 
@@ -658,6 +660,7 @@ a feature widget and stays in the feature.
 | `OptionTile` | `sheets/option_tile.dart` | One row of a pick-one list | `label`, `selected`, `onTap`, `icon`, `subtitle` |
 | `AppNetworkImage` | `app_network_image.dart` | Every image from a URL (section 19) | `url`, `placeholderIcon`, `fit`, `width`, `height` |
 | `AppErrorFallback` | `app_error_fallback.dart` | Shown (release builds only) by `ErrorWidget.builder` in place of a widget that failed to build; never placed by hand | none |
+| `SecureScreen` | `secure_screen.dart` | Wrap a screen that shows other people's photos (Discover, chats, Nearby); blocks screenshots and recording while it is visible | `child`, `active` (for a tab that stays mounted), `guard` |
 
 ### Form inputs
 Every input goes through `UniversalFormField` (section 13).

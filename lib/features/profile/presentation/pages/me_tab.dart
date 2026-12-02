@@ -10,6 +10,7 @@ import 'package:rasa/features/events/presentation/pages/organise_page.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 import 'package:rasa/features/location/presentation/widgets/location_chip.dart';
 import 'package:rasa/features/plus/presentation/pages/plus_page.dart';
+import 'package:rasa/features/safety/presentation/privacy/pages/privacy_page.dart';
 import 'package:rasa/features/safety/presentation/safety_center/pages/safety_center_page.dart';
 import 'package:rasa/features/verification/presentation/verify/pages/verify_page.dart';
 import 'package:rasa/features/stays/presentation/host/pages/host_home_page.dart';
@@ -207,6 +208,17 @@ class MeTab extends StatelessWidget {
                 onTap: () => Navigator.of(
                   context,
                 ).push(MaterialPageRoute(builder: (_) => const VerifyPage())),
+              ),
+              _divider(),
+              _row(
+                context,
+                Icons.visibility_off_outlined,
+                'Privacy & visibility',
+                'Photos till match, incognito, hide from contacts',
+                key: const Key('me_privacy'),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const PrivacyPage())),
               ),
               _divider(),
               _row(
