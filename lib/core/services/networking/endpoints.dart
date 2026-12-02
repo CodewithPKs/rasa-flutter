@@ -59,4 +59,28 @@ class Endpoints {
   static const String verificationChallenge = '/verification/selfie/challenge';
   static const String verificationSelfie = '/verification/selfie';
   static const String verificationId = '/verification/id';
+
+  // ----- stays (guest)
+  static const String stays = '/stays';
+  static const String stayById = '/stays/{id}';
+  static const String stayQuote = '/stays/{id}/quote';
+  static const String stayBook = '/stays/{id}/bookings';
+  static const String stayTrips = '/stays/trips';
+  static const String stayTrip = '/stays/trips/{id}';
+  static const String stayTripCancel = '/stays/trips/{id}/cancel';
+
+  // ----- stays (host)
+  static const String hostStatus = '/host/status';
+  static const String hostStays = '/host/stays';
+  static const String hostStay = '/host/stays/{id}';
+  static const String hostStayPublish = '/host/stays/{id}/publish';
+  static const String hostStayPause = '/host/stays/{id}/pause';
+  static const String hostStayResume = '/host/stays/{id}/resume';
+  static const String hostStayBlocked = '/host/stays/{id}/blocked-dates';
+  static const String hostBookings = '/host/bookings';
+  static const String hostBookingAccept = '/host/bookings/{id}/accept';
+  static const String hostBookingDecline = '/host/bookings/{id}/decline';
+  static const String hostBookingCancel = '/host/bookings/{id}/cancel';
+  static const String hostBookingCheckIn = '/host/bookings/{id}/check-in';
+  static const String hostEarnings = '/host/earnings';
 }

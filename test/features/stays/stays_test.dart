@@ -1,0 +1,364 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:flutter_test/flutter_test.dart';
+import 'package:rasa/core/app/failure.dart';
+import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/services/external_actions.dart';
+import 'package:rasa/core/services/payments/payment_gateway.dart';
+import 'package:rasa/core/theme/app_theme.dart';
+import 'package:rasa/features/location/domain/usecases/location_usecases.dart';
+import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
+import 'package:rasa/features/payments/domain/repositories/payment_repository.dart';
+import 'package:rasa/features/payments/domain/services/payment_flow.dart';
+import 'package:rasa/features/stays/data/models/stay_models.dart';
+import 'package:rasa/features/stays/domain/entities/stay_entities.dart';
+import 'package:rasa/features/stays/domain/repositories/stays_repository.dart';
+import 'package:rasa/features/stays/domain/usecases/stays_usecases.dart';
+import 'package:rasa/features/stays/presentation/browse/pages/stays_page.dart';
+import 'package:rasa/features/stays/presentation/detail/bloc/stay_detail_bloc.dart';
+import 'package:rasa/features/stays/presentation/detail/pages/stay_detail_page.dart';
+import 'package:rasa/features/stays/presentation/host/bloc/host_home_bloc.dart';
+import 'package:rasa/features/stays/presentation/host/pages/host_home_page.dart';
+import 'package:rasa/features/stays/presentation/host_editor/bloc/listing_editor_bloc.dart';
+import 'package:rasa/features/stays/presentation/host_editor/pages/listing_editor_page.dart';
+import 'package:rasa/features/stays/presentation/trips/pages/trip_detail_page.dart';
+import 'package:rasa/features/stays/presentation/trips/pages/trips_page.dart';
+import 'package:rasa/features/stays/presentation/widgets/stay_format.dart';
+
+import '../../helpers/fake_payment_gateway.dart';
+import '../../helpers/fake_safety.dart';
+import '../../helpers/fake_stays.dart';
+
+void main() {
+  group('formatting', () {
+    test('rupees with Indian grouping, no paise', () {
+      expect(inr(336000), '₹3,360');
+      expect(inr(12345600), '₹1,23,456');
+    });
+    test('ranges count nights', () {
+      expect(stayRange('2030-01-10', '2030-01-12'), endsWith('2 nights'));
+      expect(clock12('14:00'), '2 pm');
+      expect(distanceLabel(1800), '1.8 km away');
+    });
+  });
+
+  group('models round-trip', () {
+    test('a browse card', () {
+      final json = StayCardModel(kTestStay).toJson();
+      expect(StayCardModel.fromJson(json).toEntity(), kTestStay);
+    });
+
+    test('a detail with rules, host and taken nights', () {
+      const d = StayDetail(
+        card: kTestStay,
+        rules: StayRules(coupleFriendly: true, checkInFrom: '14:00'),
+        host: StayHost(firstName: 'Meera', idVerified: true),
+        unavailable: [NightRange(from: '2030-01-01', to: '2030-01-03')],
+      );
+      final json = StayDetailModel(d).toJson();
+      expect(StayDetailModel.fromJson(json).toEntity(), d);
+    });
+
+    test('a confirmed trip keeps its address, code and host phone', () {
+      final t = testTrip();
+      final again = TripModel.fromJson(TripModel(t).toJson()).toEntity();
+      expect(again.addressLine, 'House 12, E-4');
+      expect(again.checkInCode, '4821');
+      expect(again.host?.phone, '919876543210');
+      expect(again.status, TripStatus.confirmed);
+    });
+
+    test('a host listing parses the GeoJSON point', () {
+      final l = HostListingModel.fromJson(const {
+        '_id': 'l9',
+        'status': 'flagged',
+        'moderationNote': 'Being checked',
+        'title': 'Flat',
+        'city': 'Indore',
+        'area': 'Vijay Nagar',
+        'addressLine': 'B-2',
+        'location': {
+          'type': 'Point',
+          'coordinates': [75.89, 22.75],
+        },
+        'pricePerNightMinor': 99900,
+        'cancellationPolicy': 'strict',
+        'blockedDates': [
+          {'from': '2030-02-01', 'to': '2030-02-03'},
+        ],
+      }).toEntity();
+      expect(l.status, StayListingStatus.flagged);
+      expect(l.draft.lat, 22.75);
+      expect(l.draft.lng, 75.89);
+      expect(l.draft.cancellationPolicy, CancellationPolicyKind.strict);
+      expect(l.blockedDates.single.to, '2030-02-03');
+    });
+
+    test('the save body is flat lat/lng, as the server wants', () {
+      const draft = StayDraft(title: 'T', lat: 1.5, lng: 2.5);
+      final body = StayDraftModel(draft).toJson();
+      expect(body['lat'], 1.5);
+      expect(body['lng'], 2.5);
+      expect(body['rules'], isA<Map<String, dynamic>>());
+    });
+
+    test('a draft lists what is still missing', () {
+      expect(const StayDraft().missing, contains('the address'));
+      expect(
+        const StayDraft(
+          title: 'Nice flat',
+          city: 'Pune',
+          area: 'Baner',
+          addressLine: 'A-1',
+          lat: 1,
+          lng: 2,
+          pricePerNightMinor: 100000,
+        ).missing,
+        isEmpty,
+      );
+    });
+  });
+
+  group('booking', () {
+    late FakeStaysRepository repo;
+    late FakeDevPayments payments;
+    StayDetailBloc build() => StayDetailBloc(
+      getDetail: GetStayDetail(repo),
+      quoteStay: QuoteStay(repo),
+      bookStay: BookStay(repo),
+      getTrip: GetTrip(repo),
+      paymentFlow: PaymentFlow(
+        repository: payments,
+        gateway: FakePaymentGateway(),
+      ),
+    );
+
+    setUp(() {
+      repo = FakeStaysRepository();
+      payments = FakeDevPayments();
+    });
+
+    test('dates → quote → reserve → paid → the confirmed trip opens', () async {
+      final bloc = build()..add(const StayDetailOpened('s1'));
+      await bloc.stream.firstWhere((s) => s.status == StayDetailStatus.ready);
+      bloc.add(const StayDatesPicked('2030-01-10', '2030-01-12'));
+      final quoted = await bloc.stream.firstWhere((s) => s.quote != null);
+      expect(quoted.canReserve, isTrue);
+      bloc.add(const StayReservePressed());
+      final done = await bloc.stream.firstWhere((s) => s.bookedTrip != null);
+      expect(done.bookedTrip!.status, TripStatus.confirmed);
+      expect(repo.booked.single, 's1:2030-01-10:2030-01-12:2');
+      expect(payments.paid.single, 'stay_booking:t1');
+      await bloc.close();
+    });
+
+    test('an unverified guest is sent to verify, nothing is charged', () async {
+      repo.bookFailure = ServerFailure(
+        errorCode: 'VERIFY_REQUIRED',
+        message: 'Verify first',
+      );
+      final bloc = build()..add(const StayDetailOpened('s1'));
+      await bloc.stream.firstWhere((s) => s.status == StayDetailStatus.ready);
+      bloc
+        ..add(const StayDatesPicked('2030-01-10', '2030-01-12'))
+        ..add(const StayReservePressed());
+      final s = await bloc.stream.firstWhere((s) => s.verifyTick == 1);
+      expect(s.reserving, isFalse);
+      expect(payments.paid, isEmpty);
+      await bloc.close();
+    });
+  });
+
+  group('hosting', () {
+    test('a listing needs the basics, then saves and publishes', () async {
+      final repo = FakeStaysRepository();
+      final bloc = ListingEditorBloc(
+        saveListing: SaveListing(repo),
+        publishListing: PublishListing(repo),
+        uploadPhoto: UploadStayPhoto(repo),
+        currentPosition: GetCurrentPosition(repo),
+        setBlockedDates: SetBlockedDates(repo),
+      )..add(const EditorStarted());
+      bloc.add(const EditorPublishPressed());
+      var s = await bloc.stream.firstWhere((s) => s.tick == 1);
+      expect(s.notice, startsWith('Add a title'));
+
+      bloc
+        ..add(
+          const DraftChanged(
+            StayDraft(
+              title: 'Sunny room',
+              city: 'Bhopal',
+              area: 'Arera Colony',
+              addressLine: 'House 12',
+              pricePerNightMinor: 150000,
+            ),
+          ),
+        )
+        ..add(const UseMyLocationPressed())
+        ..add(const PhotoPicked([1, 2, 3], 'image/jpeg'));
+      s = await bloc.stream.firstWhere(
+        (s) => s.pinnedByGps && s.draft.photos.isNotEmpty,
+      );
+      expect(s.draft.lat, 23.2105);
+
+      bloc.add(const EditorPublishPressed());
+      s = await bloc.stream.firstWhere((s) => s.savedTick == 1);
+      expect(s.status, StayListingStatus.live);
+      expect(s.stayId, 'new1');
+      await bloc.close();
+    });
+
+    test('publishing before verification points to verify', () async {
+      final repo = FakeStaysRepository()
+        ..publishFailure = ServerFailure(
+          errorCode: 'HOST_VERIFY_REQUIRED',
+          message: 'Verify first',
+        );
+      final bloc = ListingEditorBloc(
+        saveListing: SaveListing(repo),
+        publishListing: PublishListing(repo),
+        uploadPhoto: UploadStayPhoto(repo),
+        currentPosition: GetCurrentPosition(repo),
+        setBlockedDates: SetBlockedDates(repo),
+      )..add(EditorStarted(listing: repo.listings.first));
+      bloc.add(const EditorPublishPressed());
+      final s = await bloc.stream.firstWhere((s) => s.verifyTick == 1);
+      expect(s.status, StayListingStatus.draft);
+      await bloc.close();
+    });
+
+    test('accepting a request confirms it', () async {
+      final repo = FakeStaysRepository();
+      final bloc = HostHomeBloc(
+        getStatus: GetHostStatus(repo),
+        getListings: GetMyListings(repo),
+        getBookings: GetHostBookings(repo),
+        getEarnings: GetHostEarnings(repo),
+        setPaused: SetListingPaused(repo),
+        publish: PublishListing(repo),
+        accept: AcceptBooking(repo),
+        decline: DeclineBooking(repo),
+        checkIn: CheckInGuest(repo),
+        cancelAsHost: CancelAsHost(repo),
+        actions: FakeExternalActions(),
+      )..add(const HostHomeOpened());
+      final ready = await bloc.stream.firstWhere(
+        (s) => s.status == HostHomeStatus.ready,
+      );
+      expect(ready.requests.single.id, 'b1');
+      bloc.add(const HostBookingAccepted('b1'));
+      final s = await bloc.stream.firstWhere((s) => s.requests.isEmpty);
+      expect(s.upcoming.single.status, TripStatus.confirmed);
+      expect(repo.accepted.single, 'b1');
+      await bloc.close();
+    });
+  });
+
+  group('pages build', () {
+    late FakeStaysRepository repo;
+    late LocationBloc location;
+
+    setUp(() {
+      repo = FakeStaysRepository();
+      final locRepo = FakeLocationRepository();
+      location = LocationBloc(
+        getSaved: GetSavedLocation(locRepo),
+        detect: DetectLocation(locRepo),
+        save: SaveLocation(locRepo),
+      );
+      sl
+        ..registerSingleton<StaysRepository>(repo)
+        ..registerSingleton<PaymentRepository>(FakeDevPayments())
+        ..registerSingleton<PaymentGateway>(FakePaymentGateway())
+        ..registerSingleton<ExternalActions>(FakeExternalActions())
+        ..registerLazySingleton(
+          () => PaymentFlow(repository: sl(), gateway: sl()),
+        );
+      registerStaysFeature();
+    });
+    tearDown(() async {
+      await location.close();
+      await sl.reset();
+    });
+
+    Future<void> pump(WidgetTester tester, Widget page) async {
+      tester.view.physicalSize = const Size(390 * 3, 844 * 3);
+      tester.view.devicePixelRatio = 3;
+      addTearDown(tester.view.reset);
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          home: BlocProvider.value(value: location, child: page),
+        ),
+      );
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+    }
+
+    testWidgets('stays list shows a home with its price', (tester) async {
+      await pump(tester, const StaysPage());
+      expect(tester.takeException(), isNull);
+      expect(find.text('Sunny room near the lake'), findsOneWidget);
+      expect(find.byKey(const Key('stays_hostCta')), findsOneWidget);
+    });
+
+    testWidgets('stay detail shows host badges and the reserve bar', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        const StayDetailPage(
+          stayId: 's1',
+          checkIn: '2030-01-10',
+          checkOut: '2030-01-12',
+        ),
+      );
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.takeException(), isNull);
+      expect(find.text('Hosted by Meera'), findsOneWidget);
+      expect(find.text('₹3,360 total'), findsOneWidget);
+      expect(find.byKey(const Key('stay_reserve')), findsOneWidget);
+    });
+
+    testWidgets('trips list and a confirmed trip with its code', (
+      tester,
+    ) async {
+      await pump(tester, const TripsPage());
+      expect(tester.takeException(), isNull);
+      expect(find.text('UPCOMING'), findsOneWidget);
+
+      await pump(tester, TripDetailPage(tripId: 't1', initial: testTrip()));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('trip_code')), findsOneWidget);
+      expect(find.byKey(const Key('trip_address')), findsOneWidget);
+    });
+
+    testWidgets('host home lists requests and listings', (tester) async {
+      await pump(tester, const HostHomePage());
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('host_accept_b1')), findsOneWidget);
+      expect(find.byKey(const Key('host_listing_l1')), findsOneWidget);
+      expect(find.byKey(const Key('host_verifySteps')), findsNothing);
+    });
+
+    testWidgets('an unverified host sees the two steps', (tester) async {
+      repo.status = const HostStatus();
+      await pump(tester, const HostHomePage());
+      expect(find.byKey(const Key('host_verifySteps')), findsOneWidget);
+    });
+
+    testWidgets('the listing editor builds every section', (tester) async {
+      await pump(tester, ListingEditorPage(listing: repo.listings.first));
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('editor_title')), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('editor_noCameras')),
+        400,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('editor_blockDates')), findsOneWidget);
+    });
+  });
+}

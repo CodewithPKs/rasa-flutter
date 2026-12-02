@@ -1,4 +1,13 @@
 import 'package:get_it/get_it.dart';
+import 'package:rasa/features/stays/data/datasources/stays_remote_data_source.dart';
+import 'package:rasa/features/stays/data/repositories/stays_repository_impl.dart';
+import 'package:rasa/features/stays/domain/repositories/stays_repository.dart';
+import 'package:rasa/features/stays/domain/usecases/stays_usecases.dart';
+import 'package:rasa/features/stays/presentation/browse/bloc/stays_browse_bloc.dart';
+import 'package:rasa/features/stays/presentation/detail/bloc/stay_detail_bloc.dart';
+import 'package:rasa/features/stays/presentation/host/bloc/host_home_bloc.dart';
+import 'package:rasa/features/stays/presentation/host_editor/bloc/listing_editor_bloc.dart';
+import 'package:rasa/features/stays/presentation/trips/bloc/trips_bloc.dart';
 import 'package:rasa/features/verification/data/datasources/verification_remote_data_source.dart';
 import 'package:rasa/features/verification/data/repositories/verification_repository_impl.dart';
 import 'package:rasa/features/verification/domain/repositories/verification_repository.dart';
@@ -107,6 +116,87 @@ void configureDependencies() {
   registerSafetyFeature();
   _registerVerificationData();
   registerVerificationFeature();
+  _registerStaysData();
+  registerStaysFeature();
+}
+
+void _registerStaysData() {
+  sl
+    ..registerLazySingleton<StaysRemoteDataSource>(
+      () => StaysRemoteDataSourceImpl(networking: sl()),
+    )
+    ..registerLazySingleton<StaysRepository>(
+      () => StaysRepositoryImpl(remote: sl(), media: sl(), location: sl()),
+    );
+}
+
+/// Home stays (guests and hosts). Depends on [StaysRepository], [PaymentFlow]
+/// and [ExternalActions], so tests can register fakes and call this.
+void registerStaysFeature() {
+  sl
+    ..registerLazySingleton(() => BrowseStays(sl()))
+    ..registerLazySingleton(() => GetStayDetail(sl()))
+    ..registerLazySingleton(() => QuoteStay(sl()))
+    ..registerLazySingleton(() => BookStay(sl()))
+    ..registerLazySingleton(() => GetTrips(sl()))
+    ..registerLazySingleton(() => GetTrip(sl()))
+    ..registerLazySingleton(() => CancelTrip(sl()))
+    ..registerLazySingleton(() => GetHostStatus(sl()))
+    ..registerLazySingleton(() => GetMyListings(sl()))
+    ..registerLazySingleton(() => SaveListing(sl()))
+    ..registerLazySingleton(() => PublishListing(sl()))
+    ..registerLazySingleton(() => SetListingPaused(sl()))
+    ..registerLazySingleton(() => SetBlockedDates(sl()))
+    ..registerLazySingleton(() => GetHostBookings(sl()))
+    ..registerLazySingleton(() => AcceptBooking(sl()))
+    ..registerLazySingleton(() => DeclineBooking(sl()))
+    ..registerLazySingleton(() => CancelAsHost(sl()))
+    ..registerLazySingleton(() => CheckInGuest(sl()))
+    ..registerLazySingleton(() => GetHostEarnings(sl()))
+    ..registerLazySingleton(() => UploadStayPhoto(sl()))
+    ..registerLazySingleton(() => GetCurrentPosition(sl()))
+    ..registerFactory(() => StaysBrowseBloc(browseStays: sl()))
+    ..registerFactory(
+      () => StayDetailBloc(
+        getDetail: sl(),
+        quoteStay: sl(),
+        bookStay: sl(),
+        getTrip: sl(),
+        paymentFlow: sl(),
+      ),
+    )
+    ..registerFactory(
+      () => TripsBloc(
+        getTrips: sl(),
+        getTrip: sl(),
+        cancelTrip: sl(),
+        actions: sl(),
+      ),
+    )
+    ..registerFactory(
+      () => HostHomeBloc(
+        getStatus: sl(),
+        getListings: sl(),
+        getBookings: sl(),
+        getEarnings: sl(),
+        setPaused: sl(),
+        publish: sl(),
+        accept: sl(),
+        decline: sl(),
+        checkIn: sl(),
+        cancelAsHost: sl(),
+        actions: sl(),
+      ),
+    )
+    ..registerFactory(
+      () => ListingEditorBloc(
+        saveListing: sl(),
+        publishListing: sl(),
+        uploadPhoto: sl(),
+        currentPosition: sl(),
+        setBlockedDates: sl(),
+      ),
+    );
 }
 
 void _registerVerificationData() {

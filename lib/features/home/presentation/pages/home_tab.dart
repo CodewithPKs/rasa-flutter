@@ -14,7 +14,7 @@ import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 import 'package:rasa/features/location/presentation/widgets/location_chip.dart';
 import 'package:rasa/features/plus/domain/entities/plus_entities.dart';
 import 'package:rasa/features/safety/presentation/safety_center/pages/safety_center_page.dart';
-import 'package:rasa/features/plus/presentation/pages/stays_page.dart';
+import 'package:rasa/features/stays/presentation/browse/pages/stays_page.dart';
 import 'package:rasa/features/profile/presentation/bloc/my_profile_bloc.dart';
 import 'package:rasa/features/spa/presentation/bloc/spa_list_bloc.dart';
 import 'package:rasa/features/spa/presentation/pages/spa_detail_page.dart';
@@ -168,7 +168,7 @@ class _HomeView extends StatelessWidget {
         const SizedBox(height: 24),
         SectionHeader(
           title: 'Rooms near you 🛏️',
-          actionLabel: kRasaStays.isEmpty ? null : 'See all',
+          actionLabel: 'See all',
           onAction: () => Navigator.of(
             context,
           ).push(MaterialPageRoute(builder: (_) => const StaysPage())),
@@ -467,14 +467,14 @@ class _RoomsRail extends StatelessWidget {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Couple stays jald aa rahe hain',
+                    'Homes & rooms near you 🏡',
                     style: TextStyle(
                       color: AppColors.fg,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   Text(
-                    'Verified hotels, Plus members ko pehle 👑',
+                    'Verified hosts · book a night, or host your own',
                     style: MelaText.muted(context, size: 12),
                   ),
                 ],

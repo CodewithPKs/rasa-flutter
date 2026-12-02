@@ -12,6 +12,8 @@ import 'package:rasa/features/location/presentation/widgets/location_chip.dart';
 import 'package:rasa/features/plus/presentation/pages/plus_page.dart';
 import 'package:rasa/features/safety/presentation/safety_center/pages/safety_center_page.dart';
 import 'package:rasa/features/verification/presentation/verify/pages/verify_page.dart';
+import 'package:rasa/features/stays/presentation/host/pages/host_home_page.dart';
+import 'package:rasa/features/stays/presentation/trips/pages/trips_page.dart';
 
 import '../bloc/my_profile_bloc.dart';
 import '../widgets/profile_gaps.dart';
@@ -160,6 +162,28 @@ class MeTab extends StatelessWidget {
                 onTap: () => Navigator.of(
                   context,
                 ).push(MaterialPageRoute(builder: (_) => const OrganisePage())),
+              ),
+              _divider(),
+              _row(
+                context,
+                Icons.luggage_rounded,
+                'My trips',
+                'Homes you’ve booked',
+                key: const Key('me_trips'),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const TripsPage())),
+              ),
+              _divider(),
+              _row(
+                context,
+                Icons.vpn_key_rounded,
+                'Host your home',
+                'List a room or your place — earn from verified guests',
+                key: const Key('me_host'),
+                onTap: () => Navigator.of(
+                  context,
+                ).push(MaterialPageRoute(builder: (_) => const HostHomePage())),
               ),
               _divider(),
               _row(
