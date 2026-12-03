@@ -35,6 +35,7 @@ asks for that change in so many words.
 | auth | network-only | OTP request/verify hit the Rasa API; nothing is cached. The session is the only stored state: access + refresh tokens in `SecureStorage`, the user JSON in `PrefUtils`, written/read/cleared only by `AuthLocalDataSource`. An expired access token is refreshed transparently by `AuthRefreshInterceptor` (one refresh for parallel 401s); a dead refresh token signs the user out via `SessionEvents`. |
 | location | device-first | The browsing location (GPS fix or a picked city) lives in `PrefUtils` (`location.selected`) and drives every feed; each change is also sent to `PATCH /users/me` (city + lng/lat) best-effort, never blocking the UI. |
 | profile | network-only | `GET/PUT /profiles/me`; nothing cached. Photos upload straight to R2 via a presigned URL as they are picked. Discover is gated on `MyProfile.isComplete` (mirrors the server's rule). |
+| dost | network + device-only chats | `GET /dost`, `POST /dost/chat` and `/dost/report` hit the API; nothing from them is cached. Each chat lives only on the phone, written only by `DostLocalDataSource`: `SecureStorage` key `dost.chat.<personaId>`, a JSON list of `{role, text, sig?, at, crisis?}` (last 300; turns older than 7 days are deleted when the chat opens). The consent flag is `PrefUtils` `dost.consent.v1`. A send carries the last 24 turns, replies with their `sig` exactly as received; the greeting is never stored or sent. Sign-out deletes every Dost chat and the consent flag (`clearAll`, run through `SignOutHooks`). |
 
 Strategies:
 
@@ -319,6 +320,11 @@ second client.
   old key. `AuthLocalDataSource.readToken` moves it over on first read and
   deletes the prefs copy, so nobody is signed out by the update. Keep that
   old key in the data source for as long as old installs may exist.
+- **Sign-out clean-up:** a feature that keeps the user's own data on the
+  phone registers a hook on `SignOutHooks`
+  (`lib/core/services/sign_out_hooks.dart`) in its `_register<Feature>Data()`;
+  `AuthRepositoryImpl.signOut` runs every hook after clearing the session,
+  so the next person on a shared phone starts clean (Dost does this).
 - **Tests:** `FakeSecureStorage` (`test/helpers/`).
 
 ---
@@ -663,7 +669,10 @@ a feature widget and stays in the feature.
 | `SecureScreen` | `secure_screen.dart` | Wrap a screen that shows other people's photos (Discover, chats, Nearby); blocks screenshots and recording while it is visible | `child`, `active` (for a tab that stays mounted), `guard` |
 
 ### Form inputs
-Every input goes through `UniversalFormField` (section 13).
+Every input goes through `UniversalFormField` (section 13). A chat box that
+starts one line tall and grows as the text wraps:
+`TextInputConfig(minLines: 1, maxLines: n)` (without `minLines` a field
+stays `maxLines` tall, as before).
 
 ### Loading skeletons
 Loading placeholders come from `skeletonizer`: put the screen's real

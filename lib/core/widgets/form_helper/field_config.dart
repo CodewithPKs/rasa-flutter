@@ -67,6 +67,11 @@ class TextInputConfig {
   final List<TextInputFormatter>? inputFormatters;
   final bool readOnly;
   final int maxLines;
+
+  /// With [maxLines] above 1: the field starts this many lines tall and
+  /// grows up to [maxLines] as the text wraps (a chat box). Null keeps the
+  /// field [maxLines] tall.
+  final int? minLines;
   final int? maxLength;
   final Widget? prefix;
 
@@ -115,6 +120,7 @@ class TextInputConfig {
     this.initialCountryCode,
     this.readOnly = false,
     this.maxLines = 1,
+    this.minLines,
     this.maxLength,
     this.textInputFieldType,
     this.prefix,

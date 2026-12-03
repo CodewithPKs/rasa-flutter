@@ -101,4 +101,9 @@ class Endpoints {
 
   // ----- my bookings
   static const String myTickets = '/events/tickets/mine';
+
+  // ----- rasa dost (the AI companion; chats stay on the phone)
+  static const String dost = '/dost';
+  static const String dostChat = '/dost/chat';
+  static const String dostReport = '/dost/report';
 }

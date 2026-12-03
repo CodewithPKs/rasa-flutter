@@ -6,6 +6,8 @@ import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/features/dating/presentation/pages/chats_page.dart';
+import 'package:rasa/features/dost/presentation/bloc/dost_status_bloc.dart';
+import 'package:rasa/features/dost/presentation/widgets/dost_home_card.dart';
 import 'package:rasa/features/events/presentation/bloc/events_list_bloc.dart';
 import 'package:rasa/features/events/presentation/pages/event_detail_page.dart';
 import 'package:rasa/features/events/presentation/pages/organise_page.dart';
@@ -37,17 +39,25 @@ class HomeTab extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final loc = context.read<LocationBloc>().state;
-    return BlocProvider(
-      // Home keeps its own events list so the Events tab's filter chips
-      // don't change what "near you" shows.
-      create: (_) => sl<EventsListBloc>()
-        ..add(
-          EventsRequested(
-            loc.city,
-            lng: loc.location?.lng,
-            lat: loc.location?.lat,
-          ),
+    return MultiBlocProvider(
+      providers: [
+        BlocProvider(
+          // Home keeps its own events list so the Events tab's filter chips
+          // don't change what "near you" shows.
+          create: (_) => sl<EventsListBloc>()
+            ..add(
+              EventsRequested(
+                loc.city,
+                lng: loc.location?.lng,
+                lat: loc.location?.lat,
+              ),
+            ),
         ),
+        // Held by the tab (not the card) so scrolling never reloads it.
+        BlocProvider(
+          create: (_) => sl<DostStatusBloc>()..add(const DostStatusRequested()),
+        ),
+      ],
       child: BlocListener<LocationBloc, LocationState>(
         listenWhen: (a, b) => a.location != b.location && b.location != null,
         listener: (context, l) => context.read<EventsListBloc>().add(
@@ -77,6 +87,8 @@ class _HomeView extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 120),
       children: [
+        // Rasa Dost, above everything else; hidden unless the server has it on.
+        const DostHomeCard(),
         Row(
           children: [
             const Expanded(

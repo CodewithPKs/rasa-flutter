@@ -15,6 +15,10 @@ class CustomTextFormField extends StatefulWidget {
   final String? initialValue;
   final EdgeInsets? padding;
   final int maxLines;
+
+  /// Lines the field starts at before it grows to [maxLines]; null keeps
+  /// it [maxLines] tall.
+  final int? minLines;
   final bool? obscureText;
   final Function(bool)? obscureChange;
   final AutovalidateMode autovalidateMode;
@@ -51,6 +55,7 @@ class CustomTextFormField extends StatefulWidget {
     this.initialValue,
     this.padding,
     this.maxLines = 1,
+    this.minLines,
     this.obscureText,
     this.autovalidateMode = AutovalidateMode.onUserInteraction,
     required this.validator,
@@ -84,6 +89,7 @@ class CustomTextFormField extends StatefulWidget {
     String? initialValue,
     EdgeInsets? padding,
     int? maxLines,
+    int? minLines,
     bool? obscureText,
     AutovalidateMode? autovalidateMode,
     String? Function(String? value)? validator,
@@ -109,6 +115,7 @@ class CustomTextFormField extends StatefulWidget {
       initialValue: initialValue,
       padding: padding ?? this.padding,
       maxLines: maxLines ?? this.maxLines,
+      minLines: minLines ?? this.minLines,
       obscureText: obscureText ?? this.obscureText,
       autovalidateMode: autovalidateMode ?? this.autovalidateMode,
       validator: validator ?? this.validator,
@@ -229,6 +236,7 @@ class _CustomTextFormFieldState extends State<CustomTextFormField> {
         cursorColor: colors.primary,
         obscureText: widget.obscureText ?? false,
         maxLines: widget.maxLines,
+        minLines: widget.minLines,
         autovalidateMode: widget.autovalidateMode,
         validator: widget.validator,
         onChanged: widget.onChanged,

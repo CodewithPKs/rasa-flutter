@@ -102,6 +102,7 @@ class UniversalFormField {
       inputFormatters: textInputConfig.inputFormatters,
       maxLength: textInputConfig.maxLength,
       maxLines: textInputConfig.maxLines,
+      minLines: textInputConfig.minLines,
       onFieldSubmitted: textInputConfig.onFieldSubmitted,
       onEditingComplete: textInputConfig.onEditingComplete,
       obscureText: textInputConfig.obscureText,

@@ -1,4 +1,11 @@
 import 'package:get_it/get_it.dart';
+import 'package:rasa/features/dost/data/datasources/dost_local_data_source.dart';
+import 'package:rasa/features/dost/data/datasources/dost_remote_data_source.dart';
+import 'package:rasa/features/dost/data/repositories/dost_repository_impl.dart';
+import 'package:rasa/features/dost/domain/repositories/dost_repository.dart';
+import 'package:rasa/features/dost/domain/usecases/dost_usecases.dart';
+import 'package:rasa/features/dost/presentation/bloc/dost_status_bloc.dart';
+import 'package:rasa/features/dost/presentation/chat/bloc/dost_chat_bloc.dart';
 import 'package:rasa/features/notifications/data/datasources/notifications_remote_data_source.dart';
 import 'package:rasa/features/notifications/data/repositories/notifications_repository_impl.dart';
 import 'package:rasa/features/notifications/domain/repositories/notifications_repository.dart';
@@ -47,6 +54,7 @@ import 'package:rasa/core/services/pref_utils.dart';
 import 'package:rasa/core/services/secure_storage/device_secure_storage.dart';
 import 'package:rasa/core/services/secure_storage/secure_storage.dart';
 import 'package:rasa/core/services/session_events.dart';
+import 'package:rasa/core/services/sign_out_hooks.dart';
 import 'package:rasa/features/auth/data/datasources/auth_local_data_source.dart';
 import 'package:rasa/features/auth/data/datasources/auth_remote_data_source.dart';
 import 'package:rasa/features/auth/data/repositories/auth_repository_impl.dart';
@@ -142,6 +150,52 @@ void configureDependencies() {
   registerMyBookingsFeature();
   _registerReviewsData();
   registerReviewsFeature();
+  _registerDostData();
+  registerDostFeature();
+}
+
+void _registerDostData() {
+  sl
+    ..registerLazySingleton<DostRemoteDataSource>(
+      () => DostRemoteDataSourceImpl(networking: sl()),
+    )
+    ..registerLazySingleton<DostLocalDataSource>(
+      () => DostLocalDataSourceImpl(secureStorage: sl(), prefs: sl()),
+    )
+    ..registerLazySingleton<DostRepository>(
+      () => DostRepositoryImpl(remote: sl(), local: sl()),
+    );
+  // Dost chats never outlive the session: the next person on this phone
+  // starts with no chats and sees the consent note again.
+  sl<SignOutHooks>().add(() => sl<DostLocalDataSource>().clearAll());
+}
+
+/// Rasa Dost, the AI companion. Depends only on [DostRepository] (and
+/// [ExternalActions] for the helpline buttons), so tests can register fakes
+/// and call this.
+void registerDostFeature() {
+  sl
+    ..registerLazySingleton(() => GetDostStatus(sl()))
+    ..registerLazySingleton(() => SendDostMessage(sl()))
+    ..registerLazySingleton(() => ReportDostReply(sl()))
+    ..registerLazySingleton(() => LoadDostChat(sl()))
+    ..registerLazySingleton(() => SaveDostChat(sl()))
+    ..registerLazySingleton(() => ClearDostChat(sl()))
+    ..registerLazySingleton(() => GetDostConsent(sl()))
+    ..registerLazySingleton(() => SetDostConsent(sl()))
+    ..registerFactory(
+      () => DostStatusBloc(getStatus: sl(), getConsent: sl(), setConsent: sl()),
+    )
+    ..registerFactory(
+      () => DostChatBloc(
+        loadChat: sl(),
+        saveChat: sl(),
+        clearChat: sl(),
+        sendMessage: sl(),
+        reportReply: sl(),
+        actions: sl(),
+      ),
+    );
 }
 
 void _registerNotificationsData() {
@@ -521,6 +575,7 @@ void _registerCore() {
     ..registerLazySingleton<ContactBook>(DeviceContactBook.new)
     ..registerLazySingleton<SecureStorage>(DeviceSecureStorage.new)
     ..registerLazySingleton<SessionEvents>(SessionEvents.new)
+    ..registerLazySingleton<SignOutHooks>(SignOutHooks.new)
     ..registerLazySingleton<Networking>(
       () => NetworkingService(secureStorage: sl(), sessionEvents: sl()),
     )
@@ -538,7 +593,7 @@ void _registerAuthData() {
       () => AuthLocalDataSourceImpl(secureStorage: sl(), prefs: sl()),
     )
     ..registerLazySingleton<AuthRepository>(
-      () => AuthRepositoryImpl(remote: sl(), local: sl()),
+      () => AuthRepositoryImpl(remote: sl(), local: sl(), signOutHooks: sl()),
     );
 }
 

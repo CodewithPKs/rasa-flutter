@@ -164,5 +164,54 @@ void main() {
         greaterThan(tester.getTopRight(find.text('+919876543210')).dx),
       );
     });
+
+    testWidgets('minLines starts a multi-line field small and lets it grow', (
+      tester,
+    ) async {
+      final controller = TextEditingController();
+      addTearDown(controller.dispose);
+      await pumpField(
+        tester,
+        UniversalFormField(
+          fieldType: UFFType.text,
+          label: '',
+          controller: controller,
+          useController: true,
+          onChanged: (_) {},
+        ).build(
+          textInputConfig: const TextInputConfig(minLines: 1, maxLines: 4),
+        ),
+      );
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.minLines, 1);
+      expect(field.maxLines, 4);
+      final oneLine = tester.getSize(find.byType(TextField)).height;
+
+      await tester.enterText(find.byType(TextField), 'one\ntwo\nthree');
+      await tester.pump();
+      expect(
+        tester.getSize(find.byType(TextField)).height,
+        greaterThan(oneLine),
+      );
+    });
+
+    testWidgets('without minLines a field keeps its old fixed height', (
+      tester,
+    ) async {
+      await pumpField(
+        tester,
+        UniversalFormField(
+          fieldType: UFFType.text,
+          label: 'Notes',
+          initialValue: '',
+          onChanged: (_) {},
+        ).build(textInputConfig: const TextInputConfig(maxLines: 3)),
+      );
+
+      final field = tester.widget<TextField>(find.byType(TextField));
+      expect(field.minLines, isNull);
+      expect(field.maxLines, 3);
+    });
   });
 }

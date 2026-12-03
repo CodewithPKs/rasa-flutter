@@ -1,0 +1,364 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/theme/app_colors.dart';
+import 'package:rasa/core/widgets/buttons/circle_icon_button.dart';
+import 'package:rasa/core/widgets/form_helper/field_config.dart';
+import 'package:rasa/core/widgets/form_helper/universal_form_field.dart';
+import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/core/widgets/secure_screen.dart';
+import 'package:rasa/core/widgets/sheets/app_info_sheet.dart';
+
+import '../../../domain/entities/dost_entities.dart';
+import '../../../domain/utils/dost_chat_rules.dart';
+import '../bloc/dost_chat_bloc.dart';
+import '../utils/dost_failure_message.dart';
+import '../widgets/dost_bubble.dart';
+import '../widgets/dost_crisis_card.dart';
+import '../widgets/dost_lock_banner.dart';
+import '../widgets/dost_report_sheet.dart';
+
+/// A private chat with one persona. Screenshots are blocked, and the chat is
+/// kept only on this phone (7 days, the last 300 turns).
+class DostChatPage extends StatelessWidget {
+  const DostChatPage({super.key, required this.persona, this.plus = false});
+
+  final DostPersona persona;
+
+  /// Rasa Plus: the limit banner then doesn't offer Plus.
+  final bool plus;
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocProvider(
+      create: (_) =>
+          sl<DostChatBloc>()..add(DostChatOpened(persona, plus: plus)),
+      child: SecureScreen(child: _DostChatView(persona: persona)),
+    );
+  }
+}
+
+enum _Menu { clear, change }
+
+class _DostChatView extends StatefulWidget {
+  const _DostChatView({required this.persona});
+  final DostPersona persona;
+
+  @override
+  State<_DostChatView> createState() => _DostChatViewState();
+}
+
+class _DostChatViewState extends State<_DostChatView> {
+  final _input = TextEditingController();
+
+  @override
+  void dispose() {
+    _input.dispose();
+    super.dispose();
+  }
+
+  void _send() {
+    final bloc = context.read<DostChatBloc>();
+    final text = _input.text.trim();
+    if (text.isEmpty || !bloc.state.canSend) return;
+    bloc.add(DostMessageSent(text));
+    _input.clear();
+  }
+
+  /// A message that did not go comes back to the input, ahead of anything
+  /// typed since.
+  void _putBack(String text) {
+    final typed = _input.text.trim();
+    _input.text = typed.isEmpty ? text : '$text\n$typed';
+    _input.selection = TextSelection.collapsed(offset: _input.text.length);
+  }
+
+  void _call(String number) =>
+      context.read<DostChatBloc>().add(DostHelplineCalled(number));
+
+  Future<void> _report(int index) async {
+    final bloc = context.read<DostChatBloc>();
+    if (await DostReportSheet.show(context)) {
+      bloc.add(DostReplyReported(index));
+    }
+  }
+
+  Future<void> _onMenu(_Menu choice) async {
+    switch (choice) {
+      case _Menu.clear:
+        final bloc = context.read<DostChatBloc>();
+        final clear = await AppInfoSheet.show(
+          context,
+          title: 'Chat clear karein?',
+          message:
+              '${widget.persona.name} ke saath saari baatein is phone se '
+              'delete ho jayengi. Ye wapas nahi aayengi.',
+          actionLabel: 'Haan, clear karo',
+        );
+        if (clear) bloc.add(const DostChatCleared());
+      case _Menu.change:
+        Navigator.of(context).pop();
+    }
+  }
+
+  void _showNotice(BuildContext context, DostChatState s) {
+    final text = switch (s.notice) {
+      DostChatNotice.failed =>
+        s.noticeFailure == null ? null : dostFailureMessage(s.noticeFailure!),
+      DostChatNotice.reported => 'Thanks, team dekhegi',
+      DostChatNotice.reportFailed =>
+        'The report didn’t go through. Please try again.',
+      DostChatNotice.callFailed =>
+        'Couldn’t open the dialer. Call ${s.calledNumber} from your phone.',
+      DostChatNotice.none => null,
+    };
+    if (text == null) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return MultiBlocListener(
+      listeners: [
+        BlocListener<DostChatBloc, DostChatState>(
+          listenWhen: (a, b) => a.returnedTick != b.returnedTick,
+          listener: (_, s) => _putBack(s.returnedText),
+        ),
+        BlocListener<DostChatBloc, DostChatState>(
+          listenWhen: (a, b) => a.noticeTick != b.noticeTick,
+          listener: _showNotice,
+        ),
+      ],
+      child: Scaffold(
+        backgroundColor: AppColors.bg,
+        appBar: AppBar(
+          backgroundColor: AppColors.surface,
+          iconTheme: const IconThemeData(color: AppColors.fg),
+          title: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Flexible(
+                child: Text(
+                  widget.persona.name,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    color: AppColors.fg,
+                    fontWeight: FontWeight.w700,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 8),
+              const MelaPill(
+                key: Key('dost_aiTag'),
+                label: 'AI',
+                tone: PillTone.rose,
+              ),
+            ],
+          ),
+          actions: [_menu()],
+        ),
+        body: MelaBackground(
+          child: Column(
+            children: [
+              Expanded(
+                child: BlocBuilder<DostChatBloc, DostChatState>(
+                  // Lists are replaced, never changed in place, so `!=` is a
+                  // cheap "the chat changed" check.
+                  buildWhen: (a, b) =>
+                      a.status != b.status ||
+                      a.messages != b.messages ||
+                      a.hiddenBubbles != b.hiddenBubbles ||
+                      a.typing != b.typing,
+                  builder: (context, s) =>
+                      _ChatList(state: s, onReport: _report, onCall: _call),
+                ),
+              ),
+              BlocBuilder<DostChatBloc, DostChatState>(
+                buildWhen: (a, b) =>
+                    a.lock != b.lock || a.lockMessage != b.lockMessage,
+                builder: (context, s) => s.locked
+                    ? DostLockBanner(
+                        message: s.lockMessage,
+                        offerPlus: s.lock == DostChatLock.limit && !s.plus,
+                        onCall: _call,
+                      )
+                    : const SizedBox.shrink(),
+              ),
+              _composer(),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Widget _menu() {
+    return BlocBuilder<DostChatBloc, DostChatState>(
+      buildWhen: (a, b) => a.typing != b.typing || a.status != b.status,
+      builder: (context, s) => PopupMenuButton<_Menu>(
+        key: const Key('dost_menu'),
+        tooltip: 'Chat options',
+        icon: const Icon(Icons.more_vert_rounded, color: AppColors.fg),
+        color: AppColors.surface2,
+        onSelected: _onMenu,
+        itemBuilder: (_) => [
+          PopupMenuItem(
+            key: const Key('dost_menu_clear'),
+            value: _Menu.clear,
+            enabled: s.status == DostChatStatus.ready && !s.typing,
+            child: const Text(
+              'Chat clear karo',
+              style: TextStyle(color: AppColors.fg),
+            ),
+          ),
+          const PopupMenuItem(
+            key: Key('dost_menu_change'),
+            value: _Menu.change,
+            child: Text('Dost badlo', style: TextStyle(color: AppColors.fg)),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _composer() {
+    return BlocBuilder<DostChatBloc, DostChatState>(
+      buildWhen: (a, b) => a.canSend != b.canSend || a.locked != b.locked,
+      builder: (context, s) => DecoratedBox(
+        decoration: const BoxDecoration(
+          color: AppColors.surface,
+          border: Border(top: BorderSide(color: AppColors.line)),
+        ),
+        child: SafeArea(
+          top: false,
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                Expanded(
+                  child: KeyedSubtree(
+                    key: const Key('dost_input'),
+                    child:
+                        UniversalFormField(
+                          fieldType: UFFType.text,
+                          label: '',
+                          controller: _input,
+                          useController: true,
+                          onChanged: (_) {},
+                        ).build(
+                          textInputConfig: TextInputConfig(
+                            hintText: s.locked
+                                ? 'Aaj ke liye bas 🌙'
+                                : 'Kuch bhi bolo…',
+                            textInputType: TextInputType.multiline,
+                            minLines: 1,
+                            maxLines: 5,
+                            maxLength: kDostMaxTextChars,
+                            showCounter: false,
+                            enabled: !s.locked,
+                          ),
+                        ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 4),
+                  child: CircleIconButton(
+                    key: const Key('dost_send'),
+                    icon: Icons.send_rounded,
+                    tooltip: 'Send',
+                    size: 48,
+                    filled: true,
+                    onPressed: s.canSend ? _send : null,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+/// The chat, newest at the bottom: a privacy line, the greeting (local
+/// only), the saved turns, a crisis card under any flagged reply, and
+/// "typing…" while Dost writes.
+class _ChatList extends StatelessWidget {
+  const _ChatList({
+    required this.state,
+    required this.onReport,
+    required this.onCall,
+  });
+
+  final DostChatState state;
+  final ValueChanged<int> onReport;
+  final ValueChanged<String> onCall;
+
+  @override
+  Widget build(BuildContext context) {
+    if (state.status != DostChatStatus.ready) {
+      return const Center(
+        child: CircularProgressIndicator(color: AppColors.accent),
+      );
+    }
+    final persona = state.persona;
+    final rows = <Widget>[
+      const Padding(
+        padding: EdgeInsets.only(bottom: 10),
+        child: Text(
+          '🔒 AI hai, insaan nahi · Chat sirf is phone pe, 7 din tak',
+          key: Key('dost_privacyNote'),
+          textAlign: TextAlign.center,
+          style: TextStyle(color: AppColors.muted, fontSize: 12),
+        ),
+      ),
+      if (persona.greeting.isNotEmpty)
+        DostBubble(
+          key: const Key('dost_greeting'),
+          text: persona.greeting,
+          mine: false,
+        ),
+    ];
+    final last = state.messages.length - 1;
+    for (var i = 0; i <= last; i++) {
+      final m = state.messages[i];
+      if (m.fromUser) {
+        rows.add(DostBubble(key: Key('dost_msg_$i'), text: m.text, mine: true));
+        continue;
+      }
+      final bubbles = m.bubbles;
+      final shown = i == last
+          ? (bubbles.length - state.hiddenBubbles).clamp(0, bubbles.length)
+          : bubbles.length;
+      for (var b = 0; b < shown; b++) {
+        rows.add(
+          DostBubble(
+            key: Key('dost_msg_${i}_$b'),
+            text: bubbles[b],
+            mine: false,
+            onLongPress: () => onReport(i),
+          ),
+        );
+      }
+      if (m.crisis && shown == bubbles.length) {
+        rows.add(DostCrisisCard(onCall: onCall));
+      }
+    }
+    if (state.typing) {
+      rows.add(
+        DostTypingBubble(key: const Key('dost_typing'), name: persona.name),
+      );
+    }
+    return ListView.builder(
+      // Newest at the bottom, and the list stays there as bubbles arrive.
+      reverse: true,
+      padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
+      itemCount: rows.length,
+      itemBuilder: (_, i) => rows[rows.length - 1 - i],
+    );
+  }
+}
