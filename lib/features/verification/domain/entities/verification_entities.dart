@@ -46,7 +46,8 @@ class Verification extends Equatable {
   List<Object?> get props => [selfie, id, idDocType];
 }
 
-/// The pose to copy in the selfie — a fresh one each time.
+/// The pose to copy in the selfie — a fresh one each time. [label] is the
+/// server's words for it, shown as they are.
 class SelfieChallenge extends Equatable {
   const SelfieChallenge({
     required this.id,
@@ -60,18 +61,16 @@ class SelfieChallenge extends Equatable {
   List<Object?> get props => [id, code, label];
 }
 
-/// IDs head office accepts. Aadhaar only as the masked copy.
+/// IDs head office accepts. Aadhaar only as the masked copy. [apiValue] is
+/// what the server stores; the words for each come from
+/// `context.l10n.verification`.
 enum IdDocType {
-  drivingLicence('driving_licence', 'Driving licence'),
-  voterId('voter_id', 'Voter ID'),
-  passport('passport', 'Passport'),
-  pan('pan', 'PAN card'),
-  aadhaarMasked(
-    'aadhaar_masked',
-    'Masked Aadhaar (only last 4 digits showing)',
-  );
+  drivingLicence('driving_licence'),
+  voterId('voter_id'),
+  passport('passport'),
+  pan('pan'),
+  aadhaarMasked('aadhaar_masked');
 
-  const IdDocType(this.apiValue, this.label);
+  const IdDocType(this.apiValue);
   final String apiValue;
-  final String label;
 }

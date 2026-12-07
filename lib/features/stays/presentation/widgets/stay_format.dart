@@ -1,5 +1,8 @@
 import 'package:intl/intl.dart';
 
+// Formatting with no words in it. Anything with words (nights, "away") is
+// in `StayWords` (stay_words.dart), in the language the user picked.
+
 /// ₹ with Indian grouping, no paise: 336000 → "₹3,360".
 String inr(int minor) =>
     '₹${NumberFormat.decimalPattern('en_IN').format((minor / 100).round())}';
@@ -17,18 +20,17 @@ String prettyDay(String s) {
   return d == null ? s : DateFormat('EEE, d MMM').format(d);
 }
 
-/// "Fri, 5 Dec → Sun, 7 Dec · 2 nights".
-String stayRange(String checkIn, String checkOut) {
+/// Nights from check-in to check-out ('YYYY-MM-DD'); 0 if either is missing.
+int nightsBetween(String checkIn, String checkOut) {
   final a = parseDay(checkIn);
   final b = parseDay(checkOut);
-  final nights = a == null || b == null ? 0 : b.difference(a).inDays;
-  return '${prettyDay(checkIn)} → ${prettyDay(checkOut)} · $nights night${nights == 1 ? '' : 's'}';
+  return a == null || b == null ? 0 : b.difference(a).inDays;
 }
 
-/// "1.8 km away" / "650 m away".
-String distanceLabel(int meters) => meters < 1000
-    ? '${(meters / 50).round() * 50} m away'
-    : '${(meters / 1000).toStringAsFixed(meters < 10000 ? 1 : 0)} km away';
+/// "1.8 km" / "650 m".
+String distanceText(int meters) => meters < 1000
+    ? '${(meters / 50).round() * 50} m'
+    : '${(meters / 1000).toStringAsFixed(meters < 10000 ? 1 : 0)} km';
 
 /// "14:00" → "2 pm", "11:30" → "11:30 am".
 String clock12(String hhmm) {

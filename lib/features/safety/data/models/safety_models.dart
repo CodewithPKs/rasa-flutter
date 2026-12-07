@@ -115,7 +115,7 @@ class BlockedUserModel {
 
   BlockedUser toEntity() => BlockedUser(
     userId: userId,
-    name: name.isEmpty ? 'Rasa user' : name,
+    name: name,
     photo: photo,
     blockedAt: blockedAt == null ? null : DateTime.tryParse(blockedAt!),
   );

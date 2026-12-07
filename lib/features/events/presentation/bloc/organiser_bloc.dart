@@ -51,7 +51,7 @@ class OrganiserBloc extends Bloc<OrganiserEvent, OrganiserState> {
     emit(state.copyWith(becoming: true, failure: () => null));
     final paid = await _paymentFlow.pay(
       purpose: PaymentPurpose.eventOrganiser,
-      description: 'Rasa event organiser pass',
+      description: e.paymentDescription,
       contact: e.contact,
     );
     paid.match(

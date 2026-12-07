@@ -2,6 +2,17 @@ part of 'my_bookings_bloc.dart';
 
 enum MyBookingsStatus { initial, loading, ready, failure }
 
+/// What happened when the user cancelled a spa booking. The page turns it
+/// into words.
+enum MyBookingsNotice {
+  /// Cancelled; [MyBookingsState.refundMinor] is on its way back (0 when
+  /// nothing is refunded).
+  cancelled,
+
+  /// The cancel failed; [MyBookingsState.noticeFailure] says why.
+  cancelFailed,
+}
+
 class MyBookingsState extends Equatable {
   const MyBookingsState({
     this.status = MyBookingsStatus.initial,
@@ -9,7 +20,9 @@ class MyBookingsState extends Equatable {
     this.tickets = const [],
     this.busyId,
     this.failure,
-    this.notice = '',
+    this.notice,
+    this.noticeFailure,
+    this.refundMinor = 0,
     this.tick = 0,
   });
 
@@ -19,8 +32,14 @@ class MyBookingsState extends Equatable {
   final String? busyId;
   final Failure? failure;
 
-  /// One-shot message; [tick] changes every time.
-  final String notice;
+  /// One-shot outcome of a cancel; [tick] changes every time.
+  final MyBookingsNotice? notice;
+
+  /// Why the cancel failed, with [MyBookingsNotice.cancelFailed].
+  final Failure? noticeFailure;
+
+  /// What the cancelled booking refunds, in paise.
+  final int refundMinor;
   final int tick;
 
   MyBookingsState copyWith({
@@ -29,7 +48,9 @@ class MyBookingsState extends Equatable {
     List<TicketItem>? tickets,
     String? Function()? busyId,
     Failure? Function()? failure,
-    String? notice,
+    MyBookingsNotice? notice,
+    Failure? Function()? noticeFailure,
+    int? refundMinor,
     int? tick,
   }) => MyBookingsState(
     status: status ?? this.status,
@@ -38,6 +59,8 @@ class MyBookingsState extends Equatable {
     busyId: busyId != null ? busyId() : this.busyId,
     failure: failure != null ? failure() : this.failure,
     notice: notice ?? this.notice,
+    noticeFailure: noticeFailure != null ? noticeFailure() : this.noticeFailure,
+    refundMinor: refundMinor ?? this.refundMinor,
     tick: tick ?? this.tick,
   );
 
@@ -49,6 +72,8 @@ class MyBookingsState extends Equatable {
     busyId,
     failure,
     notice,
+    noticeFailure,
+    refundMinor,
     tick,
   ];
 }

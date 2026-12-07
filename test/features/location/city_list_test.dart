@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rasa/core/l10n/app_strings.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/features/location/domain/entities/user_location.dart';
 import 'package:rasa/features/location/presentation/widgets/city_list.dart';
@@ -22,7 +23,10 @@ void main() {
     tester,
   ) async {
     await pump(tester, (_) {});
-    expect(find.text('POPULAR CITIES'), findsOneWidget);
+    expect(
+      find.text(AppStrings.english.location.popularCities),
+      findsOneWidget,
+    );
     expect(find.byKey(const Key('city_Mumbai')), findsOneWidget);
     expect(find.byKey(const Key('city_Indore')), findsOneWidget);
     expect(find.byKey(const Key('city_Kochi')), findsNothing);
@@ -43,6 +47,6 @@ void main() {
     await pump(tester, (_) {});
     await tester.enterText(find.byType(TextField), 'zzzz');
     await tester.pump(const Duration(milliseconds: 600));
-    expect(find.textContaining('Pick the nearest one'), findsOneWidget);
+    expect(find.text(AppStrings.english.location.noCityMatch), findsOneWidget);
   });
 }

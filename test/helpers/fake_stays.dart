@@ -132,8 +132,12 @@ class FakeStaysRepository implements StaysRepository {
   }
 
   @override
-  Future<Either<Failure, List<Trip>>> trips() async =>
-      Right([testTrip(), testTrip(status: TripStatus.cancelledByGuest)]);
+  Future<Either<Failure, List<Trip>>> trips() async => Right(
+    tripsAnswer ?? [testTrip(), testTrip(status: TripStatus.cancelledByGuest)],
+  );
+
+  /// What the trips list returns (one upcoming, one cancelled when null).
+  List<Trip>? tripsAnswer;
 
   @override
   Future<Either<Failure, Trip>> trip(String bookingId) async =>

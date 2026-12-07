@@ -38,9 +38,10 @@ class DiscoverState extends Equatable {
   /// The city the deck was loaded for (people there come first).
   final String? city;
 
-  /// One-shot message (e.g. today's likes are used up); [noticeUpsell] means
-  /// Rasa Plus would lift it. [noticeTick] changes every time.
-  final String? notice;
+  /// One-shot failure to tell the user about (e.g. today's likes are used
+  /// up); the page turns it into words. [noticeUpsell] means Rasa Plus would
+  /// lift it. [noticeTick] changes every time.
+  final Failure? notice;
   final bool noticeUpsell;
   final int noticeTick;
 
@@ -61,7 +62,7 @@ class DiscoverState extends Equatable {
     int? completion,
     List<String>? missing,
     String? Function()? city,
-    String? Function()? notice,
+    Failure? Function()? notice,
     bool? noticeUpsell,
     int? noticeTick,
   }) {

@@ -18,7 +18,8 @@ class TrustedContact extends Equatable {
   List<Object?> get props => [name, phone];
 }
 
-/// A number the SOS sheet always offers.
+/// A number the SOS sheet always offers. [label] is the server's words; the
+/// SOS sheet shows the app's own words for the numbers it knows.
 class Helpline extends Equatable {
   const Helpline({required this.label, required this.number});
   final String label;
@@ -27,7 +28,8 @@ class Helpline extends Equatable {
   List<Object?> get props => [label, number];
 }
 
-/// India's emergency numbers. Shown even when the app is offline.
+/// India's emergency numbers, as the server sends them. Shown even when the
+/// app is offline.
 const kDefaultHelplines = <Helpline>[
   Helpline(label: 'Police / ambulance', number: '112'),
   Helpline(label: 'Women helpline', number: '181'),
@@ -62,7 +64,7 @@ class SosReceipt extends Equatable {
   List<Object?> get props => [id, contacts, helplines];
 }
 
-/// Someone I blocked.
+/// Someone I blocked. [name] is empty when the server didn't send one.
 class BlockedUser extends Equatable {
   const BlockedUser({
     required this.userId,
@@ -78,20 +80,20 @@ class BlockedUser extends Equatable {
   List<Object?> get props => [userId, name, photo, blockedAt];
 }
 
-/// Why someone is being reported. [apiValue] is what the server stores.
+/// Why someone is being reported. [apiValue] is what the server stores; the
+/// words for each reason come from `context.l10n.safety`.
 enum ReportReason {
-  harassment('harassment', 'Harassment or threats'),
-  scam('scam', 'Asking for money, UPI or "investments"'),
-  fakeProfile('fake_profile', 'Fake profile or catfish'),
-  solicitation('solicitation', 'Sexual messages or requests'),
-  paidCompanionship('paid_companionship', 'Selling company / "rent a date"'),
-  nudity('nudity', 'Nude or sexual photos'),
-  underage('underage', 'Looks under 18'),
-  other('other', 'Something else');
+  harassment('harassment'),
+  scam('scam'),
+  fakeProfile('fake_profile'),
+  solicitation('solicitation'),
+  paidCompanionship('paid_companionship'),
+  nudity('nudity'),
+  underage('underage'),
+  other('other');
 
-  const ReportReason(this.apiValue, this.label);
+  const ReportReason(this.apiValue);
   final String apiValue;
-  final String label;
 }
 
 /// Where a report was raised from, so head office opens the right thing.

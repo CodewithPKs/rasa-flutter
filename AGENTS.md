@@ -36,6 +36,7 @@ asks for that change in so many words.
 | location | device-first | The browsing location (GPS fix or a picked city) lives in `PrefUtils` (`location.selected`) and drives every feed; each change is also sent to `PATCH /users/me` (city + lng/lat) best-effort, never blocking the UI. |
 | profile | network-only | `GET/PUT /profiles/me`; nothing cached. Photos upload straight to R2 via a presigned URL as they are picked. Discover is gated on `MyProfile.isComplete` (mirrors the server's rule). |
 | dost | network + device-only chats | `GET /dost`, `POST /dost/chat` and `/dost/report` hit the API; nothing from them is cached. Each chat lives only on the phone, written only by `DostLocalDataSource`: `SecureStorage` key `dost.chat.<personaId>`, a JSON list of `{role, text, sig?, at, crisis?}` (last 300; turns older than 7 days are deleted when the chat opens). The consent flag is `PrefUtils` `dost.consent.v1`. A send carries the last 24 turns, replies with their `sig` exactly as received; the greeting is never stored or sent. Sign-out deletes every Dost chat and the consent flag (`clearAll`, run through `SignOutHooks`). |
+| language | device-only | The app language (English by default, or Hinglish) in `PrefUtils` `app.language` (`StringConstants.appLanguage`), written only by `LanguageLocalDataSource`; the app-wide `LanguageBloc` (made in `bootstrap()`) loads it, and `NetworkingService` sends it as the `X-App-Language` header on every API request so the API can answer in it. Never cleared on sign-out. |
 
 Strategies:
 
@@ -66,6 +67,7 @@ Strategies:
 | Online payment | `razorpay_flutter` → `PaymentGateway` / `RazorpayPaymentGateway` in `lib/core/services/payments/` |
 | Other apps (dialer, SMS, WhatsApp, maps, share sheet) | `url_launcher`, `share_plus` → `ExternalActions` / `DeviceExternalActions` in `lib/core/services/external_actions.dart` (the only file that imports them; fake it in tests) |
 | Phone contacts ("hide me from my contacts") | `flutter_contacts` → `ContactBook` / `DeviceContactBook` in `lib/core/services/contact_book.dart` (the only file that imports it; read only by the safety data source) |
+| Words on screen (English / Hinglish) | `context.l10n` → `AppStrings` in `lib/core/l10n/` (section 23) |
 | Screenshot / screen-recording block | Android `FLAG_SECURE` via the `rasa/screen_guard` channel in `MainActivity.kt` → `ScreenGuard` / `ChannelScreenGuard` in `lib/core/services/screen_guard.dart` (counts holders); screens use `SecureScreen` |
 
 Do not add a package without asking first.
@@ -518,6 +520,8 @@ UniversalFormField(
 5. No new packages without approval.
 6. Every generic component created or extended is in section 21.
 7. Section 0's strategies are unchanged unless the user asked.
+8. No user-visible text in a widget: every word is an entry in
+   `lib/core/l10n/strings/`, in both languages (section 23).
 
 ---
 
@@ -659,7 +663,7 @@ a feature widget and stays in the feature.
 | Component | File | Use it for | Options |
 |---|---|---|---|
 | `AppCard` | `app_card.dart` | A rounded surface grouping one block of a page | `child`, `padding`, `title`, `icon`, `trailing`, `onHeaderTap`, `headerKey`, `accent`; `AppCard.divider(context)` |
-| `ReloadWidget` | `reload_widget.dart` | Centred error message with a retry button, for `status == failure` | `errorMessage`, `onReload`, `color`; its button is a refresh icon whose tooltip is "Retry" |
+| `ReloadWidget` | `reload_widget.dart` | Centred error message with a retry button, for `status == failure` | `errorMessage`, `onReload`, `color`; its button is a refresh icon whose tooltip is "Retry" in the app language |
 | `ProgressIndecator` | `progress_indecator.dart` | Spinner for a pane with no skeleton | `color`, `strokeWidth` |
 | `AppInfoSheet` | `sheets/app_info_sheet.dart` | A message the user acknowledges (section 22) | `title`, `message`, `tone`, `icon`, `actionLabel`; `show` → `bool` |
 | `AppPickerSheet` | `sheets/app_picker_sheet.dart` | A bottom sheet to choose something | `title`, `icon`, `child`, `footer`; `show<T>` |
@@ -703,9 +707,80 @@ theme's colours in the effect. Never draw bones by hand.
   of a `Stack`. Every page gets a widget test that builds it with fake data,
   which catches these in debug.
 - **Every text the user sees is kept word for word** when code moves into
-  this architecture; only the widget that shows it follows this table.
+  this architecture; only the widget that shows it follows this table. (The
+  app's existing Hinglish copy is the Hinglish entry in section 23.)
 - Do not add an `AlertDialog` or a hand-built message sheet for a
   message. A confirmation with two choices ("Cancel" / "Delete") that the
   app already had keeps both choices: keep its dialog (listed in section 16)
   until `AppInfoSheet` gains a second action.
 
+
+---
+
+## 23. Words on screen — `context.l10n` (English and Hinglish)
+
+The app speaks **English (the default) or Hinglish**. The user picks one in
+Me → Language (`LanguageSheet`, `features/language`); it is kept on the
+phone and applies at once on every screen. Every word on screen comes from
+`lib/core/l10n/`:
+
+```dart
+Text(context.l10n.spa.bookNow)               // a fixed text
+Text(context.l10n.spa.slotsLeft(count))      // a text with values
+PrimaryButton(label: context.l10n.common.retry, onPressed: _retry)
+```
+
+- **No text in a widget.** Every string the user can see or hear — labels,
+  buttons, hints, tooltips, semantics labels, snackbars, sheet and dialog
+  titles, empty and error states, validation messages — is an entry in its
+  feature's file, `lib/core/l10n/strings/<feature>_strings.dart`, with both
+  languages side by side:
+
+  ```dart
+  String get bookNow => pick(en: 'Book now', hinglish: 'Book karo');
+  String slotsLeft(int n) => pick(en: '$n slots left', hinglish: '$n slots bache');
+  ```
+
+  A missing translation does not compile. `AppStrings` (`app_strings.dart`)
+  holds one object per feature (`context.l10n.spa`, `.dating`, …).
+- Name entries by meaning (`bookNow`, `emptyTitle`, `slotsLeft`), in
+  lowerCamelCase; values go in as method parameters, plurals inside the
+  method.
+- Shared words (retry, close, back, search, "something broke") live in
+  `common`; never repeat them in a feature.
+- **Not translated:** data from the API or the user (names, bios, spa and
+  event names, city names, prices), brand names (Rasa, Rasa Plus, Rasa
+  Dost, UPI, Razorpay), phone and helpline numbers, keys and routes.
+- **Blocs never hold display text.** A bloc emits a status, a failure or a
+  code, and the widget turns it into words. A server message
+  (`failure.message`) is shown as it is unless the feature maps its error
+  code to an entry.
+- `context.l10n` works anywhere under `App`: pages, sheets and dialogs.
+  Outside the widget tree, e.g. a test finder, use
+  `AppStrings.english.<feature>.<entry>`. Widget tests run in English unless
+  they put an `AppStringsScope(strings: AppStrings.hinglish, …)` above the
+  widget.
+- A widget that now reads `context.l10n` loses its `const`; that is fine.
+
+### Voice (both languages)
+
+Rasa talks like a 22-year-old friend from Indore: short, warm, a little
+cheeky — Gen-Z. One emoji per line at most, and not on every line.
+
+| | English (default) | Hinglish |
+|---|---|---|
+| Plans | "What's the plan today? 😎" | "Aaj ka plan kya hai? 😎" |
+| Dating | "It's a match! 🔥" · "Set your vibe first 😎" | "Jodi ban gayi! 🔥" · "Pehle apna vibe set kar 😎" |
+| Spa | "Self-care era unlocked 🧖" · "Lock your slot 🔒" | "Self-care era unlocked 🧖" · "Slot lock karo 🔒" |
+| Errors | "Oops, something broke 😅" · "Try again" | "Arre, kuch gadbad ho gayi 😅" · "Dobara try karo" |
+
+- **English:** natural Gen-Z ("vibe", "lowkey", "no cap", "let's go" —
+  sparingly). Never cringe ("slay queen bestieee 💅💅💅").
+- **Hinglish:** Hindi in English letters, the way Indore texts ("kya scene
+  hai", "chalo", "mast"). The app's existing copy is kept word for word as
+  the Hinglish entry; write a Hinglish line only where the app had English.
+- **Plain and clear, no slang, in both languages:** safety and SOS, report
+  and block, payments (amounts, refunds, confirmations), legal and 18+ text,
+  OTP and sign-in, and any error the user must act on.
+- Don't assume the user's gender in Hinglish ("tum kamaal ho", "tumne sahi
+  kiya"; not "achhi ho" / "ache ho").

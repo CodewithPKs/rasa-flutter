@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:rasa/core/app/failure.dart';
+import 'package:rasa/core/l10n/app_strings.dart';
 import 'package:rasa/features/location/data/datasources/device_location_source.dart';
 import 'package:rasa/features/location/data/datasources/location_local_data_source.dart';
 import 'package:rasa/features/location/data/datasources/location_remote_data_source.dart';
@@ -10,6 +11,7 @@ import 'package:rasa/features/location/domain/failures/location_failures.dart';
 import 'package:rasa/features/location/domain/repositories/location_repository.dart';
 import 'package:rasa/features/location/domain/usecases/location_usecases.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
+import 'package:rasa/features/location/presentation/utils/location_label.dart';
 
 class _FakeRepo implements LocationRepository {
   UserLocation? stored;
@@ -55,6 +57,12 @@ class _Remote implements LocationRemoteDataSource {
   }
 }
 
+/// What the chip shows for [l], in English unless [strings] says otherwise.
+String labelOf(UserLocation l, [AppStrings? strings]) => locationLabel(
+  (strings ?? AppStrings.english).location,
+  LocationState(location: l),
+);
+
 void main() {
   group('UserLocation', () {
     test('a GPS fix in Indore keeps the exact spot and says "Near you"', () {
@@ -62,7 +70,9 @@ void main() {
       expect(l.city, 'Indore');
       expect(l.lat, 22.75);
       expect(l.isGps, isTrue);
-      expect(l.label, 'Near you · Indore');
+      expect(labelOf(l), AppStrings.english.location.nearYou('Indore'));
+      expect(labelOf(l), 'Near you · Indore');
+      expect(labelOf(l, AppStrings.hinglish), 'Tere paas · Indore');
     });
 
     test('a fix near Bhopal picks Bhopal', () {
@@ -80,7 +90,7 @@ void main() {
       final l = UserLocation.fromGps(25.20, 55.27); // Dubai
       expect(l.outsideCoverage, isTrue);
       expect(kLiveCities.map((c) => c.name), contains(l.city));
-      expect(l.label, l.city);
+      expect(labelOf(l), l.city);
     });
 
     test('every city is pickable, names are unique and spelled once', () {
@@ -95,7 +105,8 @@ void main() {
     test('a picked city is not GPS', () {
       final l = UserLocation.ofCity(kLiveCities.last);
       expect(l.isGps, isFalse);
-      expect(l.label, kLiveCities.last.name);
+      expect(labelOf(l), kLiveCities.last.name);
+      expect(labelOf(l, AppStrings.hinglish), kLiveCities.last.name);
     });
   });
 

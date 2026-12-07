@@ -22,7 +22,7 @@ class DostReplyReported extends DostChatEvent {
   final int index;
 }
 
-/// The person confirmed "Chat clear karo".
+/// The person confirmed "Clear chat".
 class DostChatCleared extends DostChatEvent {
   const DostChatCleared();
 }

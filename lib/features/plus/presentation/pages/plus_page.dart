@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:rasa/features/payments/presentation/utils/payment_failure_message.dart';
 
 import '../bloc/plus_bloc.dart';
 
@@ -13,17 +15,18 @@ String _inr(int m) => '₹${(m / 100).round()}';
 class PlusPage extends StatelessWidget {
   const PlusPage({super.key});
 
-  /// Only what Plus really changes. Seeing who liked you, Nearby, safety and
-  /// verification are free for everyone.
-  static const _features = [
-    'Unlimited likes (free: 25 a day)',
-    '5 super likes a day (free: 1)',
-    'Rewind your last pass',
-    '10% off every spa booking',
-  ];
+  /// The snackbar line after paying, or trying to.
+  static String _outcomeText(BuildContext context, PlusState state) {
+    if (state.active) return context.l10n.plus.activated;
+    final failure = state.failure;
+    return failure == null
+        ? context.l10n.plus.subscribeFailed
+        : paymentFailureMessage(failure, context.l10n);
+  }
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.plus;
     return BlocProvider(
       create: (_) => sl<PlusBloc>()..add(const PlusRequested()),
       child: Scaffold(
@@ -31,21 +34,21 @@ class PlusPage extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: AppColors.surface,
           iconTheme: const IconThemeData(color: AppColors.fg),
-          title: const Text(
-            'Rasa Plus',
-            style: TextStyle(color: AppColors.fg, fontWeight: FontWeight.w700),
+          title: Text(
+            words.title,
+            style: const TextStyle(
+              color: AppColors.fg,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         body: MelaBackground(
           child: BlocConsumer<PlusBloc, PlusState>(
             listenWhen: (a, b) => a.tick != b.tick,
             listener: (context, state) {
-              final msg = state.active
-                  ? 'Plus is active 👑 Unlimited likes unlocked.'
-                  : (state.failure?.message ?? 'Could not subscribe');
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(msg)));
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text(_outcomeText(context, state))),
+              );
             },
             builder: (context, state) {
               if (state.status == PlusStatus.loading ||
@@ -77,16 +80,16 @@ class PlusPage extends StatelessWidget {
                                 size: 30,
                               ),
                               const SizedBox(height: 8),
-                              const Text(
-                                'Plus from ₹49 a month',
-                                style: TextStyle(
+                              Text(
+                                words.fromPrice,
+                                style: const TextStyle(
                                   color: Colors.white,
                                   fontSize: 22,
                                   fontWeight: FontWeight.w800,
                                 ),
                               ),
                               Text(
-                                'Cancel any time from your profile.',
+                                words.cancelAnyTime,
                                 style: TextStyle(
                                   color: Colors.white.withValues(alpha: 0.9),
                                 ),
@@ -103,7 +106,7 @@ class PlusPage extends StatelessWidget {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              for (final f in _features)
+                              for (final f in words.perks)
                                 Padding(
                                   padding: const EdgeInsets.symmetric(
                                     vertical: 5,
@@ -200,7 +203,7 @@ class PlusPage extends StatelessWidget {
                 ),
               ),
               Text(
-                '≈ ${_inr(perMonth)}/mo',
+                context.l10n.plus.perMonth(_inr(perMonth)),
                 style: const TextStyle(color: AppColors.muted, fontSize: 12),
               ),
             ],
@@ -211,6 +214,7 @@ class PlusPage extends StatelessWidget {
   }
 
   Widget _foot(BuildContext context, PlusState s) {
+    final words = context.l10n.plus;
     final contact = context.read<AuthBloc>().state.user?.phone;
     final price = s.plans.isEmpty
         ? 0
@@ -239,7 +243,7 @@ class PlusPage extends StatelessWidget {
             ),
           ),
           MelaButton(
-            label: s.active ? 'Plus is active' : 'Subscribe',
+            label: s.active ? words.isActive : words.subscribe,
             expand: false,
             isLoading: s.subscribing,
             onPressed: s.active
@@ -247,6 +251,7 @@ class PlusPage extends StatelessWidget {
                 : () => context.read<PlusBloc>().add(
                     PlusSubscribePressed(
                       contact: contact == null ? null : '+$contact',
+                      describePayment: words.paymentDescription,
                     ),
                   ),
           ),

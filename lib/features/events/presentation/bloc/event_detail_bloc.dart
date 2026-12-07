@@ -71,7 +71,7 @@ class EventDetailBloc extends Bloc<EventDetailEvent, EventDetailState> {
         final paid = await _paymentFlow.pay(
           purpose: PaymentPurpose.eventTicket,
           referenceId: ticket.id,
-          description: 'Rasa event ticket ${ticket.code}',
+          description: e.describePayment(ticket.code),
           contact: e.contact,
         );
         paid.match(

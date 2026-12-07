@@ -1,13 +1,15 @@
 import 'package:equatable/equatable.dart';
 import 'package:rasa/features/reviews/domain/entities/review_entities.dart';
 
-enum StayKind {
-  entireHome('entire_home', 'Entire home'),
-  privateRoom('private_room', 'Private room');
+// The enums below carry only API values. What the user reads for each value
+// is an entry in `StaysStrings` (lib/core/l10n), in the language they picked.
 
-  const StayKind(this.apiValue, this.label);
+enum StayKind {
+  entireHome('entire_home'),
+  privateRoom('private_room');
+
+  const StayKind(this.apiValue);
   final String apiValue;
-  final String label;
 
   static StayKind parse(Object? v) => StayKind.values.firstWhere(
     (k) => k.apiValue == v,
@@ -16,15 +18,14 @@ enum StayKind {
 }
 
 enum StayListingStatus {
-  draft('draft', 'Draft'),
-  live('live', 'Live'),
-  flagged('flagged', 'Being checked'),
-  paused('paused', 'Paused'),
-  suspended('suspended', 'Taken down');
+  draft('draft'),
+  live('live'),
+  flagged('flagged'),
+  paused('paused'),
+  suspended('suspended');
 
-  const StayListingStatus(this.apiValue, this.label);
+  const StayListingStatus(this.apiValue);
   final String apiValue;
-  final String label;
 
   static StayListingStatus parse(Object? v) =>
       StayListingStatus.values.firstWhere(
@@ -34,20 +35,19 @@ enum StayListingStatus {
 }
 
 enum TripStatus {
-  pendingPayment('pending_payment', 'Awaiting payment'),
-  requested('requested', 'Waiting for the host'),
-  confirmed('confirmed', 'Confirmed'),
-  checkedIn('checked_in', 'Checked in'),
-  completed('completed', 'Completed'),
-  declined('declined', 'Host declined — refunded'),
-  expired('expired', 'Host didn’t answer — refunded'),
-  cancelledByGuest('cancelled_by_guest', 'Cancelled'),
-  cancelledByHost('cancelled_by_host', 'Host cancelled — refunded'),
-  abandoned('abandoned', 'Not paid');
+  pendingPayment('pending_payment'),
+  requested('requested'),
+  confirmed('confirmed'),
+  checkedIn('checked_in'),
+  completed('completed'),
+  declined('declined'),
+  expired('expired'),
+  cancelledByGuest('cancelled_by_guest'),
+  cancelledByHost('cancelled_by_host'),
+  abandoned('abandoned');
 
-  const TripStatus(this.apiValue, this.label);
+  const TripStatus(this.apiValue);
   final String apiValue;
-  final String label;
 
   static TripStatus parse(Object? v) => TripStatus.values.firstWhere(
     (s) => s.apiValue == v,
@@ -59,27 +59,48 @@ enum TripStatus {
 }
 
 enum CancellationPolicyKind {
-  flexible(
-    'flexible',
-    'Flexible',
-    'Full refund up to 24 hours before check-in',
-  ),
-  moderate(
-    'moderate',
-    'Moderate',
-    'Full refund up to 5 days before, 50% up to 24 hours before',
-  ),
-  strict('strict', 'Strict', '50% refund up to 7 days before; none after');
+  flexible('flexible'),
+  moderate('moderate'),
+  strict('strict');
 
-  const CancellationPolicyKind(this.apiValue, this.label, this.line);
+  const CancellationPolicyKind(this.apiValue);
   final String apiValue;
-  final String label;
-  final String line;
 
   static CancellationPolicyKind parse(Object? v) => CancellationPolicyKind
       .values
       .firstWhere((p) => p.apiValue == v, orElse: () => flexible);
 }
+
+/// The amenities a host can tick. A listing saves each one's [apiValue],
+/// the same in every language, so what hosts tick and guests see match.
+enum StayAmenity {
+  wifi('Wi-Fi'),
+  ac('AC'),
+  kitchen('Kitchen'),
+  parking('Parking'),
+  tv('TV'),
+  washingMachine('Washing machine'),
+  hotWater('Hot water'),
+  powerBackup('Power backup'),
+  workspace('Workspace'),
+  balcony('Balcony'),
+  fridge('Fridge'),
+  lift('Lift');
+
+  const StayAmenity(this.apiValue);
+  final String apiValue;
+
+  /// The amenity saved as [value]; null for one this app doesn't know.
+  static StayAmenity? parse(String value) {
+    for (final a in StayAmenity.values) {
+      if (a.apiValue == value) return a;
+    }
+    return null;
+  }
+}
+
+/// Something a draft still needs before it can be saved.
+enum StayDraftGap { title, city, area, address, location, price }
 
 /// A night range: the first night and the morning the guest leaves.
 class NightRange extends Equatable {
@@ -460,14 +481,14 @@ class StayDraft extends Equatable {
   final CancellationPolicyKind cancellationPolicy;
   final String registrationNo;
 
-  /// What's still missing before it can be saved.
-  List<String> get missing => [
-    if (title.trim().length < 3) 'a title',
-    if (city.isEmpty) 'the city',
-    if (area.trim().isEmpty) 'the area',
-    if (addressLine.trim().isEmpty) 'the address',
-    if (lat == null || lng == null) 'the location',
-    if (pricePerNightMinor < 10000) 'a price (₹100 or more)',
+  /// What's still missing before it can be saved, in this order.
+  List<StayDraftGap> get missing => [
+    if (title.trim().length < 3) StayDraftGap.title,
+    if (city.isEmpty) StayDraftGap.city,
+    if (area.trim().isEmpty) StayDraftGap.area,
+    if (addressLine.trim().isEmpty) StayDraftGap.address,
+    if (lat == null || lng == null) StayDraftGap.location,
+    if (pricePerNightMinor < 10000) StayDraftGap.price,
   ];
 
   StayDraft copyWith({

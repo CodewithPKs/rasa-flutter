@@ -118,11 +118,19 @@ import 'package:rasa/features/profile/domain/usecases/my_profile_usecases.dart';
 import 'package:rasa/features/profile/presentation/bloc/my_profile_bloc.dart';
 import 'package:rasa/features/profile/presentation/builder/bloc/profile_builder_bloc.dart';
 
+import 'package:rasa/features/language/data/datasources/language_local_data_source.dart';
+import 'package:rasa/features/language/data/repositories/language_repository_impl.dart';
+import 'package:rasa/features/language/domain/repositories/language_repository.dart';
+import 'package:rasa/features/language/domain/usecases/language_usecases.dart';
+import 'package:rasa/features/language/presentation/bloc/language_bloc.dart';
+
 final GetIt sl = GetIt.instance;
 
 /// Called once by `bootstrap()`, after `Env.load()` and the storage `init()`s.
 void configureDependencies() {
   _registerCore();
+  _registerLanguageData();
+  registerLanguageFeature();
   _registerAuthData();
   registerAuthFeature();
   _registerLocationData();
@@ -577,10 +585,35 @@ void _registerCore() {
     ..registerLazySingleton<SessionEvents>(SessionEvents.new)
     ..registerLazySingleton<SignOutHooks>(SignOutHooks.new)
     ..registerLazySingleton<Networking>(
-      () => NetworkingService(secureStorage: sl(), sessionEvents: sl()),
+      () => NetworkingService(
+        secureStorage: sl(),
+        sessionEvents: sl(),
+        prefs: sl(),
+      ),
     )
     ..registerLazySingleton<ErrorReporter>(
       () => ErrorReporter(networking: sl()),
+    );
+}
+
+void _registerLanguageData() {
+  sl
+    ..registerLazySingleton<LanguageLocalDataSource>(
+      () => LanguageLocalDataSourceImpl(prefs: sl()),
+    )
+    ..registerLazySingleton<LanguageRepository>(
+      () => LanguageRepositoryImpl(local: sl()),
+    );
+}
+
+/// The app language and the one app-wide [LanguageBloc]. Depends only on
+/// [LanguageRepository], so a test can register a fake one and call this.
+void registerLanguageFeature() {
+  sl
+    ..registerLazySingleton(() => GetAppLanguage(sl()))
+    ..registerLazySingleton(() => SetAppLanguage(sl()))
+    ..registerLazySingleton(
+      () => LanguageBloc(getLanguage: sl(), setLanguage: sl()),
     );
 }
 

@@ -2,6 +2,28 @@ part of 'listing_editor_bloc.dart';
 
 const kMaxStayPhotos = 12;
 
+/// A one-shot message for the snackbar; the page words it.
+enum ListingEditorNotice {
+  /// The draft can't be saved yet; [StayDraft.missing] says what to add.
+  missingDetails,
+
+  /// A photo didn't upload; [ListingEditorState.noticeFailure] says why.
+  photoFailed,
+
+  /// The phone couldn't get a GPS fix.
+  noLocation,
+
+  /// Saving, publishing or the calendar was refused;
+  /// [ListingEditorState.noticeFailure] says why.
+  failed,
+  calendarUpdated,
+  saved,
+
+  /// Published and live / saved and waiting for a person at Rasa to check.
+  live,
+  inReview,
+}
+
 class ListingEditorState extends Equatable {
   const ListingEditorState({
     this.stayId,
@@ -13,7 +35,8 @@ class ListingEditorState extends Equatable {
     this.locating = false,
     this.pinnedByGps = false,
     this.busy = false,
-    this.notice = '',
+    this.notice,
+    this.noticeFailure,
     this.tick = 0,
     this.savedTick = 0,
     this.verifyTick = 0,
@@ -35,7 +58,10 @@ class ListingEditorState extends Equatable {
   final bool busy;
 
   /// One-shot message; [tick] changes every time.
-  final String notice;
+  final ListingEditorNotice? notice;
+
+  /// The failure behind [notice], when it has one.
+  final Failure? noticeFailure;
   final int tick;
 
   /// One-shot: saved/published (the host home reloads).
@@ -56,7 +82,8 @@ class ListingEditorState extends Equatable {
     bool? locating,
     bool? pinnedByGps,
     bool? busy,
-    String? notice,
+    ListingEditorNotice? notice,
+    Failure? Function()? noticeFailure,
     int? tick,
     int? savedTick,
     int? verifyTick,
@@ -71,6 +98,7 @@ class ListingEditorState extends Equatable {
     pinnedByGps: pinnedByGps ?? this.pinnedByGps,
     busy: busy ?? this.busy,
     notice: notice ?? this.notice,
+    noticeFailure: noticeFailure != null ? noticeFailure() : this.noticeFailure,
     tick: tick ?? this.tick,
     savedTick: savedTick ?? this.savedTick,
     verifyTick: verifyTick ?? this.verifyTick,
@@ -88,6 +116,7 @@ class ListingEditorState extends Equatable {
     pinnedByGps,
     busy,
     notice,
+    noticeFailure,
     tick,
     savedTick,
     verifyTick,

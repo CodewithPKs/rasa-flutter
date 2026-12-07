@@ -142,6 +142,11 @@ void main() {
         f.message,
         'Aaj ke 20 messages ho gaye — raat 12 baje reset honge 🌙',
       );
+      expect(
+        (f as DostLimitFailure).serverMessage,
+        'Aaj ke 20 messages ho gaye — raat 12 baje reset honge 🌙',
+        reason: 'shown as it is',
+      );
       expect(f.code, 429);
     });
 
@@ -152,6 +157,7 @@ void main() {
         );
         expect(f, isA<DostBusyFailure>(), reason: code);
         expect(f.message, 'Thodi der baad try karo');
+        expect((f as DostBusyFailure).serverMessage, 'Thodi der baad try karo');
       }
     });
 
@@ -161,6 +167,7 @@ void main() {
       );
       expect(f, isA<DostOffFailure>());
       expect(f.message, 'Dost abhi band hai');
+      expect((f as DostOffFailure).serverMessage, 'Dost abhi band hai');
     });
 
     test('a 429 from the rate limiter is not the daily limit', () async {

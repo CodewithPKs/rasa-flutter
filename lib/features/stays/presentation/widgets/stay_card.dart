@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 
 import '../../domain/entities/stay_entities.dart';
 import 'stay_format.dart';
+import 'stay_words.dart';
 
 /// A home in the list: photo, title, place, price a night, a few honest tags.
 class StayCardTile extends StatelessWidget {
@@ -14,6 +16,7 @@ class StayCardTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.stays;
     return MelaCard(
       key: Key('stayCard_${stay.id}'),
       onTap: onTap,
@@ -36,7 +39,7 @@ class StayCardTile extends StatelessWidget {
                   left: 10,
                   top: 10,
                   child: MelaPill(
-                    label: stay.kind.label,
+                    label: words.kind(stay.kind),
                     icon: stay.kind == StayKind.entireHome
                         ? Icons.home_rounded
                         : Icons.bed_rounded,
@@ -85,13 +88,17 @@ class StayCardTile extends StatelessWidget {
                   [
                     stay.place,
                     if (stay.distanceMeters != null)
-                      distanceLabel(stay.distanceMeters!),
+                      words.distanceAway(stay.distanceMeters!),
                   ].where((s) => s.isNotEmpty).join(' · '),
                   style: const TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  '${stay.maxGuests} guests · ${stay.bedrooms} bedroom${stay.bedrooms == 1 ? '' : 's'} · ${stay.beds} bed${stay.beds == 1 ? '' : 's'}',
+                  [
+                    words.guestCount(stay.maxGuests),
+                    words.bedroomCount(stay.bedrooms),
+                    words.bedCount(stay.beds),
+                  ].join(' · '),
                   style: const TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
                 const SizedBox(height: 10),
@@ -107,9 +114,12 @@ class StayCardTile extends StatelessWidget {
                         fontSize: 18,
                       ),
                     ),
-                    const Text(
-                      ' / night',
-                      style: TextStyle(color: AppColors.muted, fontSize: 12),
+                    Text(
+                      ' ${words.perNight}',
+                      style: const TextStyle(
+                        color: AppColors.muted,
+                        fontSize: 12,
+                      ),
                     ),
                   ],
                 ),
@@ -120,13 +130,13 @@ class StayCardTile extends StatelessWidget {
                     runSpacing: 6,
                     children: [
                       if (stay.coupleFriendly)
-                        const MelaPill(
-                          label: 'Couple-friendly',
+                        MelaPill(
+                          label: words.coupleFriendly,
                           tone: PillTone.rose,
                         ),
                       if (stay.instantBook)
-                        const MelaPill(
-                          label: 'Instant book',
+                        MelaPill(
+                          label: words.instantBook,
                           icon: Icons.bolt_rounded,
                           tone: PillTone.gold,
                         ),

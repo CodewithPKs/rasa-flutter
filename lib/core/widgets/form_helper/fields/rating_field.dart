@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 
 import '../../../theme/app_tones.dart';
 
@@ -56,7 +57,7 @@ class RatingField extends StatelessWidget {
                   Semantics(
                     button: true,
                     selected: star <= value,
-                    label: '$star star${star == 1 ? '' : 's'}',
+                    label: context.l10n.common.stars(star),
                     child: InkResponse(
                       key: keyPrefix == null ? null : Key('${keyPrefix}_$star'),
                       radius: starSize * 0.7,

@@ -36,11 +36,11 @@ class SafetyCenterBloc extends Bloc<SafetyCenterEvent, SafetyCenterState> {
     on<SosWhatsAppTapped>(
       (e, emit) => _launch(
         emit,
-        () => _actions.whatsApp(e.contact.phone, state.message),
+        () => _actions.whatsApp(e.contact.phone, e.message),
         null,
       ),
     );
-    on<SosShareTapped>((e, emit) => _actions.share(state.message));
+    on<SosShareTapped>((e, emit) => _actions.share(e.message));
   }
 
   final GetTrustedContacts _getContacts;
@@ -106,7 +106,7 @@ class SafetyCenterBloc extends Bloc<SafetyCenterEvent, SafetyCenterState> {
         .map((c) => c.phone)
         .toList();
     if (numbers.isEmpty) return;
-    await _launch(emit, () => _actions.sms(numbers, state.message), null);
+    await _launch(emit, () => _actions.sms(numbers, e.message), null);
   }
 
   Future<void> _launch(

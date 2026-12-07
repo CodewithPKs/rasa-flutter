@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/form_helper/field_config.dart';
@@ -21,6 +22,8 @@ import 'package:rasa/features/verification/presentation/verify/pages/verify_page
 import '../../../domain/entities/stay_entities.dart';
 import '../../host_editor/pages/listing_editor_page.dart';
 import '../../widgets/stay_format.dart';
+import '../../widgets/stay_words.dart';
+import '../../widgets/stays_failure_message.dart';
 import '../bloc/host_home_bloc.dart';
 
 /// "Host your home": verify once, list your place, answer guests, get paid.
@@ -45,15 +48,38 @@ class _HostHomeView extends StatelessWidget {
     bloc.add(const HostHomeOpened());
   }
 
+  /// The snackbar line for [s.notice].
+  String _noticeText(BuildContext context, HostHomeState s) {
+    final words = context.l10n.stays;
+    return switch (s.notice!) {
+      HostHomeNotice.failed => staysFailureMessage(
+        context.l10n,
+        s.noticeFailure,
+        fallback: context.l10n.common.somethingBroke,
+      ),
+      HostHomeNotice.dialerFailed => words.dialerFailed,
+      HostHomeNotice.payoutSaved => words.payoutSaved,
+      HostHomeNotice.paused => words.listingPausedNotice,
+      HostHomeNotice.resumed => words.liveAgain,
+      HostHomeNotice.live => words.liveNow,
+      HostHomeNotice.inReview => words.inReview,
+      HostHomeNotice.accepted => words.bookingAccepted,
+      HostHomeNotice.declined => words.bookingDeclined,
+      HostHomeNotice.checkedIn => words.guestCheckedIn,
+      HostHomeNotice.cancelled => words.bookingCancelledByHost,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.stays;
     return MultiBlocListener(
       listeners: [
         BlocListener<HostHomeBloc, HostHomeState>(
-          listenWhen: (a, b) => a.tick != b.tick && b.notice.isNotEmpty,
+          listenWhen: (a, b) => a.tick != b.tick && b.notice != null,
           listener: (context, s) => ScaffoldMessenger.of(
             context,
-          ).showSnackBar(SnackBar(content: Text(s.notice))),
+          ).showSnackBar(SnackBar(content: Text(_noticeText(context, s)))),
         ),
       ],
       child: Scaffold(
@@ -61,9 +87,12 @@ class _HostHomeView extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: AppColors.surface,
           iconTheme: const IconThemeData(color: AppColors.fg),
-          title: const Text(
-            'Host your home',
-            style: TextStyle(color: AppColors.fg, fontWeight: FontWeight.w700),
+          title: Text(
+            words.hostYourHome,
+            style: const TextStyle(
+              color: AppColors.fg,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         body: MelaBackground(
@@ -78,7 +107,11 @@ class _HostHomeView extends StatelessWidget {
               }
               if (s.status == HostHomeStatus.failure) {
                 return ReloadWidget(
-                  errorMessage: s.failure?.message ?? 'Couldn’t load',
+                  errorMessage: staysFailureMessage(
+                    context.l10n,
+                    s.failure,
+                    fallback: words.loadHostingFailed,
+                  ),
                   onReload: () => bloc.add(const HostHomeOpened()),
                 );
               }
@@ -99,27 +132,26 @@ class _HostHomeView extends StatelessWidget {
                       const SizedBox(height: 14),
                     ],
                     if (s.requests.isNotEmpty) ...[
-                      _label(context, 'NEW REQUESTS — ANSWER WITHIN 24 HOURS'),
+                      _label(context, words.newRequests),
                       for (final b in s.requests) _booking(context, s, b),
                       const SizedBox(height: 8),
                     ],
                     if (s.upcoming.isNotEmpty) ...[
-                      _label(context, 'UPCOMING GUESTS'),
+                      _label(context, words.upcomingGuests),
                       for (final b in s.upcoming) _booking(context, s, b),
                       const SizedBox(height: 8),
                     ],
                     if (s.pastWithReviews.isNotEmpty) ...[
-                      _label(context, 'PAST GUESTS — REVIEWS'),
+                      _label(context, words.pastGuestsReviews),
                       for (final b in s.pastWithReviews) _past(context, b),
                       const SizedBox(height: 8),
                     ],
-                    _label(context, 'YOUR LISTINGS'),
+                    _label(context, words.yourListings),
                     if (s.listings.isEmpty)
                       MelaCard(
                         padding: const EdgeInsets.all(16),
                         child: Text(
-                          'List a spare room or your whole place. Overnight '
-                          'stays only; you set the price, rules and dates.',
+                          words.noListingsYet,
                           style: MelaText.muted(context),
                         ),
                       ),
@@ -127,7 +159,7 @@ class _HostHomeView extends StatelessWidget {
                     const SizedBox(height: 12),
                     MelaButton(
                       key: const Key('host_addListing'),
-                      label: 'Add a listing',
+                      label: words.addListing,
                       icon: Icons.add_home_rounded,
                       onPressed: () {
                         final city = context.read<LocationBloc>().state.city;
@@ -146,11 +178,7 @@ class _HostHomeView extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
                     Text(
-                      'Rasa keeps ${s.earnings.commissionPercent}% of each stay. '
-                      'Your share is paid after the guest checks out. Some '
-                      'states ask homestays to register and to report guests '
-                      '(foreign guests need Form C within 24 hours) — '
-                      'check your local rules.',
+                      words.hostTerms(s.earnings.commissionPercent),
                       style: MelaText.muted(context, size: 11),
                     ),
                   ],
@@ -165,10 +193,11 @@ class _HostHomeView extends StatelessWidget {
 
   Widget _label(BuildContext context, String t) => Padding(
     padding: const EdgeInsets.only(bottom: 8, top: 4),
-    child: Text(t, style: MelaText.muted(context, size: 12)),
+    child: Text(t.toUpperCase(), style: MelaText.muted(context, size: 12)),
   );
 
   Widget _verifySteps(BuildContext context, HostStatus st) {
+    final words = context.l10n.stays;
     Widget step(Key key, bool done, String title, String sub, Widget page) =>
         ListTile(
           key: key,
@@ -196,28 +225,24 @@ class _HostHomeView extends StatelessWidget {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Verify once to go live', style: MelaText.h3(context)),
-          Text(
-            'Guests are trusting your home and you’re trusting them. A person '
-            'at Rasa checks both — it’s free.',
-            style: MelaText.muted(context, size: 12),
-          ),
+          Text(words.verifyOnceToGoLive, style: MelaText.h3(context)),
+          Text(words.verifyWhy, style: MelaText.muted(context, size: 12)),
           step(
             const Key('host_stepSelfie'),
             st.selfieVerified,
-            '1. Selfie check',
-            '30 seconds — copy a pose',
+            words.stepSelfie,
+            words.stepSelfieHint,
             const VerifyPage(),
           ),
           step(
             const Key('host_stepId'),
             st.idVerified,
-            '2. Government ID',
-            'Photo deleted after the check',
+            words.stepId,
+            words.stepIdHint,
             const IdVerifyPage(),
           ),
           Text(
-            'You can fill in your listing now and publish once both are ✓.',
+            words.verifyThenPublish,
             style: MelaText.muted(context, size: 11),
           ),
         ],
@@ -246,15 +271,16 @@ class _HostHomeView extends StatelessWidget {
       padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
       child: Row(
         children: [
-          cell('Upcoming', e.upcomingMinor),
-          cell('Due to you', e.dueMinor),
-          cell('Paid', e.paidMinor),
+          cell(context.l10n.stays.earningsUpcoming, e.upcomingMinor),
+          cell(context.l10n.stays.earningsDue, e.dueMinor),
+          cell(context.l10n.stays.earningsPaid, e.paidMinor),
         ],
       ),
     );
   }
 
   Widget _payout(BuildContext context, HostHomeState s) {
+    final words = context.l10n.stays;
     final p = s.hostStatus.payout;
     final busy = s.busyId == HostHomeBloc.payoutBusyId;
     return MelaCard(
@@ -274,9 +300,7 @@ class _HostHomeView extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  p.isSet
-                      ? 'Paid to ${p.upiId}'
-                      : 'Add your UPI ID to get paid',
+                  p.isSet ? words.paidTo(p.upiId) : words.addUpiToGetPaid,
                   key: const Key('host_payoutTitle'),
                   style: const TextStyle(
                     color: AppColors.fg,
@@ -284,9 +308,7 @@ class _HostHomeView extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  p.isSet
-                      ? p.accountName
-                      : 'Your share is sent here after each checkout.',
+                  p.isSet ? p.accountName : words.payoutAfterCheckout,
                   style: MelaText.muted(context, size: 12),
                 ),
               ],
@@ -312,7 +334,7 @@ class _HostHomeView extends StatelessWidget {
                     if (next != null) bloc.add(HostPayoutSaved(next));
                   },
                   child: Text(
-                    p.isSet ? 'Change' : 'Add',
+                    p.isSet ? words.change : words.add,
                     style: const TextStyle(color: AppColors.accent),
                   ),
                 ),
@@ -322,6 +344,7 @@ class _HostHomeView extends StatelessWidget {
   }
 
   Widget _listing(BuildContext context, HostHomeState s, HostListing l) {
+    final words = context.l10n.stays;
     final bloc = context.read<HostHomeBloc>();
     final busy = s.busyId == l.id;
     return Padding(
@@ -352,7 +375,7 @@ class _HostHomeView extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        l.draft.title.isEmpty ? 'Untitled' : l.draft.title,
+                        l.draft.title.isEmpty ? words.untitled : l.draft.title,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -361,12 +384,15 @@ class _HostHomeView extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${inr(l.draft.pricePerNightMinor)} / night · ${l.bookingCount} booking${l.bookingCount == 1 ? '' : 's'}',
+                        [
+                          words.pricePerNight(inr(l.draft.pricePerNightMinor)),
+                          words.bookingCount(l.bookingCount),
+                        ].join(' · '),
                         style: MelaText.muted(context, size: 12),
                       ),
                       const SizedBox(height: 4),
                       MelaPill(
-                        label: l.status.label,
+                        label: words.listingStatus(l.status),
                         tone: l.status == StayListingStatus.live
                             ? PillTone.leaf
                             : l.status == StayListingStatus.suspended
@@ -392,7 +418,7 @@ class _HostHomeView extends StatelessWidget {
                 Expanded(
                   child: MelaButton(
                     key: Key('host_edit_${l.id}'),
-                    label: 'Edit',
+                    label: words.edit,
                     style: MelaButtonStyle.line,
                     height: 40,
                     onPressed: () =>
@@ -404,7 +430,7 @@ class _HostHomeView extends StatelessWidget {
                   Expanded(
                     child: MelaButton(
                       key: Key('host_publish_${l.id}'),
-                      label: 'Publish',
+                      label: words.publish,
                       height: 40,
                       isLoading: busy,
                       onPressed: () =>
@@ -417,8 +443,8 @@ class _HostHomeView extends StatelessWidget {
                     child: MelaButton(
                       key: Key('host_pause_${l.id}'),
                       label: l.status == StayListingStatus.live
-                          ? 'Pause'
-                          : 'Resume',
+                          ? words.pause
+                          : words.resume,
                       style: MelaButtonStyle.line,
                       height: 40,
                       isLoading: busy,
@@ -440,6 +466,7 @@ class _HostHomeView extends StatelessWidget {
 
   /// A finished stay: review the guest, see what they said about the home.
   Widget _past(BuildContext context, HostBooking b) {
+    final words = context.l10n.stays;
     final r = b.review;
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -457,14 +484,14 @@ class _HostHomeView extends StatelessWidget {
               ),
             ),
             Text(
-              stayRange(b.checkIn, b.checkOut),
+              words.stayRange(b.checkIn, b.checkOut),
               style: MelaText.muted(context, size: 12),
             ),
             if (r.canReview) ...[
               const SizedBox(height: 8),
               MelaButton(
                 key: Key('host_review_${b.id}'),
-                label: 'Review ${b.guestFirstName}',
+                label: words.reviewGuest(b.guestFirstName),
                 style: MelaButtonStyle.line,
                 height: 40,
                 onPressed: () async {
@@ -474,9 +501,9 @@ class _HostHomeView extends StatelessWidget {
                     context,
                     target: ReviewTarget.guest,
                     id: b.id,
-                    title: 'How was ${b.guestFirstName}?',
+                    title: words.howWasGuest(b.guestFirstName),
                     subtitle:
-                        '${b.stayTitle} · ${stayRange(b.checkIn, b.checkOut)}',
+                        '${b.stayTitle} · ${words.stayRange(b.checkIn, b.checkOut)}',
                   );
                   if (saved == null) return;
                   bloc.add(const HostHomeOpened());
@@ -484,8 +511,8 @@ class _HostHomeView extends StatelessWidget {
                     SnackBar(
                       content: Text(
                         saved.publishedAt != null
-                            ? 'Thanks! Both reviews are public now ⭐'
-                            : 'Thanks! It shows once the guest reviews too, or in 14 days.',
+                            ? words.reviewsPublic
+                            : words.reviewShowsAfterGuest,
                       ),
                     ),
                   );
@@ -496,15 +523,18 @@ class _HostHomeView extends StatelessWidget {
               const SizedBox(height: 8),
               Text(
                 r.mine!.publishedAt == null
-                    ? 'You rated ${b.guestFirstName} ${'★' * r.mine!.rating} — hidden until they review too'
-                    : 'You rated ${b.guestFirstName} ${'★' * r.mine!.rating}',
+                    ? words.youRatedHidden(
+                        b.guestFirstName,
+                        '★' * r.mine!.rating,
+                      )
+                    : words.youRated(b.guestFirstName, '★' * r.mine!.rating),
                 style: MelaText.muted(context, size: 12),
               ),
             ],
             if (r.theirs != null) ...[
               const SizedBox(height: 10),
               Text(
-                'What ${b.guestFirstName} said about your home',
+                words.guestSaidAboutHome(b.guestFirstName),
                 style: MelaText.muted(context, size: 12),
               ),
               const SizedBox(height: 6),
@@ -517,6 +547,7 @@ class _HostHomeView extends StatelessWidget {
   }
 
   Widget _booking(BuildContext context, HostHomeState s, HostBooking b) {
+    final words = context.l10n.stays;
     final bloc = context.read<HostHomeBloc>();
     final busy = s.busyId == b.id;
     return Padding(
@@ -528,25 +559,31 @@ class _HostHomeView extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Text(
-              '${b.guestFirstName}${b.guestVerified ? ' ✓' : ''} · ${b.guests} guest${b.guests == 1 ? '' : 's'}',
+              '${b.guestFirstName}${b.guestVerified ? ' ✓' : ''} · ${words.guestCount(b.guests)}',
               style: const TextStyle(
                 color: AppColors.fg,
                 fontWeight: FontWeight.w700,
               ),
             ),
             Text(
-              '${b.stayTitle} · ${stayRange(b.checkIn, b.checkOut)}',
+              '${b.stayTitle} · ${words.stayRange(b.checkIn, b.checkOut)}',
               style: MelaText.muted(context, size: 12),
             ),
             Text(
               b.guestRatingCount > 0
-                  ? '★ ${b.guestRatingAvg.toStringAsFixed(1)} from ${b.guestRatingCount} host${b.guestRatingCount == 1 ? '' : 's'}'
-                  : 'New guest — no host reviews yet',
+                  ? words.guestRating(
+                      b.guestRatingAvg.toStringAsFixed(1),
+                      b.guestRatingCount,
+                    )
+                  : words.newGuestNoReviews,
               key: Key('host_guestRating_${b.id}'),
               style: MelaText.muted(context, size: 12),
             ),
             Text(
-              'You earn ${inr(b.hostEarningMinor)} · ${b.status.label}',
+              [
+                words.youEarn(inr(b.hostEarningMinor)),
+                words.tripStatus(b.status),
+              ].join(' · '),
               style: MelaText.muted(context, size: 12),
             ),
             if (b.note.isNotEmpty)
@@ -564,7 +601,7 @@ class _HostHomeView extends StatelessWidget {
                   Expanded(
                     child: MelaButton(
                       key: Key('host_decline_${b.id}'),
-                      label: 'Decline',
+                      label: words.decline,
                       style: MelaButtonStyle.line,
                       height: 40,
                       onPressed: busy
@@ -572,9 +609,9 @@ class _HostHomeView extends StatelessWidget {
                           : () async {
                               final reason = await _ReasonSheet.show(
                                 context,
-                                title: 'Decline this request?',
-                                hint: 'Optional: tell the guest why',
-                                action: 'Decline — full refund',
+                                title: words.declineQuestion,
+                                hint: words.declineReasonHint,
+                                action: words.declineFullRefund,
                                 required: false,
                               );
                               if (reason != null) {
@@ -587,7 +624,7 @@ class _HostHomeView extends StatelessWidget {
                   Expanded(
                     child: MelaButton(
                       key: Key('host_accept_${b.id}'),
-                      label: 'Accept',
+                      label: words.accept,
                       height: 40,
                       isLoading: busy,
                       onPressed: () => bloc.add(HostBookingAccepted(b.id)),
@@ -601,7 +638,7 @@ class _HostHomeView extends StatelessWidget {
                   if (b.guestPhone.isNotEmpty)
                     Expanded(
                       child: MelaButton(
-                        label: 'Call',
+                        label: words.call,
                         icon: Icons.call_rounded,
                         style: MelaButtonStyle.line,
                         height: 40,
@@ -613,7 +650,7 @@ class _HostHomeView extends StatelessWidget {
                   Expanded(
                     child: MelaButton(
                       key: Key('host_checkIn_${b.id}'),
-                      label: 'Check in',
+                      label: words.checkIn,
                       height: 40,
                       isLoading: busy,
                       onPressed: () async {
@@ -625,7 +662,7 @@ class _HostHomeView extends StatelessWidget {
                     ),
                   ),
                   IconButton(
-                    tooltip: 'Cancel this stay',
+                    tooltip: words.cancelThisStay,
                     icon: const Icon(
                       Icons.more_vert_rounded,
                       color: AppColors.muted,
@@ -633,9 +670,9 @@ class _HostHomeView extends StatelessWidget {
                     onPressed: () async {
                       final reason = await _ReasonSheet.show(
                         context,
-                        title: 'Cancel this confirmed stay?',
-                        hint: 'Tell the guest why (required)',
-                        action: 'Cancel — guest fully refunded',
+                        title: words.hostCancelQuestion,
+                        hint: words.hostCancelReasonHint,
+                        action: words.hostCancelFullRefund,
                         required: true,
                       );
                       if (reason != null) {
@@ -652,7 +689,6 @@ class _HostHomeView extends StatelessWidget {
   }
 }
 
-/// Ask for the guest's 4-digit check-in code.
 /// UPI ID + the name on the account; null when dismissed.
 class _PayoutSheet extends StatefulWidget {
   const _PayoutSheet(this.current);
@@ -681,6 +717,7 @@ class _PayoutSheetState extends State<_PayoutSheet> {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.stays;
     return Padding(
       padding: EdgeInsets.fromLTRB(
         20,
@@ -692,21 +729,16 @@ class _PayoutSheetState extends State<_PayoutSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Where should we pay you?', style: MelaText.h3(context)),
+          Text(words.payoutTitle, style: MelaText.h3(context)),
           const SizedBox(height: 4),
-          Text(
-            'Your share of each stay is sent to this UPI ID after the guest '
-            'checks out. Check it twice — money sent to a wrong ID is hard '
-            'to get back.',
-            style: MelaText.muted(context, size: 12),
-          ),
+          Text(words.payoutBody, style: MelaText.muted(context, size: 12)),
           const SizedBox(height: 12),
           KeyedSubtree(
             key: const Key('host_payoutUpiField'),
             child:
                 UniversalFormField(
                   fieldType: UFFType.text,
-                  label: 'UPI ID',
+                  label: words.upiId,
                   initialValue: _upi,
                   onChanged: (v) => setState(() {
                     _upi = '${v ?? ''}'.trim();
@@ -714,11 +746,11 @@ class _PayoutSheetState extends State<_PayoutSheet> {
                   }),
                 ).build(
                   textInputConfig: TextInputConfig(
-                    hintText: 'name@okaxis',
+                    hintText: words.upiIdHint,
                     textInputType: TextInputType.emailAddress,
                     maxLength: 120,
                     errorText: _touched && _upi.isNotEmpty && !_upiOk
-                        ? 'That doesn’t look like a UPI ID (name@bank)'
+                        ? words.upiIdInvalid
                         : null,
                   ),
                 ),
@@ -729,12 +761,12 @@ class _PayoutSheetState extends State<_PayoutSheet> {
             child:
                 UniversalFormField(
                   fieldType: UFFType.text,
-                  label: 'Name on the account',
+                  label: words.accountName,
                   initialValue: _name,
                   onChanged: (v) => setState(() => _name = '${v ?? ''}'),
                 ).build(
                   textInputConfig: TextInputConfig(
-                    hintText: 'As your bank shows it',
+                    hintText: words.accountNameHint,
                     maxLength: 80,
                   ),
                 ),
@@ -742,7 +774,7 @@ class _PayoutSheetState extends State<_PayoutSheet> {
           const SizedBox(height: 12),
           MelaButton(
             key: const Key('host_payoutSave'),
-            label: 'Save',
+            label: context.l10n.common.save,
             onPressed: _ok
                 ? () => Navigator.of(context).pop(
                     HostPayout(upiId: _upi.trim(), accountName: _name.trim()),
@@ -755,6 +787,7 @@ class _PayoutSheetState extends State<_PayoutSheet> {
   }
 }
 
+/// Ask for the guest's 4-digit check-in code; null when dismissed.
 class _CodeSheet extends StatefulWidget {
   const _CodeSheet();
 
@@ -787,10 +820,10 @@ class _CodeSheetState extends State<_CodeSheet> {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Guest’s check-in code', style: MelaText.h3(context)),
+          Text(context.l10n.stays.guestCodeTitle, style: MelaText.h3(context)),
           const SizedBox(height: 4),
           Text(
-            'Ask the guest for the 4 digits on their trip screen.',
+            context.l10n.stays.guestCodeBody,
             style: MelaText.muted(context, size: 12),
           ),
           const SizedBox(height: 12),
@@ -799,7 +832,7 @@ class _CodeSheetState extends State<_CodeSheet> {
             child:
                 UniversalFormField(
                   fieldType: UFFType.text,
-                  label: 'Code',
+                  label: context.l10n.stays.codeLabel,
                   initialValue: '',
                   onChanged: (v) => setState(() => _code = '${v ?? ''}'),
                 ).build(
@@ -814,7 +847,7 @@ class _CodeSheetState extends State<_CodeSheet> {
           const SizedBox(height: 12),
           MelaButton(
             key: const Key('host_codeConfirm'),
-            label: 'Check in',
+            label: context.l10n.stays.checkIn,
             onPressed: _code.length == 4
                 ? () => Navigator.of(context).pop(_code)
                 : null,
@@ -881,7 +914,7 @@ class _ReasonSheetState extends State<_ReasonSheet> {
           const SizedBox(height: 12),
           UniversalFormField(
             fieldType: UFFType.text,
-            label: 'Reason',
+            label: context.l10n.stays.reason,
             initialValue: '',
             onChanged: (v) => setState(() => _reason = '${v ?? ''}'),
           ).build(

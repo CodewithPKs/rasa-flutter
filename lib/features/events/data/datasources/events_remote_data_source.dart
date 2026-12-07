@@ -155,7 +155,8 @@ class EventsRemoteDataSourceImpl implements EventsRemoteDataSource {
       final p = _m(j['profile']);
       final photos = (p['photos'] as List<dynamic>? ?? const []);
       return NearbyPerson(
-        name: (p['name'] ?? 'Someone').toString(),
+        // No name stays empty: the page names them in the app language.
+        name: (p['name'] ?? '').toString(),
         distanceMeters: (j['distanceMeters'] as num? ?? 0).toInt(),
         job: (p['job'] ?? '').toString(),
         photo: photos.isEmpty

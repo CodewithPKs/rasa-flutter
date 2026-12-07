@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 
 import '../theme/app_theme.dart';
 import 'buttons/circle_icon_button.dart';
@@ -19,7 +20,7 @@ class PageHeader extends StatelessWidget {
     this.subtitle,
     this.subtitleKey,
     this.backKey,
-    this.backTooltip = 'Back',
+    this.backTooltip,
     this.trailing,
     this.bottom,
   });
@@ -33,7 +34,9 @@ class PageHeader extends StatelessWidget {
   final String? subtitle;
   final Key? subtitleKey;
   final Key? backKey;
-  final String backTooltip;
+
+  /// Null reads "Back" in the app language.
+  final String? backTooltip;
 
   /// Shown at the end of the row.
   final Widget? trailing;
@@ -92,7 +95,7 @@ class PageHeader extends StatelessWidget {
                 CircleIconButton(
                   key: backKey,
                   icon: Icons.arrow_back_rounded,
-                  tooltip: backTooltip,
+                  tooltip: backTooltip ?? context.l10n.common.back,
                   size: _backButtonSize,
                   onPressed: onBack,
                 ),

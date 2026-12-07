@@ -2,11 +2,15 @@ part of 'events_list_bloc.dart';
 
 enum EventsListStatus { initial, loading, ready, failure }
 
+/// The filter value meaning "every city". It is a code, never shown: the
+/// page labels its chip in the app language.
+const allCitiesFilter = 'All';
+
 class EventsListState extends Equatable {
   const EventsListState({
     this.status = EventsListStatus.initial,
     this.events = const [],
-    this.filter = 'All',
+    this.filter = allCitiesFilter,
     this.failure,
   });
 

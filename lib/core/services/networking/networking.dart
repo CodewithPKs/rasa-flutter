@@ -7,7 +7,9 @@ import 'package:dio/dio.dart';
 import 'package:flutter/foundation.dart' show kDebugMode;
 import 'package:rasa/core/app/api/api_response.dart';
 import 'package:rasa/core/app/exceptions/app_exceptions.dart';
+import 'package:rasa/core/l10n/app_language.dart';
 import 'package:rasa/core/repositories/base_api_repository.dart';
+import 'package:rasa/core/services/pref_utils.dart';
 import 'package:rasa/core/services/secure_storage/secure_storage.dart';
 import 'package:rasa/core/services/session_events.dart';
 import 'package:rasa/core/utils/string_constants.dart';
@@ -84,11 +86,17 @@ class NetworkingService extends BaseApiRepo implements Networking {
   /// app keeps no token; then no `Authorization` header is ever sent.
   final SecureStorage? _secureStorage;
 
+  /// Holds the app language the user picked, sent as `X-App-Language` so
+  /// the API can answer in it (e.g. Rasa Dost). Null sends no such header.
+  final PrefUtils? _prefs;
+
   NetworkingService({
     this.options,
     SecureStorage? secureStorage,
     SessionEvents? sessionEvents,
-  }) : _secureStorage = secureStorage {
+    PrefUtils? prefs,
+  }) : _secureStorage = secureStorage,
+       _prefs = prefs {
     // Every request printed as a curl command; debug builds only.
     if (kDebugMode) {
       for (final dio in dios.values) {
@@ -131,19 +139,25 @@ class NetworkingService extends BaseApiRepo implements Networking {
   }
 
   /// The app's default headers: a JSON `Content-Type` when there is a body,
-  /// and the saved access token as a bearer when there is one. The token is
-  /// read at request time, so a sign-in or sign-out applies at once.
+  /// the saved access token as a bearer when there is one, and the app
+  /// language as `X-App-Language`. Both are read at request time, so a
+  /// sign-in, sign-out or language switch applies at once.
   Future<Options> _getOptions({
     String? contentType,
     bool hasBody = true,
   }) async {
     final token = await _secureStorage?.read(StringConstants.appAuthToken);
+    final prefs = _prefs;
     return options ??
         Options(
           headers: {
             if (hasBody) 'Content-Type': contentType ?? 'application/json',
             if (token != null && token.isNotEmpty)
               'Authorization': 'Bearer $token',
+            if (prefs != null)
+              'X-App-Language': AppLanguage.fromCode(
+                prefs.getString(key: StringConstants.appLanguage),
+              ).code,
           },
         );
   }

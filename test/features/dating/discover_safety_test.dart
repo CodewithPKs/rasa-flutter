@@ -110,7 +110,9 @@ void main() {
     final s = await bloc.stream.firstWhere((s) => s.noticeTick == 1);
     expect(s.index, 0); // Isha is back on top
     expect(s.noticeUpsell, isTrue);
-    expect(s.notice, 'Aaj ke 25 likes ho gaye');
+    // The bloc keeps the failure; the page shows the server's own words.
+    expect(s.notice, isA<ServerFailure>());
+    expect(s.notice?.message, 'Aaj ke 25 likes ho gaye');
     await bloc.close();
   });
 

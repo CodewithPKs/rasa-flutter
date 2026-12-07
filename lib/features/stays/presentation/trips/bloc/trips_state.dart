@@ -2,6 +2,21 @@ part of 'trips_bloc.dart';
 
 enum TripsStatus { initial, loading, ready, failure }
 
+/// A one-shot message for the snackbar; the page words it.
+enum TripsNotice {
+  /// The phone couldn't open the dialer.
+  dialerFailed,
+
+  /// The phone couldn't open maps.
+  mapsFailed,
+
+  /// The cancel was refused; [TripsState.noticeFailure] says why.
+  cancelFailed,
+
+  /// Cancelled; [TripsState.trip] has the refund, if any.
+  cancelled,
+}
+
 class TripsState extends Equatable {
   const TripsState({
     this.status = TripsStatus.initial,
@@ -9,7 +24,8 @@ class TripsState extends Equatable {
     this.trip,
     this.busy = false,
     this.failure,
-    this.notice = '',
+    this.notice,
+    this.noticeFailure,
     this.tick = 0,
   });
 
@@ -22,7 +38,10 @@ class TripsState extends Equatable {
   final Failure? failure;
 
   /// One-shot message; [tick] changes every time.
-  final String notice;
+  final TripsNotice? notice;
+
+  /// The failure behind [notice], when it has one.
+  final Failure? noticeFailure;
   final int tick;
 
   List<Trip> get upcoming => trips.where((t) => t.status.upcoming).toList();
@@ -34,7 +53,8 @@ class TripsState extends Equatable {
     Trip? Function()? trip,
     bool? busy,
     Failure? Function()? failure,
-    String? notice,
+    TripsNotice? notice,
+    Failure? Function()? noticeFailure,
     int? tick,
   }) => TripsState(
     status: status ?? this.status,
@@ -43,9 +63,19 @@ class TripsState extends Equatable {
     busy: busy ?? this.busy,
     failure: failure != null ? failure() : this.failure,
     notice: notice ?? this.notice,
+    noticeFailure: noticeFailure != null ? noticeFailure() : this.noticeFailure,
     tick: tick ?? this.tick,
   );
 
   @override
-  List<Object?> get props => [status, trips, trip, busy, failure, notice, tick];
+  List<Object?> get props => [
+    status,
+    trips,
+    trip,
+    busy,
+    failure,
+    notice,
+    noticeFailure,
+    tick,
+  ];
 }

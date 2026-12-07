@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_tones.dart';
 
 import '../../domain/entities/spa.dart';
 import '../../domain/utils/spa_info.dart';
+import '../utils/spa_hours_words.dart';
 
-/// "Kab aur kahan": today's opening status (tap for the whole week) and the
+/// "When & where": today's opening status (tap for the whole week) and the
 /// address with a copy button. [now] comes in so the status is testable.
 class SpaInfoCard extends StatefulWidget {
   const SpaInfoCard({super.key, required this.spa, required this.now});
@@ -25,7 +27,7 @@ class _SpaInfoCardState extends State<SpaInfoCard> {
     if (!mounted) return;
     ScaffoldMessenger.of(context)
       ..hideCurrentSnackBar()
-      ..showSnackBar(const SnackBar(content: Text('Address copied 📋')));
+      ..showSnackBar(SnackBar(content: Text(context.l10n.spa.addressCopied)));
   }
 
   @override
@@ -33,6 +35,7 @@ class _SpaInfoCardState extends State<SpaInfoCard> {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
     final tones = AppTones.of(context);
+    final words = context.l10n.spa;
     final spa = widget.spa;
     final status = openStatus(spa.workingHours, widget.now);
     final everyDay = sameEveryDay(spa.workingHours);
@@ -67,7 +70,7 @@ class _SpaInfoCardState extends State<SpaInfoCard> {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           Text(
-                            status.label,
+                            openStatusText(status, words),
                             style: text.bodyMedium?.copyWith(
                               color: statusColor,
                               fontWeight: FontWeight.w700,
@@ -75,7 +78,9 @@ class _SpaInfoCardState extends State<SpaInfoCard> {
                           ),
                           if (!_week)
                             Text(
-                              everyDay ?? 'Tap for all days',
+                              everyDay == null
+                                  ? words.tapForAllDays
+                                  : words.everyDay(hoursText(everyDay, words)),
                               style: text.bodySmall?.copyWith(
                                 color: scheme.onSurfaceVariant,
                               ),
@@ -95,12 +100,12 @@ class _SpaInfoCardState extends State<SpaInfoCard> {
                                     SizedBox(
                                       width: 48,
                                       child: Text(
-                                        row.$1,
+                                        apiWeekdayShort(row.weekday),
                                         style: text.bodySmall?.copyWith(
-                                          color: row.$3
+                                          color: row.isToday
                                               ? scheme.onSurface
                                               : scheme.onSurfaceVariant,
-                                          fontWeight: row.$3
+                                          fontWeight: row.isToday
                                               ? FontWeight.w800
                                               : FontWeight.w500,
                                         ),
@@ -108,12 +113,12 @@ class _SpaInfoCardState extends State<SpaInfoCard> {
                                     ),
                                     Expanded(
                                       child: Text(
-                                        row.$2,
+                                        hoursText(row.hours, words),
                                         style: text.bodySmall?.copyWith(
-                                          color: row.$3
+                                          color: row.isToday
                                               ? scheme.onSurface
                                               : scheme.onSurfaceVariant,
-                                          fontWeight: row.$3
+                                          fontWeight: row.isToday
                                               ? FontWeight.w800
                                               : FontWeight.w500,
                                         ),
@@ -154,7 +159,7 @@ class _SpaInfoCardState extends State<SpaInfoCard> {
                   ),
                   IconButton(
                     key: const Key('spaInfo_copyAddress'),
-                    tooltip: 'Copy address',
+                    tooltip: words.copyAddress,
                     onPressed: () => _copy(address),
                     icon: Icon(
                       Icons.copy_rounded,

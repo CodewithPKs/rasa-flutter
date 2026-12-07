@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
@@ -11,6 +12,7 @@ import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/core/widgets/reload_widget.dart';
 
 import '../../../domain/entities/verification_entities.dart';
+import '../../utils/verification_failure_message.dart';
 import '../bloc/verify_bloc.dart';
 
 /// "Get verified ✓": copy a random pose in a live selfie; a person at Rasa
@@ -49,15 +51,20 @@ class _VerifyView extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         iconTheme: const IconThemeData(color: AppColors.fg),
-        title: const Text(
-          'Get verified',
-          style: TextStyle(color: AppColors.fg, fontWeight: FontWeight.w700),
+        title: Text(
+          context.l10n.verification.selfieTitle,
+          style: const TextStyle(
+            color: AppColors.fg,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       body: MelaBackground(
         child: BlocBuilder<VerifyBloc, VerifyState>(
           builder: (context, state) {
             final bloc = context.read<VerifyBloc>();
+            final words = context.l10n.verification;
+            final failure = state.failure;
             if (state.status == VerifyPageStatus.loading ||
                 state.status == VerifyPageStatus.initial) {
               return const Center(
@@ -66,7 +73,9 @@ class _VerifyView extends StatelessWidget {
             }
             if (state.status == VerifyPageStatus.failure) {
               return ReloadWidget(
-                errorMessage: state.failure?.message ?? 'Could not load',
+                errorMessage: failure == null
+                    ? words.loadFailed
+                    : verificationFailureMessage(failure, context.l10n),
                 onReload: () => bloc.add(const VerifyOpened()),
               );
             }
@@ -80,9 +89,8 @@ class _VerifyView extends StatelessWidget {
                     key: const Key('verify_done'),
                     icon: Icons.verified_rounded,
                     color: AppColors.leaf,
-                    title: 'You’re verified ✅',
-                    body:
-                        'The badge shows on your profile, in Discover and in chat.',
+                    title: words.verifiedTitle,
+                    body: words.verifiedBody,
                   )
                 else if (selfie.pending)
                   _statusCard(
@@ -90,10 +98,8 @@ class _VerifyView extends StatelessWidget {
                     key: const Key('verify_pending'),
                     icon: Icons.hourglass_top_rounded,
                     color: AppColors.accent,
-                    title: 'Being checked',
-                    body:
-                        'A person at Rasa is comparing your selfie with your '
-                        'photos. The badge appears once it’s approved.',
+                    title: words.pendingTitle,
+                    body: words.pendingBody,
                   )
                 else if (state.challenge != null)
                   _capture(context, state)
@@ -104,26 +110,24 @@ class _VerifyView extends StatelessWidget {
                       key: const Key('verify_rejected'),
                       icon: Icons.error_outline_rounded,
                       color: AppColors.danger,
-                      title: 'Not approved',
-                      body: selfie.reason.isEmpty
-                          ? 'Try again with a clear, well-lit selfie.'
-                          : '${selfie.reason}. Try again with a clear, well-lit selfie.',
+                      title: words.notApproved,
+                      body: words.selfieRejected(selfie.reason),
                     ),
                   const SizedBox(height: 8),
                   _intro(context),
                   const SizedBox(height: 16),
                   MelaButton(
                     key: const Key('verify_start'),
-                    label: 'Start — takes 30 seconds',
+                    label: words.start,
                     icon: Icons.camera_front_rounded,
                     isLoading: state.busy,
                     onPressed: () => bloc.add(const VerifyStarted()),
                   ),
                 ],
-                if (state.failure != null) ...[
+                if (failure != null) ...[
                   const SizedBox(height: 12),
                   Text(
-                    state.failure!.message,
+                    verificationFailureMessage(failure, context.l10n),
                     key: const Key('verify_error'),
                     style: const TextStyle(color: AppColors.danger),
                   ),
@@ -137,19 +141,15 @@ class _VerifyView extends StatelessWidget {
   }
 
   Widget _intro(BuildContext context) {
+    final words = context.l10n.verification;
     return MelaCard(
       padding: const EdgeInsets.all(16),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text('Show people you’re real ✓', style: MelaText.h3(context)),
+          Text(words.introTitle, style: MelaText.h3(context)),
           const SizedBox(height: 8),
-          for (final line in const [
-            'We show you a pose. Copy it in a selfie.',
-            'A person at Rasa checks it matches your profile photos.',
-            'Verified profiles get more matches — and it’s free.',
-            'Your selfie is deleted as soon as it’s checked.',
-          ])
+          for (final line in words.introSteps)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
@@ -177,6 +177,7 @@ class _VerifyView extends StatelessWidget {
 
   Widget _capture(BuildContext context, VerifyState state) {
     final bloc = context.read<VerifyBloc>();
+    final words = context.l10n.verification;
     final c = state.challenge!;
     final path = state.photoPath;
     return Column(
@@ -187,7 +188,10 @@ class _VerifyView extends StatelessWidget {
           padding: const EdgeInsets.all(16),
           child: Column(
             children: [
-              Text('Copy this pose', style: MelaText.muted(context, size: 12)),
+              Text(
+                words.copyThisPose,
+                style: MelaText.muted(context, size: 12),
+              ),
               const SizedBox(height: 6),
               Text(
                 c.label,
@@ -212,7 +216,7 @@ class _VerifyView extends StatelessWidget {
               Expanded(
                 child: MelaButton(
                   key: const Key('verify_retake'),
-                  label: 'Retake',
+                  label: words.retake,
                   style: MelaButtonStyle.line,
                   onPressed: state.busy ? null : () => _takeSelfie(context),
                 ),
@@ -221,7 +225,7 @@ class _VerifyView extends StatelessWidget {
               Expanded(
                 child: MelaButton(
                   key: const Key('verify_send'),
-                  label: 'Send',
+                  label: words.send,
                   isLoading: state.busy,
                   onPressed: () => bloc.add(const SelfieSent()),
                 ),
@@ -231,7 +235,7 @@ class _VerifyView extends StatelessWidget {
         ] else
           MelaButton(
             key: const Key('verify_camera'),
-            label: 'Take selfie',
+            label: words.takeSelfie,
             icon: Icons.camera_alt_rounded,
             onPressed: () => _takeSelfie(context),
           ),

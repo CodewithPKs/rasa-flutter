@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
@@ -29,6 +30,7 @@ class SpaBookingConfirmedPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.spa;
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: MelaBackground(
@@ -59,10 +61,10 @@ class SpaBookingConfirmedPage extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 14),
-                    Text('Booking confirmed', style: MelaText.h2(context)),
+                    Text(words.bookingConfirmed, style: MelaText.h2(context)),
                     const SizedBox(height: 6),
                     Text(
-                      'We’ve sent the details by SMS and WhatsApp.',
+                      words.detailsSent,
                       textAlign: TextAlign.center,
                       style: MelaText.muted(context),
                     ),
@@ -74,19 +76,28 @@ class SpaBookingConfirmedPage extends StatelessWidget {
                 padding: const EdgeInsets.all(18),
                 child: Column(
                   children: [
-                    _kv(context, 'Booking ID', booking.code, bold: true),
-                    _kv(context, 'Spa', spaName),
-                    _kv(context, 'Service', '$serviceName · $durationMin min'),
-                    _kv(context, 'When', whenLabel),
-                    _kv(context, 'Where', whereLabel),
+                    _kv(context, words.bookingId, booking.code, bold: true),
+                    _kv(context, words.spa, spaName),
+                    _kv(
+                      context,
+                      words.service,
+                      '$serviceName · ${words.minutes(durationMin)}',
+                    ),
+                    _kv(context, words.when, whenLabel),
+                    _kv(context, words.where, whereLabel),
                     const Divider(color: AppColors.line, height: 20),
-                    _kv(context, 'Paid', _inr(booking.totalMinor), bold: true),
+                    _kv(
+                      context,
+                      words.paid,
+                      _inr(booking.totalMinor),
+                      bold: true,
+                    ),
                   ],
                 ),
               ),
               const SizedBox(height: 18),
               MelaButton(
-                label: 'Back to home',
+                label: words.backToHome,
                 onPressed: () =>
                     Navigator.of(context).popUntil((r) => r.isFirst),
               ),

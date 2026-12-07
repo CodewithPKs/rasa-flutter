@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
@@ -8,7 +9,7 @@ import '../bloc/dost_status_bloc.dart';
 import '../consent/widgets/dost_consent_sheet.dart';
 import '../picker/pages/dost_picker_page.dart';
 
-/// "Akela feel ho raha hai? 💬" — Dost's only way in, at the top of Home.
+/// "Feeling lonely? Talk it out 💬" — Dost's only way in, at the top of Home.
 /// Needs a [DostStatusBloc] above it. Shows only when the server says Dost
 /// is on; after an error it stays hidden and asks again when the app comes
 /// back to the front.
@@ -60,6 +61,7 @@ class _DostHomeCardState extends State<DostHomeCard> {
   @override
   Widget build(BuildContext context) {
     final show = context.select((DostStatusBloc b) => b.state.showCard);
+    final words = context.l10n.dost;
     return AnimatedSize(
       duration: const Duration(milliseconds: 250),
       curve: Curves.easeOut,
@@ -91,15 +93,15 @@ class _DostHomeCardState extends State<DostHomeCard> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          const Text(
-                            'Akela feel ho raha hai? 💬',
-                            style: TextStyle(
+                          Text(
+                            words.homeTitle,
+                            style: const TextStyle(
                               color: AppColors.fg,
                               fontWeight: FontWeight.w700,
                             ),
                           ),
                           Text(
-                            'Dost se baat karo — private, 24×7',
+                            words.homeSubtitle,
                             style: MelaText.muted(context, size: 12),
                           ),
                         ],

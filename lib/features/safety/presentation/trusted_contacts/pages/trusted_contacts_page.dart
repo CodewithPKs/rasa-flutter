@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/form_helper/field_config.dart';
@@ -10,6 +11,7 @@ import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/core/widgets/reload_widget.dart';
 
+import '../../utils/safety_failure_message.dart';
 import '../bloc/trusted_contacts_bloc.dart';
 
 /// Up to 3 people the SOS texts. Pops with the saved list.
@@ -35,7 +37,7 @@ class _TrustedContactsView extends StatelessWidget {
       listenWhen: (a, b) => a.savedTick != b.savedTick && b.saved != null,
       listener: (context, state) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Trusted contacts saved ✅')),
+          SnackBar(content: Text(context.l10n.safety.contactsSaved)),
         );
         Navigator.of(context).pop(state.saved);
       },
@@ -44,15 +46,20 @@ class _TrustedContactsView extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: AppColors.surface,
           iconTheme: const IconThemeData(color: AppColors.fg),
-          title: const Text(
-            'Trusted contacts',
-            style: TextStyle(color: AppColors.fg, fontWeight: FontWeight.w700),
+          title: Text(
+            context.l10n.safety.trustedContacts,
+            style: const TextStyle(
+              color: AppColors.fg,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         body: MelaBackground(
           child: BlocBuilder<TrustedContactsBloc, TrustedContactsState>(
             builder: (context, state) {
               final bloc = context.read<TrustedContactsBloc>();
+              final words = context.l10n.safety;
+              final failure = state.failure;
               if (state.status == TrustedContactsStatus.loading ||
                   state.status == TrustedContactsStatus.initial) {
                 return const Center(
@@ -61,8 +68,9 @@ class _TrustedContactsView extends StatelessWidget {
               }
               if (state.status == TrustedContactsStatus.failure) {
                 return ReloadWidget(
-                  errorMessage:
-                      state.failure?.message ?? 'Could not load your contacts',
+                  errorMessage: failure == null
+                      ? words.contactsLoadFailed
+                      : safetyFailureMessage(failure, context.l10n),
                   onReload: () => bloc.add(const TrustedContactsOpened()),
                 );
               }
@@ -70,9 +78,7 @@ class _TrustedContactsView extends StatelessWidget {
                 padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
                 children: [
                   Text(
-                    'When you hold SOS, the app opens SMS and WhatsApp to these '
-                    'people with your location filled in. They are not told '
-                    'anything until you press send.',
+                    words.trustedContactsExplainer,
                     style: MelaText.muted(context),
                   ),
                   const SizedBox(height: 16),
@@ -84,7 +90,7 @@ class _TrustedContactsView extends StatelessWidget {
                     MelaCard(
                       padding: const EdgeInsets.all(16),
                       child: Text(
-                        'No one added yet. Add a parent, sibling or close friend.',
+                        words.noTrustedContacts,
                         style: MelaText.muted(context),
                       ),
                     ),
@@ -92,15 +98,15 @@ class _TrustedContactsView extends StatelessWidget {
                   if (state.canAdd)
                     MelaButton(
                       key: const Key('trusted_add'),
-                      label: 'Add a person',
+                      label: words.addPerson,
                       icon: Icons.person_add_alt_1_rounded,
                       style: MelaButtonStyle.line,
                       onPressed: () => bloc.add(const TrustedContactAdded()),
                     ),
-                  if (state.failure != null) ...[
+                  if (failure != null) ...[
                     const SizedBox(height: 12),
                     Text(
-                      state.failure!.message,
+                      safetyFailureMessage(failure, context.l10n),
                       key: const Key('trusted_error'),
                       style: const TextStyle(color: AppColors.danger),
                     ),
@@ -108,7 +114,7 @@ class _TrustedContactsView extends StatelessWidget {
                   const SizedBox(height: 20),
                   MelaButton(
                     key: const Key('trusted_save'),
-                    label: 'Save',
+                    label: context.l10n.common.save,
                     isLoading: state.saving,
                     onPressed: state.canSave
                         ? () => bloc.add(const TrustedContactsSaved())
@@ -125,6 +131,7 @@ class _TrustedContactsView extends StatelessWidget {
 
   Widget _row(BuildContext context, ContactDraft r) {
     final bloc = context.read<TrustedContactsBloc>();
+    final words = context.l10n.safety;
     return MelaCard(
       key: ValueKey('trusted_row_${r.id}'),
       padding: const EdgeInsets.fromLTRB(14, 10, 6, 14),
@@ -139,7 +146,7 @@ class _TrustedContactsView extends StatelessWidget {
                   child:
                       UniversalFormField(
                         fieldType: UFFType.text,
-                        label: 'Name',
+                        label: words.contactName,
                         initialValue: r.name,
                         onChanged: (v) => bloc.add(
                           TrustedContactEdited(
@@ -149,7 +156,7 @@ class _TrustedContactsView extends StatelessWidget {
                         ),
                       ).build(
                         textInputConfig: TextInputConfig(
-                          hintText: 'e.g. Mummy',
+                          hintText: words.contactNameHint,
                           maxLength: 40,
                         ),
                       ),
@@ -160,7 +167,7 @@ class _TrustedContactsView extends StatelessWidget {
                   child:
                       UniversalFormField(
                         fieldType: UFFType.text,
-                        label: 'Phone',
+                        label: words.contactPhone,
                         initialValue: r.phone,
                         onChanged: (v) => bloc.add(
                           TrustedContactEdited(
@@ -185,7 +192,7 @@ class _TrustedContactsView extends StatelessWidget {
           ),
           IconButton(
             key: Key('trusted_remove_${r.id}'),
-            tooltip: 'Remove',
+            tooltip: words.removeContact,
             icon: const Icon(Icons.close_rounded, color: AppColors.muted),
             onPressed: () => bloc.add(TrustedContactRemoved(r.id)),
           ),

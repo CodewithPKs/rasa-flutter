@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/widgets/buttons/circle_icon_button.dart';
 import 'package:rasa/core/widgets/buttons/primary_button.dart';
 import 'package:rasa/core/widgets/form_helper/field_config.dart';
@@ -46,12 +47,15 @@ class _LoginPageState extends State<LoginPage> {
         ScaffoldMessenger.of(context)
           ..hideCurrentSnackBar()
           ..showSnackBar(
-            SnackBar(content: Text(authFailureMessage(state.failure!))),
+            SnackBar(
+              content: Text(authFailureMessage(state.failure!, context.l10n)),
+            ),
           );
       },
       child: BlocBuilder<AuthBloc, AuthState>(
         builder: (context, state) {
           final isCode = state.stage == OtpStage.code;
+          final words = context.l10n.auth;
           return Scaffold(
             body: SafeArea(
               child: SingleChildScrollView(
@@ -65,7 +69,7 @@ class _LoginPageState extends State<LoginPage> {
                         child: CircleIconButton(
                           key: const Key('login_backButton'),
                           icon: Icons.arrow_back,
-                          tooltip: 'Back',
+                          tooltip: context.l10n.common.back,
                           onPressed: () => context.read<AuthBloc>().add(
                             const AuthCodeBackPressed(),
                           ),
@@ -82,9 +86,7 @@ class _LoginPageState extends State<LoginPage> {
                     ),
                     const SizedBox(height: 8),
                     Text(
-                      isCode
-                          ? 'WhatsApp pe code bheja hai +$_e164 pe 📲'
-                          : 'Spa, parties aur dates — sab ek app mein ✨',
+                      isCode ? words.codeSentTo('+$_e164') : words.tagline,
                       textAlign: TextAlign.center,
                       style: Theme.of(context).textTheme.bodyMedium,
                     ),
@@ -104,6 +106,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Widget _phoneStage(BuildContext context, AuthState state) {
+    final words = context.l10n.auth;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -112,12 +115,12 @@ class _LoginPageState extends State<LoginPage> {
           child:
               UniversalFormField(
                 fieldType: UFFType.phone,
-                label: 'Phone number',
+                label: words.phoneLabel,
                 withTitle: true,
                 onChanged: (val) => _nationalNumber = (val ?? '').toString(),
               ).build(
                 textInputConfig: TextInputConfig(
-                  hintText: 'WhatsApp number',
+                  hintText: words.phoneHint,
                   initialCountryCode: 'IN',
                   onCountryChanged: (dial) =>
                       _dialCode = dial.replaceAll('+', ''),
@@ -127,7 +130,7 @@ class _LoginPageState extends State<LoginPage> {
         const SizedBox(height: 24),
         PrimaryButton(
           key: const Key('login_sendOtpButton'),
-          label: 'OTP bhejo 🚀',
+          label: words.sendOtp,
           isLoading: state.submitting,
           onPressed: _sendOtp,
         ),
@@ -136,6 +139,7 @@ class _LoginPageState extends State<LoginPage> {
   }
 
   Widget _codeStage(BuildContext context, AuthState state) {
+    final words = context.l10n.auth;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -144,7 +148,7 @@ class _LoginPageState extends State<LoginPage> {
           child:
               UniversalFormField(
                 fieldType: UFFType.otp,
-                label: 'Verification code',
+                label: words.codeLabel,
                 withTitle: true,
                 onChanged: (val) => _code = (val ?? '').toString(),
               ).build(
@@ -161,7 +165,7 @@ class _LoginPageState extends State<LoginPage> {
         if (state.devCode != null) ...[
           const SizedBox(height: 12),
           Text(
-            'Dev code: ${state.devCode}',
+            words.devCode(state.devCode!),
             textAlign: TextAlign.center,
             style: Theme.of(context).textTheme.bodySmall,
           ),
@@ -173,12 +177,12 @@ class _LoginPageState extends State<LoginPage> {
           onChanged: (v) => setState(() => _ageConfirmed = v ?? false),
           controlAffinity: ListTileControlAffinity.leading,
           contentPadding: EdgeInsets.zero,
-          title: const Text('I confirm I am 18 years or older.'),
+          title: Text(words.ageConfirm),
         ),
         const SizedBox(height: 16),
         PrimaryButton(
           key: const Key('login_verifyButton'),
-          label: 'Verify kar, chalo 🎉',
+          label: words.verify,
           isLoading: state.submitting,
           onPressed: _ageConfirmed ? _verify : null,
         ),
@@ -190,7 +194,7 @@ class _LoginPageState extends State<LoginPage> {
               : () => context.read<AuthBloc>().add(
                   const AuthOtpResendRequested(),
                 ),
-          child: const Text('Code nahi aaya? Dobara bhejo'),
+          child: Text(words.resend),
         ),
       ],
     );

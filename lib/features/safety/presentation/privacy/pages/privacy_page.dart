@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
+import 'package:rasa/core/l10n/strings/safety_strings.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
@@ -8,6 +10,7 @@ import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/core/widgets/reload_widget.dart';
 
 import '../../../domain/entities/safety_entities.dart';
+import '../../utils/safety_failure_message.dart';
 import '../bloc/privacy_bloc.dart';
 
 /// "Privacy & visibility": who sees my photos and profile, who messages
@@ -27,36 +30,43 @@ class PrivacyPage extends StatelessWidget {
 class _PrivacyView extends StatelessWidget {
   const _PrivacyView();
 
-  static const _copy = <PrivacySwitch, (String, String)>{
-    PrivacySwitch.hidePhotosUntilMatch: (
-      'Hide my photos until we match',
-      'People see your name, age and vibe. Photos unlock only after you both like each other.',
-    ),
-    PrivacySwitch.incognito: (
-      'Incognito',
-      'Only people you have liked can see you in Discover.',
-    ),
-    PrivacySwitch.firstMoveOnly: (
-      'I message first',
-      'After a match, the chat opens only when you send the first message.',
-    ),
-    PrivacySwitch.verifiedOnly: (
-      'Verified profiles only',
-      'Discover shows only people who passed the selfie check ✓.',
-    ),
-  };
+  /// Each switch's title and what it does, in the app language.
+  static (String, String) _copy(SafetyStrings words, PrivacySwitch which) =>
+      switch (which) {
+        PrivacySwitch.hidePhotosUntilMatch => (
+          words.hidePhotosTitle,
+          words.hidePhotosDetail,
+        ),
+        PrivacySwitch.incognito => (
+          words.incognitoTitle,
+          words.incognitoDetail,
+        ),
+        PrivacySwitch.firstMoveOnly => (
+          words.firstMoveTitle,
+          words.firstMoveDetail,
+        ),
+        PrivacySwitch.verifiedOnly => (
+          words.verifiedOnlyTitle,
+          words.verifiedOnlyDetail,
+        ),
+      };
 
   @override
   Widget build(BuildContext context) {
     return BlocListener<PrivacyBloc, PrivacyState>(
       listenWhen: (a, b) => a.noticeTick != b.noticeTick,
       listener: (context, state) {
+        final words = context.l10n.safety;
+        final failure = state.noticeFailure;
         final text = switch (state.notice) {
           PrivacyNotice.failed =>
-            state.noticeFailure?.message ?? 'Could not save. Try again.',
-          PrivacyNotice.contactsHidden =>
-            'Hidden from ${state.settings.hiddenContacts} contacts ✅',
-          PrivacyNotice.contactsCleared => 'Your contacts can see you again',
+            failure == null
+                ? words.saveFailed
+                : safetyFailureMessage(failure, context.l10n),
+          PrivacyNotice.contactsHidden => words.hiddenFromContacts(
+            state.settings.hiddenContacts,
+          ),
+          PrivacyNotice.contactsCleared => words.contactsCanSeeYou,
           PrivacyNotice.none => null,
         };
         if (text == null) return;
@@ -69,9 +79,12 @@ class _PrivacyView extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: AppColors.surface,
           iconTheme: const IconThemeData(color: AppColors.fg),
-          title: const Text(
-            'Privacy & visibility',
-            style: TextStyle(color: AppColors.fg, fontWeight: FontWeight.w700),
+          title: Text(
+            context.l10n.safety.privacyTitle,
+            style: const TextStyle(
+              color: AppColors.fg,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         body: MelaBackground(
@@ -84,10 +97,11 @@ class _PrivacyView extends StatelessWidget {
                 );
               }
               if (state.status == PrivacyStatus.failure) {
+                final failure = state.failure;
                 return ReloadWidget(
-                  errorMessage:
-                      state.failure?.message ??
-                      'Could not load your privacy settings',
+                  errorMessage: failure == null
+                      ? context.l10n.safety.privacyLoadFailed
+                      : safetyFailureMessage(failure, context.l10n),
                   onReload: () =>
                       context.read<PrivacyBloc>().add(const PrivacyOpened()),
                 );
@@ -101,26 +115,20 @@ class _PrivacyView extends StatelessWidget {
   }
 
   Widget _body(BuildContext context, PrivacyState state) {
+    final words = context.l10n.safety;
     final s = state.settings;
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 16, 18, 32),
       children: [
-        Text(
-          'You decide who sees you. Every switch here is free.',
-          style: MelaText.muted(context),
-        ),
+        Text(words.privacyIntro, style: MelaText.muted(context)),
         const SizedBox(height: 16),
-        Text('Dating', style: MelaText.h3(context)),
+        Text(words.datingSection, style: MelaText.h3(context)),
         const SizedBox(height: 8),
         if (!s.hasProfile) ...[
           MelaCard(
             key: const Key('privacy_noProfile'),
             padding: const EdgeInsets.all(14),
-            child: Text(
-              'These switches work once your dating profile is made. '
-              'Me → Edit profile.',
-              style: MelaText.muted(context),
-            ),
+            child: Text(words.noDatingProfile, style: MelaText.muted(context)),
           ),
           const SizedBox(height: 10),
         ],
@@ -137,7 +145,7 @@ class _PrivacyView extends StatelessWidget {
           ),
         ),
         const SizedBox(height: 22),
-        Text('Hide me from my contacts', style: MelaText.h3(context)),
+        Text(words.hideFromContactsTitle, style: MelaText.h3(context)),
         const SizedBox(height: 8),
         _contactsCard(context, state),
         const SizedBox(height: 22),
@@ -154,8 +162,7 @@ class _PrivacyView extends StatelessWidget {
               const SizedBox(width: 12),
               Expanded(
                 child: Text(
-                  'Screenshots and screen recording are blocked on Discover, '
-                  'so nobody can capture your photos there.',
+                  words.screenshotsBlocked,
                   style: MelaText.muted(context),
                 ),
               ),
@@ -171,7 +178,7 @@ class _PrivacyView extends StatelessWidget {
     PrivacyState state,
     PrivacySwitch which,
   ) {
-    final (title, sub) = _copy[which]!;
+    final (title, sub) = _copy(context.l10n.safety, which);
     final enabled = state.settings.hasProfile && !state.saving.contains(which);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 12, 10, 12),
@@ -212,6 +219,7 @@ class _PrivacyView extends StatelessWidget {
 
   Widget _contactsCard(BuildContext context, PrivacyState state) {
     final bloc = context.read<PrivacyBloc>();
+    final words = context.l10n.safety;
     final count = state.settings.hiddenContacts;
     return MelaCard(
       padding: const EdgeInsets.all(16),
@@ -229,7 +237,7 @@ class _PrivacyView extends StatelessWidget {
                 const SizedBox(width: 8),
                 Expanded(
                   child: Text(
-                    'Hidden from $count numbers in your contacts',
+                    words.hiddenFromNumbers(count),
                     key: const Key('privacy_hiddenCount'),
                     style: const TextStyle(
                       color: AppColors.fg,
@@ -241,17 +249,10 @@ class _PrivacyView extends StatelessWidget {
             ),
             const SizedBox(height: 8),
           ],
-          Text(
-            'People saved in your phone — family, relatives, your ex — '
-            'won’t see you in Discover or Nearby, and you won’t see them.',
-            style: MelaText.muted(context),
-          ),
+          Text(words.hideFromContactsExplainer, style: MelaText.muted(context)),
           const SizedBox(height: 8),
           Text(
-            'To do this, Rasa reads only the phone numbers in your contacts '
-            '(never names or anything else). Our server turns each number '
-            'into a locked code and keeps only that code. Turn it off any '
-            'time and the codes are deleted.',
+            words.contactsDisclosure,
             key: const Key('privacy_contactsDisclosure'),
             style: MelaText.muted(context, size: 12),
           ),
@@ -259,8 +260,8 @@ class _PrivacyView extends StatelessWidget {
           MelaButton(
             key: const Key('privacy_hideContacts'),
             label: count > 0
-                ? 'Update from my contacts'
-                : 'Allow contacts & hide me',
+                ? words.updateFromContacts
+                : words.allowContactsAndHide,
             icon: Icons.contacts_rounded,
             isLoading: state.contactsBusy,
             onPressed: state.contactsBusy
@@ -271,7 +272,7 @@ class _PrivacyView extends StatelessWidget {
             const SizedBox(height: 10),
             MelaButton(
               key: const Key('privacy_stopHiding'),
-              label: 'Stop hiding from contacts',
+              label: words.stopHiding,
               style: MelaButtonStyle.line,
               onPressed: state.contactsBusy
                   ? null

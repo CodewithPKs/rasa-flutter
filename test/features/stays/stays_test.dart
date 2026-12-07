@@ -3,6 +3,8 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rasa/core/app/failure.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/services/external_actions.dart';
 import 'package:rasa/core/services/payments/payment_gateway.dart';
 import 'package:rasa/core/theme/app_theme.dart';
@@ -21,9 +23,12 @@ import 'package:rasa/features/stays/presentation/host/bloc/host_home_bloc.dart';
 import 'package:rasa/features/stays/presentation/host/pages/host_home_page.dart';
 import 'package:rasa/features/stays/presentation/host_editor/bloc/listing_editor_bloc.dart';
 import 'package:rasa/features/stays/presentation/host_editor/pages/listing_editor_page.dart';
+import 'package:rasa/features/stays/presentation/trips/bloc/trips_bloc.dart';
 import 'package:rasa/features/stays/presentation/trips/pages/trip_detail_page.dart';
 import 'package:rasa/features/stays/presentation/trips/pages/trips_page.dart';
 import 'package:rasa/features/stays/presentation/widgets/stay_format.dart';
+import 'package:rasa/features/stays/presentation/widgets/stay_words.dart';
+import 'package:rasa/features/stays/presentation/widgets/stays_failure_message.dart';
 import 'package:rasa/features/reviews/domain/entities/review_entities.dart';
 import 'package:rasa/features/reviews/domain/repositories/reviews_repository.dart';
 
@@ -39,9 +44,97 @@ void main() {
       expect(inr(12345600), '₹1,23,456');
     });
     test('ranges count nights', () {
-      expect(stayRange('2030-01-10', '2030-01-12'), endsWith('2 nights'));
+      expect(nightsBetween('2030-01-10', '2030-01-12'), 2);
+      expect(
+        AppStrings.english.stays.stayRange('2030-01-10', '2030-01-12'),
+        endsWith('2 nights'),
+      );
+      expect(
+        AppStrings.english.stays.stayRange('2030-01-10', '2030-01-11'),
+        endsWith('1 night'),
+      );
+      expect(
+        AppStrings.hinglish.stays.stayRange('2030-01-10', '2030-01-12'),
+        endsWith('2 raat'),
+      );
       expect(clock12('14:00'), '2 pm');
-      expect(distanceLabel(1800), '1.8 km away');
+      expect(AppStrings.english.stays.distanceAway(1800), '1.8 km away');
+      expect(AppStrings.hinglish.stays.distanceAway(640), '650 m door');
+    });
+  });
+
+  group('words', () {
+    test('every status, kind and policy has words in both languages', () {
+      for (final words in [
+        AppStrings.english.stays,
+        AppStrings.hinglish.stays,
+      ]) {
+        for (final s in TripStatus.values) {
+          expect(words.tripStatus(s), isNotEmpty);
+        }
+        for (final s in StayListingStatus.values) {
+          expect(words.listingStatus(s), isNotEmpty);
+        }
+        for (final k in StayKind.values) {
+          expect(words.kind(k), isNotEmpty);
+        }
+        for (final p in CancellationPolicyKind.values) {
+          expect(words.policyName(p), isNotEmpty);
+          expect(words.policyLine(p), isNotEmpty);
+        }
+      }
+      expect(
+        AppStrings.english.stays.tripStatus(TripStatus.declined),
+        'Host declined — refunded',
+      );
+      expect(
+        AppStrings.hinglish.stays.tripStatus(TripStatus.confirmed),
+        'Confirm ho gaya',
+      );
+    });
+
+    test('amenities keep their saved value; known ones are translated', () {
+      expect(StayAmenity.parse('Hot water'), StayAmenity.hotWater);
+      expect(AppStrings.english.stays.amenityNamed('Hot water'), 'Hot water');
+      expect(
+        AppStrings.hinglish.stays.amenityNamed('Hot water'),
+        'Garam paani',
+      );
+      expect(AppStrings.hinglish.stays.amenityNamed('Jacuzzi'), 'Jacuzzi');
+    });
+
+    test('counts are plural in English', () {
+      final en = AppStrings.english.stays;
+      expect(en.guestCount(1), '1 guest');
+      expect(en.guestCount(3), '3 guests');
+      expect(en.bookingCount(2), '2 bookings');
+      expect(AppStrings.hinglish.stays.guestCount(3), '3 guest');
+    });
+
+    test('a failure shows the server’s words, or the app’s own', () {
+      final en = AppStrings.english;
+      final hi = AppStrings.hinglish;
+      expect(
+        staysFailureMessage(
+          en,
+          ServerFailure(errorCode: 'X', message: 'Dates are no longer free'),
+          fallback: 'fallback',
+        ),
+        'Dates are no longer free',
+      );
+      expect(
+        staysFailureMessage(hi, NetworkFailure(), fallback: 'fallback'),
+        hi.common.noInternet,
+      );
+      expect(
+        staysFailureMessage(
+          en,
+          ServerFailure(errorCode: 'INVALID_RESPONSE', message: ''),
+          fallback: 'fallback',
+        ),
+        en.common.somethingBroke,
+      );
+      expect(staysFailureMessage(en, null, fallback: 'fallback'), 'fallback');
     });
   });
 
@@ -106,7 +199,15 @@ void main() {
     });
 
     test('a draft lists what is still missing', () {
-      expect(const StayDraft().missing, contains('the address'));
+      expect(const StayDraft().missing, contains(StayDraftGap.address));
+      expect(
+        AppStrings.english.stays.addMissing(const StayDraft().missing),
+        startsWith('Add a title, the city'),
+      );
+      expect(
+        AppStrings.hinglish.stays.addMissing(const [StayDraftGap.city]),
+        'Pehle city add karo',
+      );
       expect(
         const StayDraft(
           title: 'Nice flat',
@@ -184,7 +285,8 @@ void main() {
       )..add(const EditorStarted());
       bloc.add(const EditorPublishPressed());
       var s = await bloc.stream.firstWhere((s) => s.tick == 1);
-      expect(s.notice, startsWith('Add a title'));
+      expect(s.notice, ListingEditorNotice.missingDetails);
+      expect(s.draft.missing.first, StayDraftGap.title);
 
       bloc
         ..add(
@@ -209,6 +311,7 @@ void main() {
       s = await bloc.stream.firstWhere((s) => s.savedTick == 1);
       expect(s.status, StayListingStatus.live);
       expect(s.stayId, 'new1');
+      expect(s.notice, ListingEditorNotice.live);
       await bloc.close();
     });
 
@@ -228,6 +331,8 @@ void main() {
       bloc.add(const EditorPublishPressed());
       final s = await bloc.stream.firstWhere((s) => s.verifyTick == 1);
       expect(s.status, StayListingStatus.draft);
+      expect(s.notice, ListingEditorNotice.failed);
+      expect(s.noticeFailure?.message, 'Verify first');
       await bloc.close();
     });
 
@@ -255,6 +360,7 @@ void main() {
       final s = await bloc.stream.firstWhere((s) => s.requests.isEmpty);
       expect(s.upcoming.single.status, TripStatus.confirmed);
       expect(repo.accepted.single, 'b1');
+      expect(s.notice, HostHomeNotice.accepted);
       await bloc.close();
     });
 
@@ -282,7 +388,7 @@ void main() {
       );
       final s = await bloc.stream.firstWhere((s) => s.tick == 1);
       expect(s.hostStatus.payout.upiId, 'priya@okaxis');
-      expect(s.notice, 'Payout details saved ✅');
+      expect(s.notice, HostHomeNotice.payoutSaved);
       expect(s.busyId, isNull);
       await bloc.close();
     });
@@ -306,6 +412,45 @@ void main() {
       final e = HostStatusModel.fromJson(json).toEntity();
       expect(e.payout.isSet, isTrue);
       expect(HostStatusModel.fromEntity(e).toJson(), json);
+    });
+  });
+
+  group('trips', () {
+    TripsBloc build(FakeStaysRepository repo, FakeExternalActions actions) =>
+        TripsBloc(
+          getTrips: GetTrips(repo),
+          getTrip: GetTrip(repo),
+          cancelTrip: CancelTrip(repo),
+          actions: actions,
+        );
+
+    test('cancelling emits a notice code; the page words it', () async {
+      final repo = FakeStaysRepository();
+      final bloc = build(repo, FakeExternalActions())
+        ..add(const TripOpened('t1'));
+      await bloc.stream.firstWhere(
+        (s) => s.status == TripsStatus.ready && s.trip != null,
+      );
+      bloc.add(const TripCancelPressed('Cancelled in the app'));
+      final s = await bloc.stream.firstWhere((s) => s.tick == 1);
+      expect(s.notice, TripsNotice.cancelled);
+      expect(s.trip!.status, TripStatus.cancelledByGuest);
+      expect(s.busy, isFalse);
+      await bloc.close();
+    });
+
+    test('a dialer that won’t open is a notice', () async {
+      final repo = FakeStaysRepository();
+      final actions = FakeExternalActions()..ok = false;
+      final bloc = build(repo, actions)..add(const TripOpened('t1'));
+      await bloc.stream.firstWhere(
+        (s) => s.status == TripsStatus.ready && s.trip != null,
+      );
+      bloc.add(const TripCallHostPressed());
+      final s = await bloc.stream.firstWhere((s) => s.tick == 1);
+      expect(s.notice, TripsNotice.dialerFailed);
+      expect(actions.calls.single, '+919876543210');
+      await bloc.close();
     });
   });
 
@@ -338,13 +483,23 @@ void main() {
       await sl.reset();
     });
 
-    Future<void> pump(WidgetTester tester, Widget page) async {
+    /// English unless [strings] says otherwise, like the app.
+    Future<void> pump(
+      WidgetTester tester,
+      Widget page, {
+      AppStrings? strings,
+    }) async {
       tester.view.physicalSize = const Size(390 * 3, 844 * 3);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.dark,
+          // As in `App`: every route, sheet and dialog in one language.
+          builder: strings == null
+              ? null
+              : (context, child) =>
+                    AppStringsScope(strings: strings, child: child!),
           home: BlocProvider.value(value: location, child: page),
         ),
       );
@@ -357,6 +512,21 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Sunny room near the lake'), findsOneWidget);
       expect(find.byKey(const Key('stays_hostCta')), findsOneWidget);
+      expect(find.text(AppStrings.english.stays.myTrips), findsOneWidget);
+    });
+
+    testWidgets('stays list speaks Hinglish when the user picks it', (
+      tester,
+    ) async {
+      await pump(tester, const StaysPage(), strings: AppStrings.hinglish);
+      expect(tester.takeException(), isNull);
+      final hi = AppStrings.hinglish.stays;
+      expect(find.text(hi.myTrips), findsOneWidget);
+      expect(find.text(hi.anyDates), findsOneWidget);
+      expect(find.text(hi.hostYourHome), findsOneWidget);
+      expect(find.text(' ${hi.perNight}'), findsOneWidget);
+      expect(find.text('Sunny room near the lake'), findsOneWidget);
+      expect(find.text(AppStrings.english.stays.myTrips), findsNothing);
     });
 
     testWidgets('stay detail shows host badges and the reserve bar', (
@@ -372,8 +542,10 @@ void main() {
       );
       await tester.pump(const Duration(milliseconds: 50));
       expect(tester.takeException(), isNull);
-      expect(find.text('Hosted by Meera'), findsOneWidget);
-      expect(find.text('₹3,360 total'), findsOneWidget);
+      final en = AppStrings.english.stays;
+      expect(find.text(en.hostedBy('Meera')), findsOneWidget);
+      expect(find.text(en.priceTotal('₹3,360')), findsOneWidget);
+      expect(find.text(en.reserve), findsOneWidget);
       expect(find.byKey(const Key('stay_reserve')), findsOneWidget);
     });
 
@@ -382,12 +554,51 @@ void main() {
     ) async {
       await pump(tester, const TripsPage());
       expect(tester.takeException(), isNull);
-      expect(find.text('UPCOMING'), findsOneWidget);
+      expect(
+        find.text(AppStrings.english.stays.upcoming.toUpperCase()),
+        findsOneWidget,
+      );
 
       await pump(tester, TripDetailPage(tripId: 't1', initial: testTrip()));
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('trip_code')), findsOneWidget);
       expect(find.byKey(const Key('trip_address')), findsOneWidget);
+    });
+
+    testWidgets('a trip speaks Hinglish when the user picks it', (
+      tester,
+    ) async {
+      await pump(
+        tester,
+        TripDetailPage(tripId: 't1', initial: testTrip()),
+        strings: AppStrings.hinglish,
+      );
+      expect(tester.takeException(), isNull);
+      final hi = AppStrings.hinglish.stays;
+      expect(find.text(hi.yourStay), findsOneWidget);
+      expect(find.text(hi.tripStatus(TripStatus.confirmed)), findsOneWidget);
+      expect(find.text(hi.yourCheckInCode), findsOneWidget);
+      expect(find.text(hi.bookingCode('ST-123456')), findsOneWidget);
+    });
+
+    testWidgets('the longest status fits, in Hinglish too', (tester) async {
+      final expired = testTrip(status: TripStatus.expired);
+      final hi = AppStrings.hinglish.stays;
+      repo
+        ..tripsAnswer = [expired]
+        ..tripAnswer = expired;
+
+      await pump(tester, const TripsPage(), strings: AppStrings.hinglish);
+      expect(tester.takeException(), isNull);
+      expect(find.text(hi.tripStatus(TripStatus.expired)), findsOneWidget);
+
+      await pump(
+        tester,
+        TripDetailPage(tripId: 't1', initial: expired),
+        strings: AppStrings.hinglish,
+      );
+      expect(tester.takeException(), isNull);
+      expect(find.text(hi.tripStatus(TripStatus.expired)), findsOneWidget);
     });
 
     testWidgets('host home lists requests and listings', (tester) async {
@@ -398,9 +609,26 @@ void main() {
       expect(find.byKey(const Key('host_verifySteps')), findsNothing);
     });
 
+    testWidgets('accepting a request says so in a snackbar', (tester) async {
+      await pump(tester, const HostHomePage());
+      await tester.ensureVisible(find.byKey(const Key('host_accept_b1')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('host_accept_b1')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 100));
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text(AppStrings.english.stays.bookingAccepted),
+        findsOneWidget,
+      );
+    });
+
     testWidgets('a host adds a UPI ID from the payout card', (tester) async {
       await pump(tester, const HostHomePage());
-      expect(find.text('Add your UPI ID to get paid'), findsOneWidget);
+      expect(
+        find.text(AppStrings.english.stays.addUpiToGetPaid),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const Key('host_payoutEdit')));
       await tester.pumpAndSettle();
       await tester.enterText(
@@ -422,7 +650,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
       expect(repo.payoutsSent.single.upiId, 'priya@okaxis');
-      expect(find.text('Paid to priya@okaxis'), findsOneWidget);
+      expect(
+        find.text(AppStrings.english.stays.paidTo('priya@okaxis')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('a finished trip offers a review, then shows it hidden', (
@@ -457,7 +688,10 @@ void main() {
       await tester.tap(find.byKey(const Key('rate_submit')));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.textContaining('once your host reviews too'), findsOneWidget);
+      expect(
+        find.text(AppStrings.english.stays.reviewShowsAfterHost('14 Dec')),
+        findsOneWidget,
+      );
     });
 
     testWidgets('the host sees a guest’s rating and past guests to review', (
@@ -485,7 +719,7 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       expect(tester.takeException(), isNull);
       expect(
-        find.text('New guest — no host reviews yet'),
+        find.text(AppStrings.english.stays.newGuestNoReviews),
         findsOneWidget,
         reason: 'the request from Aman',
       );

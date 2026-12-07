@@ -135,11 +135,11 @@ class DostChatBloc extends Bloc<DostChatEvent, DostChatState> {
     return switch (f) {
       DostLimitFailure() => next.copyWith(
         lock: DostChatLock.limit,
-        lockMessage: f.message,
+        lockFailure: () => f,
       ),
       DostOffFailure() => next.copyWith(
         lock: DostChatLock.off,
-        lockMessage: f.message,
+        lockFailure: () => f,
       ),
       _ => next.copyWith(
         notice: DostChatNotice.failed,

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
@@ -9,41 +10,40 @@ import '../../../domain/entities/dost_entities.dart';
 import '../../bloc/dost_status_bloc.dart';
 import '../../chat/pages/dost_chat_page.dart';
 
-/// "Kisse baat karni hai?": one card per persona, in the server's order.
-/// Reads the [DostStatusBloc] the home card opened it with.
+/// "Who do you want to talk to?": one card per persona, in the server's
+/// order. Names, vibes and greetings come from the server, in the app
+/// language. Reads the [DostStatusBloc] the home card opened it with.
 class DostPickerPage extends StatelessWidget {
   const DostPickerPage({super.key});
 
   @override
   Widget build(BuildContext context) {
     final status = context.select((DostStatusBloc b) => b.state.status);
+    final words = context.l10n.dost;
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         iconTheme: const IconThemeData(color: AppColors.fg),
-        title: const Text(
-          'Kisse baat karni hai?',
-          style: TextStyle(color: AppColors.fg, fontWeight: FontWeight.w700),
+        title: Text(
+          words.pickerTitle,
+          style: const TextStyle(
+            color: AppColors.fg,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       body: MelaBackground(
         child: ListView(
           padding: const EdgeInsets.fromLTRB(18, 16, 18, 32),
           children: [
-            Text(
-              'Sab AI dost hain, insaan nahi · chats sirf tumhare phone pe 🔒',
-              style: MelaText.muted(context),
-            ),
+            Text(words.pickerNote, style: MelaText.muted(context)),
             const SizedBox(height: 14),
             if (status.personas.isEmpty)
               MelaCard(
                 key: const Key('dost_noPersonas'),
                 padding: const EdgeInsets.all(16),
-                child: Text(
-                  'Abhi koi dost free nahi 😴 — thodi der baad aana',
-                  style: MelaText.muted(context),
-                ),
+                child: Text(words.noPersonas, style: MelaText.muted(context)),
               ),
             for (var i = 0; i < status.personas.length; i++)
               Padding(

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/widgets/search/app_search_bar.dart';
 
@@ -47,23 +48,24 @@ class _CityListState extends State<CityList> {
   @override
   Widget build(BuildContext context) {
     final shown = _shown;
+    final words = context.l10n.location;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         KeyedSubtree(
           key: const Key('cityList_search'),
           child: AppSearchBar(
-            hintText: 'Search any city in India',
+            hintText: words.searchCity,
             onChanged: (v) => setState(() => _query = v),
           ),
         ),
         const SizedBox(height: 12),
         if (_query.trim().isEmpty)
-          const Padding(
-            padding: EdgeInsets.only(bottom: 8),
+          Padding(
+            padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              'POPULAR CITIES',
-              style: TextStyle(
+              words.popularCities,
+              style: const TextStyle(
                 color: AppColors.muted,
                 fontSize: 11,
                 fontWeight: FontWeight.w800,
@@ -81,13 +83,12 @@ class _CityListState extends State<CityList> {
             ),
           ),
         if (shown.isEmpty)
-          const Padding(
-            padding: EdgeInsets.all(12),
+          Padding(
+            padding: const EdgeInsets.all(12),
             child: Text(
-              'No city by that name yet. Pick the nearest one — feeds show '
-              'what’s closest to you.',
+              words.noCityMatch,
               textAlign: TextAlign.center,
-              style: TextStyle(color: AppColors.muted),
+              style: const TextStyle(color: AppColors.muted),
             ),
           ),
       ],

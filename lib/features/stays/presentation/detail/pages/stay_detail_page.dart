@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
@@ -16,6 +17,8 @@ import 'package:rasa/features/reviews/presentation/reviews_list/widgets/reviews_
 import '../../../domain/entities/stay_entities.dart';
 import '../../trips/pages/trip_detail_page.dart';
 import '../../widgets/stay_format.dart';
+import '../../widgets/stay_words.dart';
+import '../../widgets/stays_failure_message.dart';
 import '../bloc/stay_detail_bloc.dart';
 
 class StayDetailPage extends StatelessWidget {
@@ -50,8 +53,25 @@ class StayDetailPage extends StatelessWidget {
 class _StayDetailView extends StatelessWidget {
   const _StayDetailView();
 
+  /// The snackbar line for [s.notice].
+  String _noticeText(BuildContext context, StayDetailState s) {
+    final words = context.l10n.stays;
+    return switch (s.notice!) {
+      StayDetailNotice.bookingFailed ||
+      StayDetailNotice.paymentRefused => staysFailureMessage(
+        context.l10n,
+        s.noticeFailure,
+        fallback: context.l10n.common.somethingBroke,
+      ),
+      StayDetailNotice.paymentCancelled => words.paymentCancelledHeld,
+      StayDetailNotice.paymentFailed => words.paymentFailedHeld,
+      StayDetailNotice.paidCheckTrips => words.paidSeeTrips,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.stays;
     return MultiBlocListener(
       listeners: [
         BlocListener<StayDetailBloc, StayDetailState>(
@@ -65,10 +85,10 @@ class _StayDetailView extends StatelessWidget {
                       TripDetailPage(tripId: trip.id, initial: trip),
                 ),
               );
-            } else if (s.notice.isNotEmpty) {
+            } else if (s.notice != null) {
               ScaffoldMessenger.of(
                 context,
-              ).showSnackBar(SnackBar(content: Text(s.notice)));
+              ).showSnackBar(SnackBar(content: Text(_noticeText(context, s))));
             }
           },
         ),
@@ -78,13 +98,10 @@ class _StayDetailView extends StatelessWidget {
             final navigator = Navigator.of(context);
             final go = await AppInfoSheet.show(
               context,
-              title: 'One quick check first',
+              title: words.verifyFirstTitle,
               icon: Icons.verified_rounded,
-              message:
-                  'Hosts are letting you into their home, so guests need a '
-                  'verified selfie. It takes 30 seconds and a person at Rasa '
-                  'checks it.',
-              actionLabel: 'Verify my selfie',
+              message: words.verifyFirstBody,
+              actionLabel: words.verifySelfie,
             );
             if (go) {
               navigator.push(
@@ -99,9 +116,12 @@ class _StayDetailView extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: AppColors.surface,
           iconTheme: const IconThemeData(color: AppColors.fg),
-          title: const Text(
-            'Stay',
-            style: TextStyle(color: AppColors.fg, fontWeight: FontWeight.w700),
+          title: Text(
+            words.detailTitle,
+            style: const TextStyle(
+              color: AppColors.fg,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         body: MelaBackground(
@@ -115,7 +135,11 @@ class _StayDetailView extends StatelessWidget {
               }
               if (s.status == StayDetailStatus.failure || s.detail == null) {
                 return ReloadWidget(
-                  errorMessage: s.failure?.message ?? 'Couldn’t load this home',
+                  errorMessage: staysFailureMessage(
+                    context.l10n,
+                    s.failure,
+                    fallback: words.loadStayFailed,
+                  ),
                   onReload: () => context.read<StayDetailBloc>().add(
                     StayDetailOpened(s.stayId),
                   ),
@@ -136,6 +160,7 @@ class _StayDetailView extends StatelessWidget {
   }
 
   Widget _body(BuildContext context, StayDetail d) {
+    final words = context.l10n.stays;
     final c = d.card;
     return ListView(
       padding: const EdgeInsets.only(bottom: 24),
@@ -149,12 +174,17 @@ class _StayDetailView extends StatelessWidget {
               Text(c.title, style: MelaText.h2(context)),
               const SizedBox(height: 4),
               Text(
-                '${c.kind.label} in ${c.place}',
+                words.kindIn(words.kind(c.kind), c.place),
                 style: MelaText.muted(context),
               ),
               const SizedBox(height: 4),
               Text(
-                '${c.maxGuests} guests · ${c.bedrooms} bedroom${c.bedrooms == 1 ? '' : 's'} · ${c.beds} bed${c.beds == 1 ? '' : 's'} · ${c.bathrooms} bath${c.bathrooms == 1 ? '' : 's'}',
+                [
+                  words.guestCount(c.maxGuests),
+                  words.bedroomCount(c.bedrooms),
+                  words.bedCount(c.beds),
+                  words.bathCount(c.bathrooms),
+                ].join(' · '),
                 style: MelaText.muted(context, size: 12),
               ),
               const SizedBox(height: 14),
@@ -168,61 +198,67 @@ class _StayDetailView extends StatelessWidget {
               ],
               if (d.amenities.isNotEmpty) ...[
                 const SizedBox(height: 16),
-                _label(context, 'What’s there'),
+                _label(context, words.amenitiesTitle),
                 const SizedBox(height: 8),
                 Wrap(
                   spacing: 6,
                   runSpacing: 6,
                   children: [
                     for (final a in d.amenities)
-                      MelaPill(label: a, tone: PillTone.leaf),
+                      MelaPill(
+                        label: words.amenityNamed(a),
+                        tone: PillTone.leaf,
+                      ),
                   ],
                 ),
               ],
               const SizedBox(height: 16),
-              _label(context, 'House rules'),
+              _label(context, words.houseRules),
               const SizedBox(height: 6),
               _rule(
                 Icons.login_rounded,
-                'Check-in from ${clock12(d.rules.checkInFrom)} · check-out by ${clock12(d.rules.checkOutBy)}',
+                words.checkInOut(
+                  clock12(d.rules.checkInFrom),
+                  clock12(d.rules.checkOutBy),
+                ),
               ),
               _rule(
                 d.rules.coupleFriendly
                     ? Icons.favorite_rounded
                     : Icons.info_outline_rounded,
                 d.rules.coupleFriendly
-                    ? 'Couples welcome'
-                    : 'Ask the host about couples',
+                    ? words.couplesWelcome
+                    : words.askAboutCouples,
               ),
               _rule(
                 Icons.badge_rounded,
                 d.rules.localIdsAccepted
-                    ? 'Local IDs accepted'
-                    : 'Guests from this city may not be accepted',
+                    ? words.localIdsAccepted
+                    : words.localIdsMaybeNot,
               ),
               _rule(
                 Icons.smoke_free_rounded,
-                d.rules.smokingAllowed ? 'Smoking allowed' : 'No smoking',
+                d.rules.smokingAllowed ? words.smokingAllowed : words.noSmoking,
               ),
               _rule(
                 Icons.pets_rounded,
-                d.rules.petsAllowed ? 'Pets welcome' : 'No pets',
+                d.rules.petsAllowed ? words.petsWelcome : words.noPets,
               ),
-              _rule(Icons.celebration_rounded, 'No parties or events'),
+              _rule(Icons.celebration_rounded, words.noParties),
               _rule(
                 Icons.nights_stay_rounded,
                 d.minNights > 1
-                    ? 'At least ${d.minNights} nights'
-                    : 'Overnight stays only',
+                    ? words.minNightsRule(d.minNights)
+                    : words.overnightOnly,
               ),
               if (d.rules.extra.isNotEmpty)
                 _rule(Icons.notes_rounded, d.rules.extra),
               const SizedBox(height: 16),
-              _label(context, 'Cancellation'),
+              _label(context, words.cancellationPolicy),
               const SizedBox(height: 6),
               Text(d.cancellationLine, style: MelaText.muted(context)),
               const SizedBox(height: 16),
-              _label(context, 'Reviews'),
+              _label(context, words.reviews),
               const SizedBox(height: 6),
               ReviewsSection(place: ReviewPlace.stay, id: d.card.id),
               const SizedBox(height: 16),
@@ -234,9 +270,7 @@ class _StayDetailView extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Exact address and the host’s number come after you '
-                        'book. Every host is selfie + ID verified, and has '
-                        'promised no cameras inside rooms or bathrooms.',
+                        words.privacyNote,
                         style: MelaText.muted(context, size: 12),
                       ),
                     ),
@@ -279,6 +313,7 @@ class _HostCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.stays;
     return MelaCard(
       padding: const EdgeInsets.all(14),
       child: Row(
@@ -300,7 +335,7 @@ class _HostCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  'Hosted by ${host.firstName}',
+                  words.hostedBy(host.firstName),
                   style: const TextStyle(
                     color: AppColors.fg,
                     fontWeight: FontWeight.w700,
@@ -309,9 +344,9 @@ class _HostCard extends StatelessWidget {
                 Text(
                   [
                     if (host.selfieVerified && host.idVerified)
-                      'Selfie + ID verified ✓',
+                      words.selfieIdVerified,
                     if (host.memberSince != null)
-                      'On Rasa since ${host.memberSince}',
+                      words.onRasaSince(host.memberSince!),
                   ].join(' · '),
                   style: MelaText.muted(context, size: 12),
                 ),
@@ -345,8 +380,8 @@ class _ReserveBar extends StatelessWidget {
       context: context,
       firstDate: start,
       lastDate: start.add(const Duration(days: 365)),
-      helpText: 'Pick your nights',
-      saveText: 'Done',
+      helpText: context.l10n.stays.pickYourNights,
+      saveText: context.l10n.common.done,
       selectableDayPredicate: (day, from, to) =>
           !taken(day) || (from != null && to == null),
     );
@@ -356,10 +391,20 @@ class _ReserveBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.stays;
     final s = state;
     final d = s.detail!;
     final q = s.quote;
     final bloc = context.read<StayDetailBloc>();
+    final quoteProblem = s.quoteFailure != null
+        ? staysFailureMessage(
+            context.l10n,
+            s.quoteFailure,
+            fallback: context.l10n.common.somethingBroke,
+          )
+        : s.datesTaken
+        ? words.datesTaken
+        : null;
     return Container(
       padding: EdgeInsets.fromLTRB(
         16,
@@ -383,8 +428,8 @@ class _ReserveBar extends StatelessWidget {
                   onTap: () => _pickDates(context),
                   child: Text(
                     s.checkIn == null
-                        ? 'Pick dates 📅'
-                        : stayRange(s.checkIn!, s.checkOut!),
+                        ? words.pickDates
+                        : words.stayRange(s.checkIn!, s.checkOut!),
                     style: const TextStyle(
                       color: AppColors.accent,
                       fontWeight: FontWeight.w700,
@@ -393,7 +438,7 @@ class _ReserveBar extends StatelessWidget {
                 ),
               ),
               IconButton(
-                tooltip: 'Fewer guests',
+                tooltip: words.fewerGuests,
                 icon: const Icon(
                   Icons.remove_circle_outline,
                   color: AppColors.muted,
@@ -407,7 +452,7 @@ class _ReserveBar extends StatelessWidget {
                 style: const TextStyle(color: AppColors.fg),
               ),
               IconButton(
-                tooltip: 'More guests',
+                tooltip: words.moreGuests,
                 icon: const Icon(
                   Icons.add_circle_outline,
                   color: AppColors.muted,
@@ -420,18 +465,18 @@ class _ReserveBar extends StatelessWidget {
           ),
           if (q != null && q.available) ...[
             _line(
-              '${inr(q.price.nightlyMinor)} × ${q.price.nights} night${q.price.nights == 1 ? '' : 's'}',
+              words.nightsTimesPrice(inr(q.price.nightlyMinor), q.price.nights),
               inr(q.price.subtotalMinor),
             ),
             if (q.price.cleaningFeeMinor > 0)
-              _line('Cleaning', inr(q.price.cleaningFeeMinor)),
-            if (q.price.gstMinor > 0) _line('GST', inr(q.price.gstMinor)),
+              _line(words.cleaningFee, inr(q.price.cleaningFeeMinor)),
+            if (q.price.gstMinor > 0) _line(words.gst, inr(q.price.gstMinor)),
           ],
-          if (s.quoteError != null)
+          if (quoteProblem != null)
             Padding(
               padding: const EdgeInsets.only(top: 4),
               child: Text(
-                s.quoteError!,
+                quoteProblem,
                 key: const Key('stay_quoteError'),
                 style: const TextStyle(color: AppColors.danger, fontSize: 12),
               ),
@@ -442,8 +487,8 @@ class _ReserveBar extends StatelessWidget {
               Expanded(
                 child: Text(
                   q != null && q.available
-                      ? '${inr(q.price.totalMinor)} total'
-                      : '${inr(d.card.pricePerNightMinor)} / night',
+                      ? words.priceTotal(inr(q.price.totalMinor))
+                      : words.pricePerNight(inr(d.card.pricePerNightMinor)),
                   style: const TextStyle(
                     color: AppColors.fg,
                     fontSize: 18,
@@ -454,15 +499,18 @@ class _ReserveBar extends StatelessWidget {
               MelaButton(
                 key: const Key('stay_reserve'),
                 label: d.isMine
-                    ? 'Your listing'
+                    ? words.yourListing
                     : (q?.instantBook ?? d.card.instantBook)
-                    ? 'Reserve'
-                    : 'Request to book',
+                    ? words.reserve
+                    : words.requestToBook,
                 expand: false,
                 isLoading: s.reserving || s.quoting,
                 onPressed: s.canReserve
                     ? () => bloc.add(
-                        StayReservePressed(contact: _contact(context)),
+                        StayReservePressed(
+                          contact: _contact(context),
+                          description: words.paymentDescription(d.card.title),
+                        ),
                       )
                     : (s.checkIn == null ? () => _pickDates(context) : null),
               ),

@@ -133,9 +133,11 @@ void main() {
     final s = await send(bloc, 'ek aur baat');
 
     expect(s.lock, DostChatLock.limit);
+    expect(s.lockFailure, isA<DostLimitFailure>());
     expect(
-      s.lockMessage,
+      (s.lockFailure! as DostLimitFailure).serverMessage,
       'Aaj ke 20 messages ho gaye — raat 12 baje reset honge 🌙',
+      reason: 'the server’s words, for the banner',
     );
     expect(s.canSend, isFalse);
     expect(s.messages, isEmpty, reason: 'the unsent turn is not kept');
@@ -146,13 +148,29 @@ void main() {
   });
 
   test('switched off on the server: locked with its words', () async {
-    repo.sendFailure = DostOffFailure(message: 'Dost abhi band hai');
+    final off = DostOffFailure(message: 'Dost abhi band hai');
+    repo.sendFailure = off;
     final bloc = await opened();
 
     final s = await send(bloc, 'hello?');
 
     expect(s.lock, DostChatLock.off);
-    expect(s.lockMessage, 'Dost abhi band hai');
+    expect(s.lockFailure, same(off));
+    expect(off.serverMessage, 'Dost abhi band hai');
+    await bloc.close();
+  });
+
+  test('an empty reply counts as busy, with no words of its own', () async {
+    repo.reply = const DostReply(reply: '  ');
+    final bloc = await opened();
+
+    final s = await send(bloc, 'hello');
+
+    expect(s.notice, DostChatNotice.failed);
+    expect(s.noticeFailure, isA<DostBusyFailure>());
+    expect((s.noticeFailure! as DostBusyFailure).serverMessage, isNull);
+    expect(s.returnedText, 'hello');
+    expect(s.locked, isFalse);
     await bloc.close();
   });
 

@@ -32,14 +32,23 @@ class SosCallTapped extends SafetyCenterEvent {
 
 /// Text the location to every trusted contact at once (works without internet).
 class SosTextTapped extends SafetyCenterEvent {
-  const SosTextTapped();
+  const SosTextTapped(this.message);
+
+  /// The SOS text, in the app language (`context.l10n.safety.sosMessage`).
+  final String message;
 }
 
 class SosWhatsAppTapped extends SafetyCenterEvent {
-  const SosWhatsAppTapped(this.contact);
+  const SosWhatsAppTapped(this.contact, this.message);
   final TrustedContact contact;
+
+  /// The SOS text, in the app language (`context.l10n.safety.sosMessage`).
+  final String message;
 }
 
 class SosShareTapped extends SafetyCenterEvent {
-  const SosShareTapped();
+  const SosShareTapped(this.message);
+
+  /// The SOS text, in the app language (`context.l10n.safety.sosMessage`).
+  final String message;
 }

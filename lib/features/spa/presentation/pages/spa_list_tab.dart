@@ -1,14 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
+import 'package:rasa/core/l10n/strings/spa_strings.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 import 'package:rasa/features/location/presentation/widgets/location_chip.dart';
 
+import '../../domain/entities/spa.dart';
 import '../bloc/spa_list_bloc.dart';
+import '../utils/spa_failure_message.dart';
 import '../widgets/spa_card.dart';
 import 'spa_detail_page.dart';
+
+/// The list's filter chips, in the order shown.
+enum _SpaFilter { all, homeVisit, massage, facial, couple, under1000 }
 
 /// Licensed spas in the user's city, nearest first. The list comes from the
 /// shell's [SpaListBloc], which follows the app-wide location.
@@ -21,15 +28,18 @@ class SpaListTab extends StatefulWidget {
 
 class _SpaListTabState extends State<SpaListTab> {
   final _search = TextEditingController();
-  int _chip = 0;
-  static const _chips = [
-    'All',
-    'Home visit',
-    'Massage',
-    'Facial',
-    'Couple',
-    'Under ₹1,000',
-  ];
+  _SpaFilter _filter = _SpaFilter.all;
+
+  /// The words on each filter chip.
+  static String _filterLabel(SpaStrings words, _SpaFilter filter) =>
+      switch (filter) {
+        _SpaFilter.all => words.filterAll,
+        _SpaFilter.homeVisit => words.homeVisit,
+        _SpaFilter.massage => words.filterMassage,
+        _SpaFilter.facial => words.filterFacial,
+        _SpaFilter.couple => words.filterCouple,
+        _SpaFilter.under1000 => words.filterUnder1000,
+      };
 
   @override
   void dispose() {
@@ -39,12 +49,13 @@ class _SpaListTabState extends State<SpaListTab> {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.spa;
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 8, 18, 120),
       children: [
         Row(
           children: [
-            Expanded(child: Text('Spa time 🌿', style: MelaText.h1(context))),
+            Expanded(child: Text(words.listTitle, style: MelaText.h1(context))),
             const LocationChip(),
           ],
         ),
@@ -81,11 +92,11 @@ class _SpaListTabState extends State<SpaListTab> {
                       ),
                     );
                   },
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     isCollapsed: true,
                     border: InputBorder.none,
-                    hintText: 'Massage, facial, hair spa…',
-                    hintStyle: TextStyle(color: AppColors.muted),
+                    hintText: words.searchHint,
+                    hintStyle: const TextStyle(color: AppColors.muted),
                   ),
                 ),
               ),
@@ -96,14 +107,19 @@ class _SpaListTabState extends State<SpaListTab> {
         SizedBox(
           height: 36,
           child: ListView.separated(
+            key: const Key('spaList_filters'),
             scrollDirection: Axis.horizontal,
-            itemCount: _chips.length,
+            itemCount: _SpaFilter.values.length,
             separatorBuilder: (_, _) => const SizedBox(width: 8),
-            itemBuilder: (_, i) => MelaChip(
-              label: _chips[i],
-              selected: _chip == i,
-              onTap: () => setState(() => _chip = i),
-            ),
+            itemBuilder: (_, i) {
+              final filter = _SpaFilter.values[i];
+              return MelaChip(
+                key: Key('spaList_filter_${filter.name}'),
+                label: _filterLabel(words, filter),
+                selected: _filter == filter,
+                onTap: () => setState(() => _filter = filter),
+              );
+            },
           ),
         ),
         const SizedBox(height: 16),
@@ -130,7 +146,9 @@ class _SpaListTabState extends State<SpaListTab> {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      state.failure?.message ?? 'Spas load nahi hue 😵',
+                      state.failure == null
+                          ? words.listLoadFailed
+                          : spaFailureMessage(state.failure!, context.l10n),
                       textAlign: TextAlign.center,
                       style: MelaText.muted(context),
                     ),
@@ -146,9 +164,9 @@ class _SpaListTabState extends State<SpaListTab> {
                           ),
                         );
                       },
-                      child: const Text(
-                        'Retry',
-                        style: TextStyle(color: AppColors.accent),
+                      child: Text(
+                        context.l10n.common.retry,
+                        style: const TextStyle(color: AppColors.accent),
                       ),
                     ),
                   ],
@@ -160,7 +178,7 @@ class _SpaListTabState extends State<SpaListTab> {
               return Padding(
                 padding: const EdgeInsets.only(top: 30),
                 child: Text(
-                  'Is filter mein abhi kuch nahi 🙈 — doosra try kar',
+                  words.emptyFilter,
                   textAlign: TextAlign.center,
                   style: MelaText.muted(context),
                 ),
@@ -188,13 +206,11 @@ class _SpaListTabState extends State<SpaListTab> {
     );
   }
 
-  List _applyChip(SpaListState state) {
-    if (_chips[_chip] == 'Home visit') {
-      return state.spas.where((s) => s.homeVisitAvailable).toList();
-    }
-    if (_chips[_chip] == 'Couple') {
-      return state.spas.where((s) => s.coupleFriendly).toList();
-    }
-    return state.spas;
-  }
+  // Only "Home visit" and "Couple" narrow the list for now.
+  List<Spa> _applyChip(SpaListState state) => switch (_filter) {
+    _SpaFilter.homeVisit =>
+      state.spas.where((s) => s.homeVisitAvailable).toList(),
+    _SpaFilter.couple => state.spas.where((s) => s.coupleFriendly).toList(),
+    _ => state.spas,
+  };
 }

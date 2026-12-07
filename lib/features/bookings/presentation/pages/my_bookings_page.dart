@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
@@ -9,12 +10,14 @@ import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/core/widgets/reload_widget.dart';
 import 'package:rasa/core/widgets/sheets/app_info_sheet.dart';
+import 'package:rasa/features/payments/presentation/utils/payment_failure_message.dart';
 import 'package:rasa/features/reviews/domain/entities/review_entities.dart';
 import 'package:rasa/features/reviews/presentation/rate/widgets/rate_sheet.dart';
 import 'package:rasa/features/stays/presentation/trips/pages/trips_page.dart';
 
 import '../../domain/entities/my_bookings.dart';
 import '../bloc/my_bookings_bloc.dart';
+import '../utils/bookings_failure_message.dart';
 
 String _inr(int minor) =>
     '₹${NumberFormat.decimalPattern('en_IN').format((minor / 100).round())}';
@@ -23,37 +26,53 @@ String _inr(int minor) =>
 class MyBookingsPage extends StatelessWidget {
   const MyBookingsPage({super.key});
 
+  /// The snackbar line after a cancel.
+  static String _noticeText(BuildContext context, MyBookingsState s) {
+    final words = context.l10n.bookings;
+    return switch (s.notice!) {
+      MyBookingsNotice.cancelled =>
+        s.refundMinor > 0
+            ? words.cancelledWithRefund('₹${(s.refundMinor / 100).round()}')
+            : words.cancelled,
+      MyBookingsNotice.cancelFailed =>
+        s.noticeFailure == null
+            ? context.l10n.payments.somethingWentWrong
+            : paymentFailureMessage(s.noticeFailure!, context.l10n),
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.bookings;
     return BlocProvider(
       create: (_) => sl<MyBookingsBloc>()..add(const MyBookingsOpened()),
       child: DefaultTabController(
         length: 3,
         child: BlocListener<MyBookingsBloc, MyBookingsState>(
-          listenWhen: (a, b) => a.tick != b.tick && b.notice.isNotEmpty,
+          listenWhen: (a, b) => a.tick != b.tick && b.notice != null,
           listener: (context, s) => ScaffoldMessenger.of(
             context,
-          ).showSnackBar(SnackBar(content: Text(s.notice))),
+          ).showSnackBar(SnackBar(content: Text(_noticeText(context, s)))),
           child: Scaffold(
             backgroundColor: AppColors.bg,
             appBar: AppBar(
               backgroundColor: AppColors.surface,
               iconTheme: const IconThemeData(color: AppColors.fg),
-              title: const Text(
-                'My bookings',
-                style: TextStyle(
+              title: Text(
+                words.title,
+                style: const TextStyle(
                   color: AppColors.fg,
                   fontWeight: FontWeight.w700,
                 ),
               ),
-              bottom: const TabBar(
+              bottom: TabBar(
                 indicatorColor: AppColors.accent,
                 labelColor: AppColors.accent,
                 unselectedLabelColor: AppColors.muted,
                 tabs: [
-                  Tab(text: 'Spa'),
-                  Tab(text: 'Events'),
-                  Tab(text: 'Stays'),
+                  Tab(text: words.tabSpa),
+                  Tab(text: words.tabEvents),
+                  Tab(text: words.tabStays),
                 ],
               ),
             ),
@@ -69,27 +88,21 @@ class MyBookingsPage extends StatelessWidget {
                   }
                   if (s.status == MyBookingsStatus.failure) {
                     return ReloadWidget(
-                      errorMessage: s.failure?.message ?? 'Couldn’t load',
+                      errorMessage: s.failure == null
+                          ? words.loadFailed
+                          : bookingsFailureMessage(s.failure!, context.l10n),
                       onReload: () => bloc.add(const MyBookingsOpened()),
                     );
                   }
                   return TabBarView(
                     children: [
-                      _list(
-                        context,
-                        s.spa.isEmpty,
-                        'No spa bookings yet. Self-care era unlocked? 🧖',
-                        [
-                          for (final b in s.spa)
-                            _SpaRow(b: b, busy: s.busyId == b.id),
-                        ],
-                      ),
-                      _list(
-                        context,
-                        s.tickets.isEmpty,
-                        'No tickets yet — find a party in Events 🎉',
-                        [for (final t in s.tickets) _TicketRow(t: t)],
-                      ),
+                      _list(context, s.spa.isEmpty, words.noSpaBookings, [
+                        for (final b in s.spa)
+                          _SpaRow(b: b, busy: s.busyId == b.id),
+                      ]),
+                      _list(context, s.tickets.isEmpty, words.noTickets, [
+                        for (final t in s.tickets) _TicketRow(t: t),
+                      ]),
                       ListView(
                         padding: const EdgeInsets.all(18),
                         children: [
@@ -110,7 +123,7 @@ class MyBookingsPage extends StatelessWidget {
                                 const SizedBox(width: 12),
                                 Expanded(
                                   child: Text(
-                                    'Open My trips',
+                                    words.openMyTrips,
                                     style: MelaText.h3(context),
                                   ),
                                 ),
@@ -164,18 +177,6 @@ class MyBookingsPage extends StatelessWidget {
   }
 }
 
-String _statusLabel(String s) => switch (s) {
-  'pending_payment' => 'Awaiting payment',
-  'confirmed' => 'Confirmed',
-  'in_progress' => 'In progress',
-  'completed' => 'Completed',
-  'cancelled' => 'Cancelled',
-  'no_show' => 'Missed',
-  'refunded' => 'Refunded',
-  'checked_in' => 'Checked in',
-  _ => s,
-};
-
 class _SpaRow extends StatelessWidget {
   const _SpaRow({required this.b, required this.busy});
   final SpaBookingItem b;
@@ -183,6 +184,7 @@ class _SpaRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.bookings;
     final when = DateFormat('EEE, d MMM · h:mm a').format(b.scheduledAt);
     final free =
         b.freeCancelUntil != null &&
@@ -215,7 +217,9 @@ class _SpaRow extends StatelessWidget {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       Text(
-                        '${b.serviceName}${b.atHome ? ' · at home' : ''}',
+                        b.atHome
+                            ? '${b.serviceName} · ${words.atHome}'
+                            : b.serviceName,
                         style: const TextStyle(
                           color: AppColors.fg,
                           fontWeight: FontWeight.w700,
@@ -226,7 +230,12 @@ class _SpaRow extends StatelessWidget {
                         style: MelaText.muted(context, size: 12),
                       ),
                       Text(
-                        '${_statusLabel(b.status)} · ${_inr(b.totalMinor)}${b.refundMinor > 0 ? ' · refunded ${_inr(b.refundMinor)}' : ''}',
+                        [
+                          words.status(b.status),
+                          _inr(b.totalMinor),
+                          if (b.refundMinor > 0)
+                            words.refunded(_inr(b.refundMinor)),
+                        ].join(' · '),
                         style: MelaText.muted(context, size: 12),
                       ),
                     ],
@@ -239,35 +248,30 @@ class _SpaRow extends StatelessWidget {
               if (b.canReview)
                 MelaButton(
                   key: Key('spaBooking_rate_${b.id}'),
-                  label: 'Rate your visit ⭐',
+                  label: words.rateVisit,
                   style: MelaButtonStyle.line,
                   height: 40,
                   onPressed: () async {
                     final bloc = context.read<MyBookingsBloc>();
                     final messenger = ScaffoldMessenger.of(context);
+                    final thanks = words.thanksForRating;
                     final saved = await RateSheet.show(
                       context,
                       target: ReviewTarget.spaVisit,
                       id: b.id,
-                      title: 'How was ${b.spaName}?',
+                      title: words.howWas(b.spaName),
                       subtitle: '${b.serviceName} · $when',
                     );
                     if (saved == null) return;
                     bloc.add(const MyBookingsOpened());
-                    messenger.showSnackBar(
-                      const SnackBar(
-                        content: Text(
-                          'Thanks for rating! It helps others pick ⭐',
-                        ),
-                      ),
-                    );
+                    messenger.showSnackBar(SnackBar(content: Text(thanks)));
                   },
                 )
               else
-                const Align(
+                Align(
                   alignment: Alignment.centerLeft,
                   child: MelaPill(
-                    label: 'You rated this visit ✓',
+                    label: words.youRatedThis,
                     tone: PillTone.leaf,
                   ),
                 ),
@@ -293,19 +297,19 @@ class _SpaRow extends StatelessWidget {
                           final bloc = context.read<MyBookingsBloc>();
                           final ok = await AppInfoSheet.show(
                             context,
-                            title: 'Cancel this booking?',
+                            title: words.cancelQuestion,
                             message: b.status == 'pending_payment'
-                                ? 'Nothing was charged yet.'
+                                ? words.cancelNothingCharged
                                 : free
-                                ? 'You get a full refund — you’re cancelling in time.'
-                                : 'It’s close to your slot, so this one isn’t refunded.',
-                            actionLabel: 'Yes, cancel',
+                                ? words.cancelFullRefund
+                                : words.cancelNoRefund,
+                            actionLabel: words.yesCancel,
                           );
                           if (ok) bloc.add(SpaBookingCancelPressed(b.id));
                         },
-                        child: const Text(
-                          'Cancel',
-                          style: TextStyle(color: AppColors.muted),
+                        child: Text(
+                          context.l10n.common.cancel,
+                          style: const TextStyle(color: AppColors.muted),
                         ),
                       ),
               ),
@@ -322,6 +326,7 @@ class _TicketRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.bookings;
     final when = t.startAt == null
         ? ''
         : DateFormat('EEE, d MMM · h:mm a').format(t.startAt!);
@@ -361,7 +366,9 @@ class _TicketRow extends StatelessWidget {
                     style: MelaText.muted(context, size: 12),
                   ),
                   Text(
-                    '${_statusLabel(t.status)} · ${t.quantity} × ticket · code ${t.code}',
+                    '${words.status(t.status)} · '
+                    '${words.ticketCount(t.quantity)} · '
+                    '${words.ticketCode(t.code)}',
                     style: MelaText.muted(context, size: 12),
                   ),
                 ],

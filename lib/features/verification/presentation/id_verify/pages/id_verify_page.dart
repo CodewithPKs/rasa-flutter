@@ -4,6 +4,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
+import 'package:rasa/core/l10n/strings/verification_strings.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/form_helper/field_config.dart';
@@ -14,6 +16,7 @@ import 'package:rasa/core/widgets/reload_widget.dart';
 import 'package:rasa/core/widgets/sheets/option_tile.dart';
 
 import '../../../domain/entities/verification_entities.dart';
+import '../../utils/verification_failure_message.dart';
 import '../bloc/id_verify_bloc.dart';
 
 /// Government ID, checked once by a person at Rasa — needed to host a stay.
@@ -42,6 +45,16 @@ class _IdVerifyView extends StatelessWidget {
     if (x != null) bloc.add(IdPhotoPicked(x.path));
   }
 
+  /// The words for each kind of ID, in the app language.
+  static String _docLabel(VerificationStrings words, IdDocType type) =>
+      switch (type) {
+        IdDocType.drivingLicence => words.docDrivingLicence,
+        IdDocType.voterId => words.docVoterId,
+        IdDocType.passport => words.docPassport,
+        IdDocType.pan => words.docPanCard,
+        IdDocType.aadhaarMasked => words.docAadhaarMasked,
+      };
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -49,15 +62,20 @@ class _IdVerifyView extends StatelessWidget {
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         iconTheme: const IconThemeData(color: AppColors.fg),
-        title: const Text(
-          'Verify your ID',
-          style: TextStyle(color: AppColors.fg, fontWeight: FontWeight.w700),
+        title: Text(
+          context.l10n.verification.idTitle,
+          style: const TextStyle(
+            color: AppColors.fg,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       body: MelaBackground(
         child: BlocBuilder<IdVerifyBloc, IdVerifyState>(
           builder: (context, state) {
             final bloc = context.read<IdVerifyBloc>();
+            final words = context.l10n.verification;
+            final failure = state.failure;
             if (state.status == IdVerifyStatus.loading ||
                 state.status == IdVerifyStatus.initial) {
               return const Center(
@@ -66,7 +84,9 @@ class _IdVerifyView extends StatelessWidget {
             }
             if (state.status == IdVerifyStatus.failure) {
               return ReloadWidget(
-                errorMessage: state.failure?.message ?? 'Could not load',
+                errorMessage: failure == null
+                    ? words.loadFailed
+                    : verificationFailureMessage(failure, context.l10n),
                 onReload: () => bloc.add(const IdVerifyOpened()),
               );
             }
@@ -92,10 +112,7 @@ class _IdVerifyView extends StatelessWidget {
                         const SizedBox(width: 12),
                         Expanded(
                           child: Text(
-                            id.verified
-                                ? 'Your ID is verified ✅'
-                                : 'A person at Rasa is checking your ID. '
-                                      'The photo is deleted after the check.',
+                            id.verified ? words.idVerified : words.idPending,
                             style: const TextStyle(color: AppColors.fg),
                           ),
                         ),
@@ -112,24 +129,18 @@ class _IdVerifyView extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(bottom: 12),
                     child: Text(
-                      'Not approved${id.reason.isEmpty ? '' : ': ${id.reason}'}. '
-                      'Please try again.',
+                      words.idRejected(id.reason),
                       style: const TextStyle(color: AppColors.danger),
                     ),
                   ),
-                Text(
-                  'Hosts must verify a government ID once. A person at Rasa '
-                  'checks it, then the photo is deleted — we keep only the '
-                  'document type and its last 4 characters.',
-                  style: MelaText.muted(context),
-                ),
+                Text(words.idWhy, style: MelaText.muted(context)),
                 const SizedBox(height: 14),
-                Text('Which ID?', style: MelaText.h3(context)),
+                Text(words.whichId, style: MelaText.h3(context)),
                 const SizedBox(height: 6),
                 for (final t in IdDocType.values)
                   OptionTile(
                     key: Key('id_type_${t.apiValue}'),
-                    label: t.label,
+                    label: _docLabel(words, t),
                     selected: state.docType == t,
                     onTap: () => bloc.add(IdDocTypePicked(t)),
                   ),
@@ -137,8 +148,7 @@ class _IdVerifyView extends StatelessWidget {
                   Padding(
                     padding: const EdgeInsets.only(top: 4),
                     child: Text(
-                      'Download the masked Aadhaar from the UIDAI site or app — '
-                      'never send the full Aadhaar number.',
+                      words.aadhaarMaskedTip,
                       style: MelaText.muted(context, size: 12),
                     ),
                   ),
@@ -148,13 +158,13 @@ class _IdVerifyView extends StatelessWidget {
                   child:
                       UniversalFormField(
                         fieldType: UFFType.text,
-                        label: 'Last 4 characters of the ID number',
+                        label: words.last4Label,
                         initialValue: state.last4,
                         onChanged: (v) =>
                             bloc.add(IdLast4Changed((v ?? '').toString())),
                       ).build(
                         textInputConfig: TextInputConfig(
-                          hintText: 'e.g. 4F2K',
+                          hintText: words.last4Hint,
                           maxLength: 4,
                         ),
                       ),
@@ -176,7 +186,7 @@ class _IdVerifyView extends StatelessWidget {
                     Expanded(
                       child: MelaButton(
                         key: const Key('id_camera'),
-                        label: 'Take photo',
+                        label: words.takePhoto,
                         icon: Icons.camera_alt_rounded,
                         style: MelaButtonStyle.line,
                         onPressed: () => _pick(context, ImageSource.camera),
@@ -186,7 +196,7 @@ class _IdVerifyView extends StatelessWidget {
                     Expanded(
                       child: MelaButton(
                         key: const Key('id_gallery'),
-                        label: 'From gallery',
+                        label: words.fromGallery,
                         icon: Icons.photo_library_rounded,
                         style: MelaButtonStyle.line,
                         onPressed: () => _pick(context, ImageSource.gallery),
@@ -194,17 +204,17 @@ class _IdVerifyView extends StatelessWidget {
                     ),
                   ],
                 ),
-                if (state.failure != null) ...[
+                if (failure != null) ...[
                   const SizedBox(height: 12),
                   Text(
-                    state.failure!.message,
+                    verificationFailureMessage(failure, context.l10n),
                     style: const TextStyle(color: AppColors.danger),
                   ),
                 ],
                 const SizedBox(height: 18),
                 MelaButton(
                   key: const Key('id_submit'),
-                  label: 'Send for checking',
+                  label: words.sendForChecking,
                   isLoading: state.busy,
                   onPressed: state.canSubmit
                       ? () => bloc.add(const IdSubmitted())

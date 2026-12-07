@@ -200,9 +200,9 @@ class UserLocation extends Equatable {
   /// GPS put the user far from every live city — we show the nearest one.
   final bool outsideCoverage;
 
+  /// A real GPS spot inside coverage. The words on screen ("Near you ·
+  /// Indore") come from `locationLabel` in the presentation layer.
   bool get isGps => source == LocationSource.gps && !outsideCoverage;
-
-  String get label => isGps ? 'Near you · $city' : city;
 
   factory UserLocation.ofCity(RasaCity c) => UserLocation(
     city: c.name,

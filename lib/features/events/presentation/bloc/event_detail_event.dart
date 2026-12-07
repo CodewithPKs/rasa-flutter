@@ -15,6 +15,10 @@ class EventQtyChanged extends EventDetailEvent {
 }
 
 class EventBookPressed extends EventDetailEvent {
-  const EventBookPressed({this.contact});
+  const EventBookPressed({this.contact, required this.describePayment});
   final String? contact;
+
+  /// What the payment sheet says the payment is for, given the new ticket's
+  /// code. The page passes it in the app language.
+  final String Function(String ticketCode) describePayment;
 }

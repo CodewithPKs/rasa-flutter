@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
@@ -8,6 +9,7 @@ import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/core/widgets/reload_widget.dart';
 
 import '../../../domain/entities/review_entities.dart';
+import '../../utils/reviews_failure_message.dart';
 import '../../widgets/review_tile.dart';
 import '../bloc/reviews_bloc.dart';
 
@@ -26,15 +28,20 @@ class ReviewsPage extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: AppColors.surface,
           iconTheme: const IconThemeData(color: AppColors.fg),
-          title: const Text(
-            'Reviews',
-            style: TextStyle(color: AppColors.fg, fontWeight: FontWeight.w700),
+          title: Text(
+            context.l10n.reviews.title,
+            style: const TextStyle(
+              color: AppColors.fg,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         body: MelaBackground(
           child: BlocBuilder<ReviewsBloc, ReviewsState>(
             builder: (context, s) {
               final bloc = context.read<ReviewsBloc>();
+              final words = context.l10n.reviews;
+              final failure = s.failure;
               final target = s.place == ReviewPlace.spa
                   ? ReviewTarget.spaVisit
                   : ReviewTarget.stay;
@@ -46,7 +53,9 @@ class ReviewsPage extends StatelessWidget {
               }
               if (s.status == ReviewsStatus.failure) {
                 return ReloadWidget(
-                  errorMessage: s.failure?.message ?? 'Couldn’t load reviews',
+                  errorMessage: failure == null
+                      ? words.loadFailed
+                      : reviewsFailureMessage(failure, context.l10n),
                   onReload: () => bloc.add(ReviewsRequested(s.place, s.id)),
                 );
               }
@@ -54,10 +63,7 @@ class ReviewsPage extends StatelessWidget {
                 return Center(
                   child: Padding(
                     padding: const EdgeInsets.all(24),
-                    child: Text(
-                      'No reviews yet.',
-                      style: MelaText.muted(context),
-                    ),
+                    child: Text(words.noneYet, style: MelaText.muted(context)),
                   ),
                 );
               }
@@ -78,7 +84,7 @@ class ReviewsPage extends StatelessWidget {
                   if (s.hasMore)
                     MelaButton(
                       key: const Key('reviews_more'),
-                      label: 'Show more',
+                      label: words.showMore,
                       style: MelaButtonStyle.line,
                       isLoading: s.loadingMore,
                       onPressed: s.loadingMore

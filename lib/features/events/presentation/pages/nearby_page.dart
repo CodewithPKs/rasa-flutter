@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
+import 'package:rasa/core/l10n/strings/events_strings.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/core/widgets/secure_screen.dart';
 
+import '../../domain/entities/event_entities.dart';
 import '../bloc/nearby_bloc.dart';
 import '../widgets/radar_view.dart';
 
@@ -25,6 +28,7 @@ class NearbyPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.events;
     return BlocProvider(
       create: (_) => sl<NearbyBloc>(),
       child: SecureScreen(
@@ -33,9 +37,9 @@ class NearbyPage extends StatelessWidget {
           appBar: AppBar(
             backgroundColor: AppColors.surface,
             iconTheme: const IconThemeData(color: AppColors.fg),
-            title: const Text(
-              'Nearby',
-              style: TextStyle(
+            title: Text(
+              words.nearby,
+              style: const TextStyle(
                 color: AppColors.fg,
                 fontWeight: FontWeight.w700,
               ),
@@ -75,8 +79,8 @@ class NearbyPage extends StatelessWidget {
                               children: [
                                 Text(
                                   state.on
-                                      ? 'You are visible here'
-                                      : 'You are hidden',
+                                      ? words.youAreVisible
+                                      : words.youAreHidden,
                                   style: const TextStyle(
                                     color: AppColors.fg,
                                     fontWeight: FontWeight.w700,
@@ -84,8 +88,8 @@ class NearbyPage extends StatelessWidget {
                                 ),
                                 Text(
                                   state.on
-                                      ? 'Turns off by itself in 3 hours'
-                                      : 'Only people who also turn this on can see you',
+                                      ? words.turnsOffIn3Hours
+                                      : words.onlyMutualSee,
                                   style: const TextStyle(
                                     color: AppColors.muted,
                                     fontSize: 12,
@@ -124,7 +128,7 @@ class NearbyPage extends StatelessWidget {
                       const SizedBox(height: 12),
                       if (state.people.isEmpty)
                         Text(
-                          'No one else is visible here yet. Check back during the event.',
+                          words.nobodyVisible,
                           style: MelaText.muted(context),
                           textAlign: TextAlign.center,
                         )
@@ -141,21 +145,25 @@ class NearbyPage extends StatelessWidget {
                                 ListTile(
                                   leading: MelaAvatar(
                                     url: state.people[i].photo,
-                                    initial: state.people[i].name.isEmpty
-                                        ? '?'
-                                        : state.people[i].name[0],
+                                    initial: _name(words, state.people[i])[0],
                                     size: 44,
                                     seed: i,
                                   ),
                                   title: Text(
-                                    state.people[i].name,
+                                    _name(words, state.people[i]),
                                     style: const TextStyle(
                                       color: AppColors.fg,
                                       fontWeight: FontWeight.w700,
                                     ),
                                   ),
                                   subtitle: Text(
-                                    'About ${state.people[i].distanceMeters} m away${state.people[i].job.isEmpty ? '' : ' · ${state.people[i].job}'}',
+                                    [
+                                      words.metresAway(
+                                        state.people[i].distanceMeters,
+                                      ),
+                                      if (state.people[i].job.isNotEmpty)
+                                        state.people[i].job,
+                                    ].join(' · '),
                                     style: const TextStyle(
                                       color: AppColors.muted,
                                       fontSize: 12,
@@ -168,7 +176,7 @@ class NearbyPage extends StatelessWidget {
                         ),
                       const SizedBox(height: 12),
                       Text(
-                        'Distances are rounded. Your exact location is never shown.',
+                        words.distancesRounded,
                         textAlign: TextAlign.center,
                         style: MelaText.muted(context, size: 12),
                       ),
@@ -178,12 +186,7 @@ class NearbyPage extends StatelessWidget {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            for (final t in const [
-                              'Off by default, and only at events you have a ticket for.',
-                              'You only see people who also turned it on. They only see you while it is on.',
-                              'Distance is rounded. Exact location is never shown.',
-                              'Switches off after 3 hours, or when you leave the venue.',
-                            ])
+                            for (final t in words.nearbyRules)
                               Padding(
                                 padding: const EdgeInsets.symmetric(
                                   vertical: 5,
@@ -221,4 +224,8 @@ class NearbyPage extends StatelessWidget {
       ),
     );
   }
+
+  /// The person's name, or "Someone" when the server sent none.
+  static String _name(EventsStrings words, NearbyPerson person) =>
+      person.name.trim().isEmpty ? words.someone : person.name;
 }

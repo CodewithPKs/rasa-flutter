@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 
 import '../buttons/circle_icon_button.dart';
 import '../buttons/primary_button.dart';
@@ -29,10 +30,8 @@ class AppInfoSheet extends StatelessWidget {
     required this.onClose,
     this.tone = AppInfoSheetTone.info,
     this.icon,
-    this.actionLabel = defaultActionLabel,
+    this.actionLabel,
   });
-
-  static const String defaultActionLabel = 'Got it';
 
   /// The sheet's button and its close button, for tests.
   static const Key actionKey = Key('appInfoSheet_actionButton');
@@ -44,7 +43,9 @@ class AppInfoSheet extends StatelessWidget {
 
   /// Replaces the tone's own icon.
   final IconData? icon;
-  final String actionLabel;
+
+  /// Null reads "Got it" in the app language.
+  final String? actionLabel;
 
   /// Null disables the button.
   final VoidCallback? onAction;
@@ -71,7 +72,7 @@ class AppInfoSheet extends StatelessWidget {
     required String message,
     AppInfoSheetTone tone = AppInfoSheetTone.info,
     IconData? icon,
-    String actionLabel = defaultActionLabel,
+    String? actionLabel,
     Key? key,
   }) async {
     final acted = await showModalBottomSheet<bool>(
@@ -144,7 +145,7 @@ class AppInfoSheet extends StatelessWidget {
                 CircleIconButton(
                   key: closeKey,
                   icon: Icons.close_rounded,
-                  tooltip: 'Close',
+                  tooltip: context.l10n.common.close,
                   size: 40,
                   onPressed: onClose,
                 ),
@@ -169,7 +170,7 @@ class AppInfoSheet extends StatelessWidget {
             padding: const EdgeInsets.fromLTRB(20, 0, 20, 16),
             child: PrimaryButton(
               key: actionKey,
-              label: actionLabel,
+              label: actionLabel ?? context.l10n.common.gotIt,
               onPressed: onAction,
             ),
           ),

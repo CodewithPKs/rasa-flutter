@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
+import 'package:rasa/core/l10n/strings/spa_strings.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
 
 import '../../domain/entities/spa_detail.dart';
@@ -11,9 +13,10 @@ class TherapistCard extends StatelessWidget {
   final Therapist therapist;
   final double width;
 
-  static String? _gender(String g) => switch (g) {
-    'female' => 'Female',
-    'male' => 'Male',
+  /// The words for the gender the spa listed; null for anything else.
+  static String? _gender(SpaStrings words, String g) => switch (g) {
+    'female' => words.female,
+    'male' => words.male,
     _ => null,
   };
 
@@ -21,11 +24,12 @@ class TherapistCard extends StatelessWidget {
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
     final text = Theme.of(context).textTheme;
+    final words = context.l10n.spa;
     final t = therapist;
     final name = t.name.trim();
     final meta = [
-      ?_gender(t.gender),
-      if (t.experienceYears > 0) '${t.experienceYears} yrs exp',
+      ?_gender(words, t.gender),
+      if (t.experienceYears > 0) words.yearsExperience(t.experienceYears),
     ].join(' · ');
 
     return Container(

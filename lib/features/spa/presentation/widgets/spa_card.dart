@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
@@ -8,13 +9,15 @@ import '../../domain/entities/spa.dart';
 String _km(Spa s) =>
     s.distanceKm == null ? '' : ' · ${s.distanceKm!.toStringAsFixed(1)} km';
 
-Widget _rating(Spa s) => Row(
+Widget _rating(BuildContext context, Spa s) => Row(
   mainAxisSize: MainAxisSize.min,
   children: [
     const Icon(Icons.star_rounded, size: 15, color: AppColors.star),
     const SizedBox(width: 3),
     Text(
-      s.ratingAvg > 0 ? s.ratingAvg.toStringAsFixed(1) : 'New',
+      s.ratingAvg > 0
+          ? s.ratingAvg.toStringAsFixed(1)
+          : context.l10n.spa.ratingNew,
       style: const TextStyle(
         fontWeight: FontWeight.w700,
         fontSize: 13,
@@ -72,7 +75,7 @@ class SpaMiniCard extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 6),
-                  _rating(spa),
+                  _rating(context, spa),
                 ],
               ),
             ),
@@ -92,6 +95,7 @@ class SpaListCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.spa;
     return MelaCard(
       onTap: onTap,
       padding: const EdgeInsets.all(12),
@@ -123,7 +127,7 @@ class SpaListCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
                 Text(
-                  '${spa.area}${_km(spa)} · ${spa.ratingCount} reviews',
+                  '${spa.area}${_km(spa)} · ${words.reviewCount(spa.ratingCount)}',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: const TextStyle(fontSize: 12, color: AppColors.muted),
@@ -135,17 +139,17 @@ class SpaListCard extends StatelessWidget {
                   children: [
                     // Only once a person at Rasa checked the licence document.
                     if (spa.licenceVerified)
-                      const MelaPill(
-                        label: 'Licensed ✓',
+                      MelaPill(
+                        label: words.licensed,
                         icon: Icons.verified_user_rounded,
                         tone: PillTone.leaf,
                       ),
                     if (spa.homeVisitAvailable)
-                      const MelaPill(label: 'Home visit', tone: PillTone.gold),
+                      MelaPill(label: words.homeVisit, tone: PillTone.gold),
                   ],
                 ),
                 const SizedBox(height: 8),
-                _rating(spa),
+                _rating(context, spa),
               ],
             ),
           ),

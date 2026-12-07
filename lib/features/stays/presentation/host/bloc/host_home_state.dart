@@ -2,6 +2,30 @@ part of 'host_home_bloc.dart';
 
 enum HostHomeStatus { initial, loading, ready, failure }
 
+/// A one-shot message for the snackbar; the page words it.
+enum HostHomeNotice {
+  /// An action was refused; [HostHomeState.noticeFailure] says why.
+  failed,
+
+  /// The phone couldn't open the dialer.
+  dialerFailed,
+  payoutSaved,
+
+  /// A listing was paused / is live again.
+  paused,
+  resumed,
+
+  /// A published listing is live / waits for a person at Rasa to check it.
+  live,
+  inReview,
+
+  /// What the host did to a booking.
+  accepted,
+  declined,
+  checkedIn,
+  cancelled,
+}
+
 class HostHomeState extends Equatable {
   const HostHomeState({
     this.status = HostHomeStatus.initial,
@@ -11,7 +35,8 @@ class HostHomeState extends Equatable {
     this.earnings = const HostEarnings(),
     this.busyId,
     this.failure,
-    this.notice = '',
+    this.notice,
+    this.noticeFailure,
     this.tick = 0,
     this.verifyTick = 0,
   });
@@ -27,7 +52,10 @@ class HostHomeState extends Equatable {
   final Failure? failure;
 
   /// One-shot message; [tick] changes every time.
-  final String notice;
+  final HostHomeNotice? notice;
+
+  /// The failure behind [notice], when it has one.
+  final Failure? noticeFailure;
   final int tick;
 
   /// One-shot: publishing needs the host's verification first.
@@ -62,7 +90,8 @@ class HostHomeState extends Equatable {
     HostEarnings? earnings,
     String? Function()? busyId,
     Failure? Function()? failure,
-    String? notice,
+    HostHomeNotice? notice,
+    Failure? Function()? noticeFailure,
     int? tick,
     int? verifyTick,
   }) => HostHomeState(
@@ -74,6 +103,7 @@ class HostHomeState extends Equatable {
     busyId: busyId != null ? busyId() : this.busyId,
     failure: failure != null ? failure() : this.failure,
     notice: notice ?? this.notice,
+    noticeFailure: noticeFailure != null ? noticeFailure() : this.noticeFailure,
     tick: tick ?? this.tick,
     verifyTick: verifyTick ?? this.verifyTick,
   );
@@ -88,6 +118,7 @@ class HostHomeState extends Equatable {
     busyId,
     failure,
     notice,
+    noticeFailure,
     tick,
     verifyTick,
   ];

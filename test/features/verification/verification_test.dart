@@ -3,12 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:rasa/core/app/failure.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/features/verification/data/models/verification_models.dart';
 import 'package:rasa/features/verification/domain/entities/verification_entities.dart';
 import 'package:rasa/features/verification/domain/repositories/verification_repository.dart';
 import 'package:rasa/features/verification/domain/usecases/verification_usecases.dart';
 import 'package:rasa/features/verification/presentation/id_verify/pages/id_verify_page.dart';
+import 'package:rasa/features/verification/presentation/utils/verification_failure_message.dart';
 import 'package:rasa/features/verification/presentation/verify/bloc/verify_bloc.dart';
 import 'package:rasa/features/verification/presentation/verify/pages/verify_page.dart';
 
@@ -61,6 +64,37 @@ void main() {
     expect(VerifyStatus.parse('weird'), VerifyStatus.unverified);
   });
 
+  test('head office\'s reason is shown as it is, in both languages', () {
+    expect(
+      AppStrings.english.verification.selfieRejected('Pose doesn’t match'),
+      startsWith('Pose doesn’t match. '),
+    );
+    expect(
+      AppStrings.hinglish.verification.idRejected('Blurry photo'),
+      contains('Blurry photo'),
+    );
+    expect(
+      AppStrings.english.verification.idRejected(''),
+      'Not approved. Please try again.',
+    );
+  });
+
+  test('failures: the server\'s words as they are, offline in the app '
+      'language', () {
+    final hi = AppStrings.hinglish;
+    expect(
+      verificationFailureMessage(
+        ServerFailure(errorCode: 'X', message: 'Too many tries'),
+        hi,
+      ),
+      'Too many tries',
+    );
+    expect(
+      verificationFailureMessage(NetworkFailure(), hi),
+      hi.common.noInternet,
+    );
+  });
+
   test('selfie challenge round-trips', () {
     const json = {
       'challengeId': 'c1',
@@ -101,8 +135,22 @@ void main() {
     });
     tearDown(sl.reset);
 
-    Future<void> pump(WidgetTester tester, Widget page) async {
-      await tester.pumpWidget(MaterialApp(theme: AppTheme.dark, home: page));
+    /// English unless [strings] is given.
+    Future<void> pump(
+      WidgetTester tester,
+      Widget page, {
+      AppStrings? strings,
+    }) async {
+      await tester.pumpWidget(
+        MaterialApp(
+          theme: AppTheme.dark,
+          builder: strings == null
+              ? null
+              : (context, child) =>
+                    AppStringsScope(strings: strings, child: child!),
+          home: page,
+        ),
+      );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
     }
@@ -125,18 +173,81 @@ void main() {
       );
       await pump(tester, const VerifyPage());
       expect(find.byKey(const Key('verify_done')), findsOneWidget);
+      expect(
+        find.text(AppStrings.english.verification.verifiedTitle),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('verify page in Hinglish: the steps, then the pose', (
+      tester,
+    ) async {
+      final words = AppStrings.hinglish.verification;
+      repo.current = const Verification(
+        selfie: VerificationItem(
+          status: VerifyStatus.rejected,
+          reason: 'Face not clear',
+        ),
+      );
+      await pump(tester, const VerifyPage(), strings: AppStrings.hinglish);
+      expect(tester.takeException(), isNull);
+      expect(find.text(words.selfieTitle), findsOneWidget);
+      expect(find.text(words.notApproved), findsOneWidget);
+      expect(find.text(words.selfieRejected('Face not clear')), findsOneWidget);
+      expect(find.text(words.introSteps.first), findsOneWidget);
+      expect(find.text(words.start), findsOneWidget);
+
+      await tester.tap(find.byKey(const Key('verify_start')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(find.text(words.copyThisPose), findsOneWidget);
+      // The pose comes from the server and is shown as it is.
+      expect(find.text('✌️ Peace sign'), findsOneWidget);
+      expect(find.text(words.takeSelfie), findsOneWidget);
     });
 
     testWidgets('ID page needs a type, last 4 and a photo', (tester) async {
       await pump(tester, const IdVerifyPage());
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('id_type_voter_id')), findsOneWidget);
+      expect(
+        find.text(AppStrings.english.verification.docVoterId),
+        findsOneWidget,
+      );
       await tester.scrollUntilVisible(
         find.byKey(const Key('id_submit')),
         300,
         scrollable: find.byType(Scrollable).first,
       );
       expect(find.byKey(const Key('id_submit')), findsOneWidget);
+    });
+
+    testWidgets('ID page in Hinglish, with the masked Aadhaar tip', (
+      tester,
+    ) async {
+      final words = AppStrings.hinglish.verification;
+      await pump(tester, const IdVerifyPage(), strings: AppStrings.hinglish);
+      expect(tester.takeException(), isNull);
+      expect(find.text(words.idTitle), findsOneWidget);
+      expect(find.text(words.whichId), findsOneWidget);
+      expect(find.text(words.docAadhaarMasked), findsOneWidget);
+      await tester.tap(find.byKey(const Key('id_type_aadhaar_masked')));
+      await tester.pump();
+      expect(find.text(words.aadhaarMaskedTip), findsOneWidget);
+    });
+
+    testWidgets('ID page: someone being checked sees that, in Hinglish', (
+      tester,
+    ) async {
+      repo.current = const Verification(
+        id: VerificationItem(status: VerifyStatus.pending),
+      );
+      await pump(tester, const IdVerifyPage(), strings: AppStrings.hinglish);
+      expect(find.byKey(const Key('id_pending')), findsOneWidget);
+      expect(
+        find.text(AppStrings.hinglish.verification.idPending),
+        findsOneWidget,
+      );
     });
   });
 }

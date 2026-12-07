@@ -1,37 +1,37 @@
 import 'package:equatable/equatable.dart';
 
-/// A tag people can pick when reviewing. [slug] is what the server stores.
+/// A tag people can pick when reviewing. [slug] is what the server stores;
+/// the words for it come from `context.l10n.reviews.tag(slug)`.
 class ReviewTag extends Equatable {
-  const ReviewTag(this.slug, this.label);
+  const ReviewTag(this.slug);
   final String slug;
-  final String label;
   @override
-  List<Object?> get props => [slug, label];
+  List<Object?> get props => [slug];
 }
 
 const kSpaReviewTags = <ReviewTag>[
-  ReviewTag('clean', 'Clean'),
-  ReviewTag('skilled', 'Skilled therapist'),
-  ReviewTag('on_time', 'On time'),
-  ReviewTag('relaxing', 'Relaxing'),
-  ReviewTag('value', 'Value for money'),
-  ReviewTag('friendly', 'Friendly staff'),
+  ReviewTag('clean'),
+  ReviewTag('skilled'),
+  ReviewTag('on_time'),
+  ReviewTag('relaxing'),
+  ReviewTag('value'),
+  ReviewTag('friendly'),
 ];
 
 const kStayReviewTags = <ReviewTag>[
-  ReviewTag('clean', 'Clean'),
-  ReviewTag('as_described', 'As described'),
-  ReviewTag('great_host', 'Great host'),
-  ReviewTag('safe_area', 'Safe area'),
-  ReviewTag('quiet', 'Quiet'),
-  ReviewTag('value', 'Value for money'),
+  ReviewTag('clean'),
+  ReviewTag('as_described'),
+  ReviewTag('great_host'),
+  ReviewTag('safe_area'),
+  ReviewTag('quiet'),
+  ReviewTag('value'),
 ];
 
 const kGuestReviewTags = <ReviewTag>[
-  ReviewTag('respectful', 'Respectful'),
-  ReviewTag('tidy', 'Left it tidy'),
-  ReviewTag('followed_rules', 'Followed house rules'),
-  ReviewTag('communicative', 'Good communication'),
+  ReviewTag('respectful'),
+  ReviewTag('tidy'),
+  ReviewTag('followed_rules'),
+  ReviewTag('communicative'),
 ];
 
 /// What is being reviewed, which decides the tags and where it is sent.
@@ -58,28 +58,12 @@ enum ReviewTarget {
 /// Whose reviews a list shows.
 enum ReviewPlace { spa, stay }
 
-/// The words for a tag slug from any list (the slug itself if unknown).
-String reviewTagLabel(String slug, {ReviewTarget? target}) {
-  final lists = target == null
-      ? [kSpaReviewTags, kStayReviewTags, kGuestReviewTags]
-      : [target.tags];
-  for (final list in lists) {
-    for (final t in list) {
-      if (t.slug == slug) return t.label;
-    }
-  }
-  return slug;
-}
-
-/// What a star count means, shown under the stars while picking.
-String starMeaning(int rating) => switch (rating) {
-  1 => 'Bad',
-  2 => 'Not great',
-  3 => 'Okay',
-  4 => 'Good',
-  5 => 'Loved it',
-  _ => 'Tap a star',
-};
+/// Whether [slug] is one of [target]'s tags, or of any list when [target]
+/// is null. An unknown slug is shown as it is.
+bool isKnownReviewTag(String slug, {ReviewTarget? target}) =>
+    (target == null ? ReviewTarget.values : [target]).any(
+      (t) => t.tags.any((tag) => tag.slug == slug),
+    );
 
 class Review extends Equatable {
   const Review({

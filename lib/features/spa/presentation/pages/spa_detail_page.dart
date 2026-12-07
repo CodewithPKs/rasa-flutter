@@ -1,11 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
+import 'package:rasa/core/l10n/strings/spa_strings.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:rasa/features/payments/presentation/utils/payment_failure_message.dart';
 import 'package:rasa/features/reviews/domain/entities/review_entities.dart';
 import 'package:rasa/features/reviews/presentation/reviews_list/widgets/reviews_section.dart';
 
@@ -17,21 +21,9 @@ import '../widgets/therapist_card.dart';
 import 'spa_booking_confirmed_page.dart';
 
 String _inr(int minor) => '₹${(minor / 100).round()}';
-const _wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-const _mon = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
+
+/// 'Tue 1 Dec'.
+String _dayLabel(DateTime d) => DateFormat('EEE d MMM').format(d);
 
 class SpaDetailPage extends StatelessWidget {
   const SpaDetailPage({super.key, required this.spaId});
@@ -69,10 +61,9 @@ class _SpaDetailView extends StatelessWidget {
                   spaName: state.detail!.spa.name,
                   serviceName: svc.name,
                   durationMin: svc.durationMin,
-                  whenLabel:
-                      '${_wd[d.weekday - 1]} ${d.day} ${_mon[d.month - 1]}, ${state.slot}',
+                  whenLabel: '${_dayLabel(d)}, ${state.slot}',
                   whereLabel: state.mode == 'at_home'
-                      ? 'Your home'
+                      ? context.l10n.spa.yourHome
                       : state.detail!.spa.area,
                 ),
               ),
@@ -80,7 +71,13 @@ class _SpaDetailView extends StatelessWidget {
           } else if (state.failure != null) {
             ScaffoldMessenger.of(context)
               ..hideCurrentSnackBar()
-              ..showSnackBar(SnackBar(content: Text(state.failure!.message)));
+              ..showSnackBar(
+                SnackBar(
+                  content: Text(
+                    paymentFailureMessage(state.failure!, context.l10n),
+                  ),
+                ),
+              );
           }
         },
         builder: (context, state) {
@@ -112,10 +109,13 @@ class _SpaDetailView extends StatelessWidget {
                 size: 44,
               ),
               const SizedBox(height: 12),
-              Text('Could not load this spa', style: MelaText.muted(context)),
+              Text(
+                context.l10n.spa.detailLoadFailed,
+                style: MelaText.muted(context),
+              ),
               const SizedBox(height: 14),
               MelaButton(
-                label: 'Go back',
+                label: context.l10n.common.back,
                 expand: false,
                 style: MelaButtonStyle.line,
                 onPressed: () => Navigator.of(context).maybePop(),
@@ -128,6 +128,7 @@ class _SpaDetailView extends StatelessWidget {
   );
 
   Widget _content(BuildContext context, SpaDetailState s) {
+    final words = context.l10n.spa;
     final spa = s.detail!.spa;
     final svc = s.detail!.services.isEmpty
         ? null
@@ -157,7 +158,7 @@ class _SpaDetailView extends StatelessWidget {
                         Text(
                           spa.ratingAvg > 0
                               ? spa.ratingAvg.toStringAsFixed(1)
-                              : 'New',
+                              : words.ratingNew,
                           style: const TextStyle(
                             color: AppColors.fg,
                             fontWeight: FontWeight.w700,
@@ -166,7 +167,8 @@ class _SpaDetailView extends StatelessWidget {
                         const SizedBox(width: 6),
                         Flexible(
                           child: Text(
-                            '${spa.ratingCount} reviews · ${spa.area}, ${spa.city}',
+                            '${words.reviewCount(spa.ratingCount)} · '
+                            '${spa.area}, ${spa.city}',
                             maxLines: 1,
                             overflow: TextOverflow.ellipsis,
                             style: MelaText.muted(context, size: 12),
@@ -180,7 +182,7 @@ class _SpaDetailView extends StatelessWidget {
                       runSpacing: 6,
                       children: [
                         MelaPill(
-                          label: 'Trade licence ${spa.licenceNo}',
+                          label: words.tradeLicence(spa.licenceNo),
                           icon: Icons.verified_user_rounded,
                           tone: PillTone.leaf,
                         ),
@@ -188,7 +190,7 @@ class _SpaDetailView extends StatelessWidget {
                     ),
                     if (spa.description.trim().isNotEmpty) ...[
                       const SizedBox(height: 20),
-                      _label('About'),
+                      _label(words.about),
                       const SizedBox(height: 8),
                       Text(
                         spa.description.trim(),
@@ -202,7 +204,7 @@ class _SpaDetailView extends StatelessWidget {
                     if (spa.workingHours.isNotEmpty ||
                         fullAddress(spa).isNotEmpty) ...[
                       const SizedBox(height: 20),
-                      _label('Kab aur kahan 📍'),
+                      _label(words.whenAndWhere),
                       const SizedBox(height: 8),
                       SpaInfoCard(spa: spa, now: DateTime.now()),
                     ],
@@ -211,28 +213,28 @@ class _SpaDetailView extends StatelessWidget {
                         spa.coupleFriendly ||
                         spa.amenities.isNotEmpty) ...[
                       const SizedBox(height: 20),
-                      _label('Yahan kya milega ✨'),
+                      _label(words.whatYouGet),
                       const SizedBox(height: 8),
                       Wrap(
                         spacing: 6,
                         runSpacing: 6,
                         children: [
                           if (spa.licenceVerified)
-                            const MelaPill(
-                              key: Key('spa_licensedBadge'),
-                              label: 'Licence checked by Rasa ✓',
+                            MelaPill(
+                              key: const Key('spa_licensedBadge'),
+                              label: words.licenceChecked,
                               icon: Icons.verified_user_rounded,
                               tone: PillTone.leaf,
                             ),
                           if (spa.homeVisitAvailable)
-                            const MelaPill(
-                              label: 'Home visits',
+                            MelaPill(
+                              label: words.homeVisits,
                               icon: Icons.home_rounded,
                               tone: PillTone.gold,
                             ),
                           if (spa.coupleFriendly)
-                            const MelaPill(
-                              label: 'Couple room',
+                            MelaPill(
+                              label: words.coupleRoom,
                               icon: Icons.favorite_rounded,
                               tone: PillTone.gold,
                             ),
@@ -243,7 +245,7 @@ class _SpaDetailView extends StatelessWidget {
                     ],
                     if (s.detail!.therapists.isNotEmpty) ...[
                       const SizedBox(height: 20),
-                      _label('Meet the team'),
+                      _label(words.meetTheTeam),
                       const SizedBox(height: 8),
                       SingleChildScrollView(
                         key: const Key('spaDetail_team'),
@@ -268,11 +270,11 @@ class _SpaDetailView extends StatelessWidget {
                       ),
                     ],
                     const SizedBox(height: 20),
-                    _label('Reviews ⭐'),
+                    _label(words.reviews),
                     const SizedBox(height: 8),
                     ReviewsSection(place: ReviewPlace.spa, id: spa.id),
                     const SizedBox(height: 20),
-                    _label('Service'),
+                    _label(words.service),
                     const SizedBox(height: 8),
                     MelaCard(
                       child: Column(
@@ -290,7 +292,7 @@ class _SpaDetailView extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: 20),
-                    _label('Where'),
+                    _label(words.where),
                     const SizedBox(height: 8),
                     Row(
                       children: [
@@ -298,7 +300,7 @@ class _SpaDetailView extends StatelessWidget {
                           child: _opt(
                             context,
                             s.mode == 'at_spa',
-                            'At the spa',
+                            words.atTheSpa,
                             spa.area,
                             () => context.read<SpaDetailBloc>().add(
                               const SpaModeSelected('at_spa'),
@@ -310,11 +312,11 @@ class _SpaDetailView extends StatelessWidget {
                           child: _opt(
                             context,
                             s.mode == 'at_home',
-                            'At my home',
+                            words.atMyHome,
                             (spa.homeVisitAvailable &&
                                     (svc?.homeVisitAvailable ?? false))
-                                ? '+ fee · verified therapist'
-                                : 'Not offered here',
+                                ? words.homeVisitNote
+                                : words.homeVisitNotOffered,
                             (spa.homeVisitAvailable &&
                                     (svc?.homeVisitAvailable ?? false))
                                 ? () => context.read<SpaDetailBloc>().add(
@@ -326,7 +328,7 @@ class _SpaDetailView extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 20),
-                    _label('Therapist preference'),
+                    _label(words.therapistPreference),
                     const SizedBox(height: 8),
                     Row(
                       children: [
@@ -345,7 +347,7 @@ class _SpaDetailView extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 20),
-                    _label('Day'),
+                    _label(words.day),
                     const SizedBox(height: 8),
                     Row(
                       children: [
@@ -361,7 +363,7 @@ class _SpaDetailView extends StatelessWidget {
                       ],
                     ),
                     const SizedBox(height: 20),
-                    _label('Time'),
+                    _label(words.time),
                     const SizedBox(height: 8),
                     _slots(context, s),
                     const SizedBox(height: 20),
@@ -429,7 +431,7 @@ class _SpaDetailView extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    '${svc.durationMin} min',
+                    context.l10n.spa.minutes(svc.durationMin),
                     style: const TextStyle(
                       color: AppColors.muted,
                       fontSize: 12,
@@ -508,6 +510,14 @@ class _SpaDetailView extends StatelessWidget {
     );
   }
 
+  /// The words for a therapist preference the server stores ('any',
+  /// 'female' or 'male').
+  static String _prefLabel(SpaStrings words, String pref) => switch (pref) {
+    'female' => words.female,
+    'male' => words.male,
+    _ => words.anyTherapist,
+  };
+
   Widget _prefChip(BuildContext context, bool on, String p) {
     return GestureDetector(
       onTap: () => context.read<SpaDetailBloc>().add(SpaPrefSelected(p)),
@@ -523,7 +533,7 @@ class _SpaDetailView extends StatelessWidget {
           ),
         ),
         child: Text(
-          p[0].toUpperCase() + p.substring(1),
+          _prefLabel(context.l10n.spa, p),
           style: const TextStyle(
             color: AppColors.fg,
             fontWeight: FontWeight.w700,
@@ -554,7 +564,7 @@ class _SpaDetailView extends StatelessWidget {
         child: Column(
           children: [
             Text(
-              i == 0 ? 'Today' : _wd[d.weekday - 1],
+              i == 0 ? context.l10n.spa.today : DateFormat.E().format(d),
               style: TextStyle(
                 color: on ? AppColors.accentInk : AppColors.muted,
                 fontSize: 11,
@@ -585,7 +595,7 @@ class _SpaDetailView extends StatelessWidget {
     }
     if (s.slots.isEmpty) {
       return Text(
-        'Closed or no slots this day — try another day.',
+        context.l10n.spa.noSlots,
         style: MelaText.muted(context, size: 12),
       );
     }
@@ -637,6 +647,7 @@ class _SpaDetailView extends StatelessWidget {
   }
 
   Widget _priceCard(BuildContext context, SpaDetailState s) {
+    final words = context.l10n.spa;
     final q = s.quote!.price;
     Widget kv(String k, String v, {Color? c, bool total = false}) => Padding(
       padding: const EdgeInsets.symmetric(vertical: 4),
@@ -665,12 +676,12 @@ class _SpaDetailView extends StatelessWidget {
       child: Column(
         children: [
           kv(s.quote!.serviceName, _inr(q.base)),
-          if (q.homeVisitFee > 0) kv('Home visit', _inr(q.homeVisitFee)),
+          if (q.homeVisitFee > 0) kv(words.homeVisit, _inr(q.homeVisitFee)),
           if (q.plusDiscount > 0)
-            kv('Plus 10% off', '−${_inr(q.plusDiscount)}', c: AppColors.ok),
-          kv('GST ${q.gstPercent}%', _inr(q.gst)),
+            kv(words.plusDiscount, '−${_inr(q.plusDiscount)}', c: AppColors.ok),
+          kv(words.gst(q.gstPercent), _inr(q.gst)),
           const Divider(color: AppColors.line, height: 18),
-          kv('Total', _inr(q.total), total: true),
+          kv(words.total, _inr(q.total), total: true),
         ],
       ),
     );
@@ -694,6 +705,7 @@ class _SpaDetailView extends StatelessWidget {
   );
 
   Widget _foot(BuildContext context, SpaDetailState s) {
+    final words = context.l10n.spa;
     final total = s.quote?.price.total ?? 0;
     final d = s.days[s.dayIndex];
     final contact = context.read<AuthBloc>().state.user?.phone;
@@ -725,8 +737,8 @@ class _SpaDetailView extends StatelessWidget {
                 ),
                 Text(
                   s.slot == null
-                      ? 'Pick a time'
-                      : '${_wd[d.weekday - 1]} ${d.day} ${_mon[d.month - 1]} · ${formatClock(s.slot!)}',
+                      ? context.l10n.common.selectTime
+                      : '${_dayLabel(d)} · ${formatClock(s.slot!)}',
                   style: const TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
               ],
@@ -734,13 +746,14 @@ class _SpaDetailView extends StatelessWidget {
           ),
           const SizedBox(width: 12),
           MelaButton(
-            label: 'Book & pay',
+            label: words.bookAndPay,
             expand: false,
             isLoading: s.booking == BookingStage.processing,
             onPressed: s.canBook
                 ? () => context.read<SpaDetailBloc>().add(
                     SpaBookPressed(
                       contact: contact == null ? null : '+$contact',
+                      describePayment: words.paymentDescription,
                     ),
                   )
                 : null,

@@ -3,6 +3,7 @@ import 'package:rasa/core/app/exceptions/api_exceptions.dart';
 import 'package:rasa/core/app/failure.dart';
 
 import '../../domain/entities/checkout_info.dart';
+import '../../domain/failures/payment_failures.dart';
 import '../../domain/repositories/payment_repository.dart';
 import '../datasources/payment_remote_data_source.dart';
 
@@ -25,12 +26,11 @@ class PaymentRepositoryImpl implements PaymentRepository {
       );
       return Right(m.toEntity());
     } on ServerException catch (e) {
+      final detail = e.detail;
       return Left(
-        ServerFailure(
-          errorCode: e.code,
-          message: e.detail ?? 'Payment could not start.',
-          code: e.status,
-        ),
+        detail == null
+            ? PaymentNotStartedFailure(errorCode: e.code, code: e.status)
+            : ServerFailure(errorCode: e.code, message: detail, code: e.status),
       );
     } on ConnectionException {
       return Left(NetworkFailure());
@@ -51,12 +51,11 @@ class PaymentRepositoryImpl implements PaymentRepository {
       );
       return const Right(unit);
     } on ServerException catch (e) {
+      final detail = e.detail;
       return Left(
-        ServerFailure(
-          errorCode: e.code,
-          message: e.detail ?? 'Payment verification failed.',
-          code: e.status,
-        ),
+        detail == null
+            ? PaymentNotVerifiedFailure(errorCode: e.code, code: e.status)
+            : ServerFailure(errorCode: e.code, message: detail, code: e.status),
       );
     } on ConnectionException {
       return Left(NetworkFailure());

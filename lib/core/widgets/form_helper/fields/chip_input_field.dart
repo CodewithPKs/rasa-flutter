@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/widgets/form_helper/chips/primary_chip.dart';
 import 'package:rasa/core/widgets/form_helper/decorator/field_decorator.dart';
 
@@ -81,12 +82,12 @@ class _ChipInputFieldState extends State<ChipInputField> {
 
         if (widget.minChips != null && chips.length < widget.minChips!) {
           final min = widget.minChips!;
-          return 'Please add at least $min values${min == 1 ? '' : 's'}.';
+          return context.l10n.common.addAtLeast(min);
         }
 
         if (widget.maxChips != null && chips.length > widget.maxChips!) {
           final max = widget.maxChips!;
-          return 'Please add at most $max values${max == 1 ? '' : 's'}.';
+          return context.l10n.common.addAtMost(max);
         }
 
         return null;
@@ -95,13 +96,13 @@ class _ChipInputFieldState extends State<ChipInputField> {
         final decoration =
             FieldDecorator(
               context,
-              label: widget.labelText ?? 'Add value',
+              label: widget.labelText ?? context.l10n.common.addValue,
               suffixIcon: IconButton(
                 icon: const Icon(Icons.add),
                 onPressed: () => _addChipFromInput(field),
               ),
             ).copyWith(
-              hintText: widget.hintText ?? 'Type and press done or +',
+              hintText: widget.hintText ?? context.l10n.common.typeAndPressDone,
               errorText: field.errorText,
             );
 

@@ -2,6 +2,25 @@ part of 'stay_detail_bloc.dart';
 
 enum StayDetailStatus { initial, loading, ready, failure }
 
+/// A one-shot message for the snackbar; the page words it.
+enum StayDetailNotice {
+  /// The booking was refused; [StayDetailState.noticeFailure] says why.
+  bookingFailed,
+
+  /// The guest closed the payment sheet; the dates stay held.
+  paymentCancelled,
+
+  /// The server refused the payment (the hold ran out);
+  /// [StayDetailState.noticeFailure] says why.
+  paymentRefused,
+
+  /// The payment didn't go through; the dates stay held.
+  paymentFailed,
+
+  /// Paid, but the trip didn't load: it's in My trips.
+  paidCheckTrips,
+}
+
 class StayDetailState extends Equatable {
   const StayDetailState({
     this.status = StayDetailStatus.initial,
@@ -12,12 +31,13 @@ class StayDetailState extends Equatable {
     this.guests = 2,
     this.quote,
     this.quoting = false,
-    this.quoteError,
+    this.quoteFailure,
     this.reserving = false,
     this.pendingTripId,
     this.failure,
     this.bookedTrip,
-    this.notice = '',
+    this.notice,
+    this.noticeFailure,
     this.tick = 0,
     this.verifyTick = 0,
   });
@@ -31,8 +51,8 @@ class StayDetailState extends Equatable {
   final StayQuote? quote;
   final bool quoting;
 
-  /// Why these dates/guests can't be booked (shown under the price).
-  final String? quoteError;
+  /// Why no price came back for these dates/guests (shown under the price).
+  final Failure? quoteFailure;
   final bool reserving;
 
   /// A booking already made for these dates, waiting for payment.
@@ -43,11 +63,17 @@ class StayDetailState extends Equatable {
   final Trip? bookedTrip;
 
   /// One-shot message; [tick] changes every time.
-  final String notice;
+  final StayDetailNotice? notice;
+
+  /// The failure behind [notice], when it has one.
+  final Failure? noticeFailure;
   final int tick;
 
   /// One-shot: the guest must verify their selfie first.
   final int verifyTick;
+
+  /// The price came back, but these dates can't be booked.
+  bool get datesTaken => !quoting && quote != null && !quote!.available;
 
   bool get canReserve =>
       !reserving &&
@@ -68,12 +94,13 @@ class StayDetailState extends Equatable {
     int? guests,
     StayQuote? Function()? quote,
     bool? quoting,
-    String? Function()? quoteError,
+    Failure? Function()? quoteFailure,
     bool? reserving,
     String? Function()? pendingTripId,
     Failure? Function()? failure,
     Trip? Function()? bookedTrip,
-    String? notice,
+    StayDetailNotice? notice,
+    Failure? Function()? noticeFailure,
     int? tick,
     int? verifyTick,
   }) => StayDetailState(
@@ -85,12 +112,13 @@ class StayDetailState extends Equatable {
     guests: guests ?? this.guests,
     quote: quote != null ? quote() : this.quote,
     quoting: quoting ?? this.quoting,
-    quoteError: quoteError != null ? quoteError() : this.quoteError,
+    quoteFailure: quoteFailure != null ? quoteFailure() : this.quoteFailure,
     reserving: reserving ?? this.reserving,
     pendingTripId: pendingTripId != null ? pendingTripId() : this.pendingTripId,
     failure: failure != null ? failure() : this.failure,
     bookedTrip: bookedTrip != null ? bookedTrip() : this.bookedTrip,
     notice: notice ?? this.notice,
+    noticeFailure: noticeFailure != null ? noticeFailure() : this.noticeFailure,
     tick: tick ?? this.tick,
     verifyTick: verifyTick ?? this.verifyTick,
   );
@@ -105,12 +133,13 @@ class StayDetailState extends Equatable {
     guests,
     quote,
     quoting,
-    quoteError,
+    quoteFailure,
     reserving,
     pendingTripId,
     failure,
     bookedTrip,
     notice,
+    noticeFailure,
     tick,
     verifyTick,
   ];

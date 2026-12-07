@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
@@ -8,7 +9,8 @@ import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/core/widgets/reload_widget.dart';
 
 import '../../../domain/entities/stay_entities.dart';
-import '../../widgets/stay_format.dart';
+import '../../widgets/stay_words.dart';
+import '../../widgets/stays_failure_message.dart';
 import '../bloc/trips_bloc.dart';
 import 'trip_detail_page.dart';
 
@@ -18,6 +20,7 @@ class TripsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.stays;
     return BlocProvider(
       create: (_) => sl<TripsBloc>()..add(const TripsOpened()),
       child: Scaffold(
@@ -25,9 +28,12 @@ class TripsPage extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: AppColors.surface,
           iconTheme: const IconThemeData(color: AppColors.fg),
-          title: const Text(
-            'My trips',
-            style: TextStyle(color: AppColors.fg, fontWeight: FontWeight.w700),
+          title: Text(
+            words.myTrips,
+            style: const TextStyle(
+              color: AppColors.fg,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         body: MelaBackground(
@@ -42,7 +48,11 @@ class TripsPage extends StatelessWidget {
               }
               if (s.status == TripsStatus.failure) {
                 return ReloadWidget(
-                  errorMessage: s.failure?.message ?? 'Couldn’t load trips',
+                  errorMessage: staysFailureMessage(
+                    context.l10n,
+                    s.failure,
+                    fallback: words.loadTripsFailed,
+                  ),
                   onReload: () => bloc.add(const TripsOpened()),
                 );
               }
@@ -51,7 +61,7 @@ class TripsPage extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Text(
-                      'No trips yet. Find a home in Stays 🏡',
+                      words.noTrips,
                       textAlign: TextAlign.center,
                       style: MelaText.muted(context),
                     ),
@@ -66,7 +76,7 @@ class TripsPage extends StatelessWidget {
                   children: [
                     if (s.upcoming.isNotEmpty) ...[
                       Text(
-                        'UPCOMING',
+                        words.upcoming.toUpperCase(),
                         style: MelaText.muted(context, size: 12),
                       ),
                       const SizedBox(height: 8),
@@ -75,7 +85,7 @@ class TripsPage extends StatelessWidget {
                     ],
                     if (s.past.isNotEmpty) ...[
                       Text(
-                        'PAST & CANCELLED',
+                        words.pastAndCancelled.toUpperCase(),
                         style: MelaText.muted(context, size: 12),
                       ),
                       const SizedBox(height: 8),
@@ -98,6 +108,7 @@ class _TripRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.stays;
     final bloc = context.read<TripsBloc>();
     return Padding(
       padding: const EdgeInsets.only(bottom: 10),
@@ -141,13 +152,20 @@ class _TripRow extends StatelessWidget {
                     ),
                   ),
                   Text(
-                    stayRange(trip.checkIn, trip.checkOut),
+                    words.stayRange(trip.checkIn, trip.checkOut),
                     style: MelaText.muted(context, size: 12),
                   ),
                   const SizedBox(height: 4),
-                  MelaPill(
-                    label: trip.status.label,
-                    tone: trip.status.upcoming ? PillTone.leaf : PillTone.glass,
+                  // Shrinks to fit, so a long status never overflows.
+                  FittedBox(
+                    fit: BoxFit.scaleDown,
+                    alignment: Alignment.centerLeft,
+                    child: MelaPill(
+                      label: words.tripStatus(trip.status),
+                      tone: trip.status.upcoming
+                          ? PillTone.leaf
+                          : PillTone.glass,
+                    ),
                   ),
                 ],
               ),

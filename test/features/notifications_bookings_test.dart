@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:rasa/core/app/failure.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/features/bookings/data/models/my_bookings_models.dart';
 import 'package:rasa/features/bookings/domain/entities/my_bookings.dart';
@@ -183,7 +184,8 @@ void main() {
     await bloc.stream.firstWhere((s) => s.status == MyBookingsStatus.ready);
     bloc.add(const SpaBookingCancelPressed('sb1'));
     final s = await bloc.stream.firstWhere((s) => s.tick == 1);
-    expect(s.notice, contains('₹1319'));
+    expect(s.notice, MyBookingsNotice.cancelled);
+    expect(s.refundMinor, 131900);
     expect(s.spa.single.status, 'cancelled');
     await bloc.close();
   });
@@ -220,7 +222,7 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Swedish Massage'), findsOneWidget);
       expect(find.byKey(const Key('spaBooking_cancel_sb1')), findsOneWidget);
-      await tester.tap(find.text('Events'));
+      await tester.tap(find.text(AppStrings.english.bookings.tabEvents));
       await tester.pumpAndSettle();
       expect(find.text('Garba night'), findsOneWidget);
     });
@@ -247,7 +249,10 @@ void main() {
       await tester.tap(find.byKey(const Key('rate_submit')));
       await tester.pumpAndSettle();
       expect(tester.takeException(), isNull);
-      expect(find.textContaining('Thanks for rating'), findsOneWidget);
+      expect(
+        find.text(AppStrings.english.bookings.thanksForRating),
+        findsOneWidget,
+      );
     });
   });
 }

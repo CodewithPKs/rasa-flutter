@@ -76,10 +76,10 @@ class StayDetailBloc extends Bloc<StayDetailEvent, StayDetailState> {
     final checkIn = state.checkIn;
     final checkOut = state.checkOut;
     if (checkIn == null || checkOut == null) {
-      emit(state.copyWith(quote: () => null, quoteError: () => null));
+      emit(state.copyWith(quote: () => null, quoteFailure: () => null));
       return;
     }
-    emit(state.copyWith(quoting: true, quoteError: () => null));
+    emit(state.copyWith(quoting: true, quoteFailure: () => null));
     final res = await _quote(
       StayDatesParams(
         stayId: state.stayId,
@@ -93,22 +93,27 @@ class StayDetailBloc extends Bloc<StayDetailEvent, StayDetailState> {
         state.copyWith(
           quoting: false,
           quote: () => null,
-          quoteError: () => f.message,
+          quoteFailure: () => f,
         ),
       ),
+      // An unavailable quote is shown as `datesTaken`.
       (q) => emit(
         state.copyWith(
           quoting: false,
           quote: () => q,
-          quoteError: () =>
-              q.available ? null : 'Those dates are taken — try other dates',
+          quoteFailure: () => null,
         ),
       ),
     );
   }
 
-  StayDetailState _notice(String msg) =>
-      state.copyWith(reserving: false, notice: msg, tick: state.tick + 1);
+  StayDetailState _notice(StayDetailNotice notice, [Failure? failure]) =>
+      state.copyWith(
+        reserving: false,
+        notice: notice,
+        noticeFailure: () => failure,
+        tick: state.tick + 1,
+      );
 
   Future<void> _onReserve(
     StayReservePressed e,
@@ -135,7 +140,7 @@ class StayDetailBloc extends Bloc<StayDetailEvent, StayDetailState> {
             state.copyWith(reserving: false, verifyTick: state.verifyTick + 1),
           );
         } else {
-          emit(_notice(f.message));
+          emit(_notice(StayDetailNotice.bookingFailed, f));
         }
         return;
       }
@@ -146,33 +151,30 @@ class StayDetailBloc extends Bloc<StayDetailEvent, StayDetailState> {
     final paid = await _pay.pay(
       purpose: PaymentPurpose.stayBooking,
       referenceId: tripId,
-      description: 'Stay · ${state.detail?.card.title ?? 'Rasa home'}',
+      description: e.description,
       contact: e.contact,
     );
     final Failure? payFailure = paid.getLeft().toNullable();
     if (payFailure != null) {
       if (payFailure is PaymentCancelledFailure) {
-        emit(
-          _notice(
-            'Payment cancelled — your dates are held for 15 minutes. Tap Reserve to try again.',
-          ),
-        );
+        emit(_notice(StayDetailNotice.paymentCancelled));
       } else if (payFailure is ServerFailure) {
         // The hold ran out: next tap makes a fresh booking.
-        emit(_notice(payFailure.message).copyWith(pendingTripId: () => null));
-      } else {
         emit(
           _notice(
-            'Payment didn’t go through. Your dates are held for 15 minutes — try again.',
-          ),
+            StayDetailNotice.paymentRefused,
+            payFailure,
+          ).copyWith(pendingTripId: () => null),
         );
+      } else {
+        emit(_notice(StayDetailNotice.paymentFailed));
       }
       return;
     }
 
     final trip = await _getTrip(tripId);
     trip.match(
-      (_) => emit(_notice('Paid ✅ Find it in My trips.')),
+      (_) => emit(_notice(StayDetailNotice.paidCheckTrips)),
       (t) => emit(
         state.copyWith(
           reserving: false,

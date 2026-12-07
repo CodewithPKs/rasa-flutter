@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 
 import '../buttons/circle_icon_button.dart';
 
@@ -12,8 +13,8 @@ class SearchTriggerBar extends StatelessWidget {
     super.key,
     required this.onTap,
     this.onCameraTap,
-    this.hintText = 'Search',
-    this.cameraTooltip = 'Search with a photo',
+    this.hintText,
+    this.cameraTooltip,
   });
 
   /// Called when the bar is tapped. Null shows the bar but ignores taps.
@@ -23,8 +24,11 @@ class SearchTriggerBar extends StatelessWidget {
   /// null.
   final VoidCallback? onCameraTap;
 
-  final String hintText;
-  final String cameraTooltip;
+  /// Null reads "Search" in the app language.
+  final String? hintText;
+
+  /// Null reads "Search with a photo" in the app language.
+  final String? cameraTooltip;
 
   static const double _radius = 28;
   static const double _minHeight = 52;
@@ -60,7 +64,7 @@ class SearchTriggerBar extends StatelessWidget {
                 child: Semantics(
                   button: true,
                   child: Text(
-                    hintText,
+                    hintText ?? context.l10n.common.search,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: theme.textTheme.bodyLarge?.copyWith(
@@ -77,7 +81,8 @@ class SearchTriggerBar extends StatelessWidget {
                     icon: Icons.photo_camera_outlined,
                     size: 40,
                     accent: true,
-                    tooltip: cameraTooltip,
+                    tooltip:
+                        cameraTooltip ?? context.l10n.common.searchWithPhoto,
                     onPressed: onCameraTap,
                   ),
                 )

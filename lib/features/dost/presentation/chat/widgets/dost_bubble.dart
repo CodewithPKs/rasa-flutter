@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 
 /// One chat bubble: the person's on the right in marigold, Dost's on the
@@ -68,7 +69,7 @@ class DostTypingBubble extends StatelessWidget {
           border: Border.all(color: AppColors.line),
         ),
         child: Text(
-          '$name typing…',
+          context.l10n.dost.typing(name),
           style: const TextStyle(
             color: AppColors.muted,
             fontSize: 13,

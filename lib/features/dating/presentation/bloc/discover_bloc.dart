@@ -43,7 +43,7 @@ class DiscoverBloc extends Bloc<DiscoverEvent, DiscoverState> {
   };
 
   DiscoverState _notice(Failure f) => state.copyWith(
-    notice: () => f.message,
+    notice: () => f,
     noticeUpsell: f is ServerFailure && _limitCodes.contains(f.errorCode),
     noticeTick: state.noticeTick + 1,
   );

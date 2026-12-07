@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rasa/core/app/api/api_response.dart';
 import 'package:rasa/core/app/failure.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/services/contact_book.dart';
 import 'package:rasa/core/services/external_actions.dart';
 import 'package:rasa/core/services/networking/endpoints.dart';
@@ -221,12 +223,20 @@ void main() {
     });
     tearDown(sl.reset);
 
-    Future<void> pump(WidgetTester tester) async {
+    /// English unless [strings] is given.
+    Future<void> pump(WidgetTester tester, {AppStrings? strings}) async {
       tester.view.physicalSize = const Size(390 * 3, 844 * 3);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
-        MaterialApp(theme: AppTheme.dark, home: const PrivacyPage()),
+        MaterialApp(
+          theme: AppTheme.dark,
+          builder: strings == null
+              ? null
+              : (context, child) =>
+                    AppStringsScope(strings: strings, child: child!),
+          home: const PrivacyPage(),
+        ),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
@@ -260,10 +270,50 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       expect(tester.takeException(), isNull);
       expect(
-        find.text('Hidden from 2 numbers in your contacts'),
+        find.text(AppStrings.english.safety.hiddenFromNumbers(2)),
+        findsOneWidget,
+      );
+      expect(
+        find.text(AppStrings.english.safety.hiddenFromContacts(2)),
         findsOneWidget,
       );
       expect(find.byKey(const Key('privacy_stopHiding')), findsOneWidget);
+    });
+
+    testWidgets('declined contacts permission says where to turn it on', (
+      tester,
+    ) async {
+      repo.contactsFailure = ContactsPermissionFailure();
+      await pump(tester);
+      await tester.ensureVisible(find.byKey(const Key('privacy_hideContacts')));
+      await tester.pump();
+      await tester.tap(find.byKey(const Key('privacy_hideContacts')));
+      await tester.pump();
+      await tester.pump(const Duration(milliseconds: 50));
+      expect(tester.takeException(), isNull);
+      expect(
+        find.text(AppStrings.english.safety.contactsPermissionOff),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('privacy page in Hinglish', (tester) async {
+      final words = AppStrings.hinglish.safety;
+      await pump(tester, strings: AppStrings.hinglish);
+      expect(tester.takeException(), isNull);
+      expect(find.text(words.privacyTitle), findsOneWidget);
+      expect(find.text(words.privacyIntro), findsOneWidget);
+      expect(find.text(words.hidePhotosTitle), findsOneWidget);
+      expect(find.text(words.firstMoveDetail), findsOneWidget);
+      // The longer Hinglish copy pushes the contacts card below the fold.
+      await tester.scrollUntilVisible(
+        find.text(words.allowContactsAndHide),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(words.hideFromContactsTitle), findsOneWidget);
+      expect(find.text(words.contactsDisclosure), findsOneWidget);
+      expect(find.text(words.allowContactsAndHide), findsOneWidget);
     });
 
     testWidgets('without a dating profile the switches are off-limits', (

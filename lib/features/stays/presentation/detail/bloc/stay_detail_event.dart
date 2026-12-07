@@ -21,9 +21,16 @@ class StayGuestsPicked extends StayDetailEvent {
 }
 
 class StayReservePressed extends StayDetailEvent {
-  const StayReservePressed({this.note = '', this.contact});
+  const StayReservePressed({
+    this.note = '',
+    this.contact,
+    this.description = '',
+  });
   final String note;
 
   /// The guest's phone, prefilled in the payment sheet.
   final String? contact;
+
+  /// What the payment sheet says this is for, in the user's language.
+  final String description;
 }

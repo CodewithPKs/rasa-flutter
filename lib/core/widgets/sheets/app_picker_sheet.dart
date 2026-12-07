@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 
 import '../buttons/circle_icon_button.dart';
 import '../../theme/app_theme.dart';
@@ -105,7 +106,7 @@ class AppPickerSheet extends StatelessWidget {
                   CircleIconButton(
                     key: closeKey,
                     icon: Icons.close_rounded,
-                    tooltip: 'Close',
+                    tooltip: context.l10n.common.close,
                     size: 40,
                     onPressed: onClose ?? () => Navigator.of(context).pop(),
                   ),

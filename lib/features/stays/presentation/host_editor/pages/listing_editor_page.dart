@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/app_network_image.dart';
@@ -17,22 +18,9 @@ import 'package:rasa/features/verification/presentation/verify/pages/verify_page
 
 import '../../../domain/entities/stay_entities.dart';
 import '../../widgets/stay_format.dart';
+import '../../widgets/stay_words.dart';
+import '../../widgets/stays_failure_message.dart';
 import '../bloc/listing_editor_bloc.dart';
-
-const _amenityChoices = [
-  'Wi-Fi',
-  'AC',
-  'Kitchen',
-  'Parking',
-  'TV',
-  'Washing machine',
-  'Hot water',
-  'Power backup',
-  'Workspace',
-  'Balcony',
-  'Fridge',
-  'Lift',
-];
 
 /// Create or edit a home listing, then publish it.
 class ListingEditorPage extends StatelessWidget {
@@ -92,8 +80,8 @@ class _EditorViewState extends State<_EditorView> {
       context: context,
       firstDate: start,
       lastDate: start.add(const Duration(days: 365)),
-      helpText: 'Nights you’re not hosting',
-      saveText: 'Block',
+      helpText: context.l10n.stays.notHostingNights,
+      saveText: context.l10n.stays.block,
     );
     if (picked == null || !picked.end.isAfter(picked.start)) return;
     _bloc.add(
@@ -104,15 +92,36 @@ class _EditorViewState extends State<_EditorView> {
     );
   }
 
+  /// The snackbar line for [s.notice].
+  String _noticeText(BuildContext context, ListingEditorState s) {
+    final words = context.l10n.stays;
+    String failure() => staysFailureMessage(
+      context.l10n,
+      s.noticeFailure,
+      fallback: context.l10n.common.somethingBroke,
+    );
+    return switch (s.notice!) {
+      ListingEditorNotice.missingDetails => words.addMissing(s.draft.missing),
+      ListingEditorNotice.photoFailed => words.photoUploadFailed(failure()),
+      ListingEditorNotice.noLocation => words.noLocation,
+      ListingEditorNotice.failed => failure(),
+      ListingEditorNotice.calendarUpdated => words.calendarUpdated,
+      ListingEditorNotice.saved => words.saved,
+      ListingEditorNotice.live => words.liveNow,
+      ListingEditorNotice.inReview => words.savedInReview,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.stays;
     return MultiBlocListener(
       listeners: [
         BlocListener<ListingEditorBloc, ListingEditorState>(
-          listenWhen: (a, b) => a.tick != b.tick && b.notice.isNotEmpty,
+          listenWhen: (a, b) => a.tick != b.tick && b.notice != null,
           listener: (context, s) => ScaffoldMessenger.of(
             context,
-          ).showSnackBar(SnackBar(content: Text(s.notice))),
+          ).showSnackBar(SnackBar(content: Text(_noticeText(context, s)))),
         ),
         BlocListener<ListingEditorBloc, ListingEditorState>(
           listenWhen: (a, b) => a.verifyTick != b.verifyTick,
@@ -120,13 +129,10 @@ class _EditorViewState extends State<_EditorView> {
             final navigator = Navigator.of(context);
             final go = await AppInfoSheet.show(
               context,
-              title: 'Verify to go live',
+              title: words.verifyToGoLive,
               icon: Icons.verified_user_rounded,
-              message:
-                  'Your listing is saved as a draft. Publish it once your '
-                  'selfie and government ID are verified (Host your home → '
-                  'Verify once).',
-              actionLabel: 'Start with the selfie',
+              message: words.verifyToGoLiveBody,
+              actionLabel: words.startWithSelfie,
             );
             if (go) {
               navigator.push(
@@ -144,7 +150,7 @@ class _EditorViewState extends State<_EditorView> {
           title: BlocSelector<ListingEditorBloc, ListingEditorState, bool>(
             selector: (s) => s.isNew,
             builder: (_, isNew) => Text(
-              isNew ? 'New listing' : 'Edit listing',
+              isNew ? words.newListing : words.editListing,
               style: const TextStyle(
                 color: AppColors.fg,
                 fontWeight: FontWeight.w700,
@@ -232,7 +238,7 @@ class _EditorViewState extends State<_EditorView> {
         child: Text(label, style: const TextStyle(color: AppColors.fg)),
       ),
       IconButton(
-        tooltip: 'Less',
+        tooltip: context.l10n.stays.less,
         icon: const Icon(Icons.remove_circle_outline, color: AppColors.muted),
         onPressed: value > min ? () => on(value - 1) : null,
       ),
@@ -248,7 +254,7 @@ class _EditorViewState extends State<_EditorView> {
         ),
       ),
       IconButton(
-        tooltip: 'More',
+        tooltip: context.l10n.stays.more,
         icon: const Icon(Icons.add_circle_outline, color: AppColors.muted),
         onPressed: value < max ? () => on(value + 1) : null,
       ),
@@ -275,6 +281,7 @@ class _EditorViewState extends State<_EditorView> {
   );
 
   Widget _form(BuildContext context, ListingEditorState s) {
+    final words = context.l10n.stays;
     final d = s.draft;
     final rupees = d.pricePerNightMinor ~/ 100;
     final earn = (d.pricePerNightMinor * 0.85 / 100).round();
@@ -289,77 +296,72 @@ class _EditorViewState extends State<_EditorView> {
               style: const TextStyle(color: AppColors.accent),
             ),
           ),
-        _section(
-          'Photos',
-          sub:
-              'Real photos of the place — rooms, bathroom, entrance. No people.',
-          [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final url in d.photos)
-                  Stack(
-                    children: [
-                      ClipRRect(
-                        borderRadius: BorderRadius.circular(12),
-                        child: AppNetworkImage(url: url, width: 96, height: 96),
-                      ),
-                      Positioned(
-                        right: 2,
-                        top: 2,
-                        child: GestureDetector(
-                          onTap: () => _bloc.add(PhotoRemoved(url)),
-                          child: const CircleAvatar(
-                            radius: 12,
-                            backgroundColor: Color(0xAA000000),
-                            child: Icon(
-                              Icons.close_rounded,
-                              size: 14,
-                              color: AppColors.fg,
-                            ),
+        _section(words.photosTitle, sub: words.photosHint, [
+          Wrap(
+            spacing: 8,
+            runSpacing: 8,
+            children: [
+              for (final url in d.photos)
+                Stack(
+                  children: [
+                    ClipRRect(
+                      borderRadius: BorderRadius.circular(12),
+                      child: AppNetworkImage(url: url, width: 96, height: 96),
+                    ),
+                    Positioned(
+                      right: 2,
+                      top: 2,
+                      child: GestureDetector(
+                        onTap: () => _bloc.add(PhotoRemoved(url)),
+                        child: const CircleAvatar(
+                          radius: 12,
+                          backgroundColor: Color(0xAA000000),
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 14,
+                            color: AppColors.fg,
                           ),
                         ),
                       ),
-                    ],
+                    ),
+                  ],
+                ),
+              for (var i = 0; i < s.uploading; i++)
+                const SizedBox(
+                  width: 96,
+                  height: 96,
+                  child: Center(
+                    child: CircularProgressIndicator(color: AppColors.accent),
                   ),
-                for (var i = 0; i < s.uploading; i++)
-                  const SizedBox(
+                ),
+              if (d.photos.length + s.uploading < kMaxStayPhotos)
+                GestureDetector(
+                  key: const Key('editor_addPhotos'),
+                  onTap: _addPhotos,
+                  child: Container(
                     width: 96,
                     height: 96,
-                    child: Center(
-                      child: CircularProgressIndicator(color: AppColors.accent),
+                    decoration: BoxDecoration(
+                      color: AppColors.surface2,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: AppColors.line),
+                    ),
+                    child: const Icon(
+                      Icons.add_a_photo_rounded,
+                      color: AppColors.accent,
                     ),
                   ),
-                if (d.photos.length + s.uploading < kMaxStayPhotos)
-                  GestureDetector(
-                    key: const Key('editor_addPhotos'),
-                    onTap: _addPhotos,
-                    child: Container(
-                      width: 96,
-                      height: 96,
-                      decoration: BoxDecoration(
-                        color: AppColors.surface2,
-                        borderRadius: BorderRadius.circular(12),
-                        border: Border.all(color: AppColors.line),
-                      ),
-                      child: const Icon(
-                        Icons.add_a_photo_rounded,
-                        color: AppColors.accent,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ],
-        ),
-        _section('Basics', [
+                ),
+            ],
+          ),
+        ]),
+        _section(words.basicsTitle, [
           _text(
             'title',
-            'Title',
+            words.titleLabel,
             d.title,
             (v) => _set(d.copyWith(title: v)),
-            hint: 'e.g. Sunny room near the lake',
+            hint: words.titleHint,
             maxLength: 80,
           ),
           Wrap(
@@ -368,7 +370,7 @@ class _EditorViewState extends State<_EditorView> {
               for (final k in StayKind.values)
                 MelaChip(
                   key: Key('editor_kind_${k.apiValue}'),
-                  label: k.label,
+                  label: words.kind(k),
                   selected: d.kind == k,
                   onTap: () => _set(d.copyWith(kind: k)),
                 ),
@@ -377,141 +379,138 @@ class _EditorViewState extends State<_EditorView> {
           const SizedBox(height: 10),
           _text(
             'description',
-            'Describe the place',
+            words.describeLabel,
             d.description,
             (v) => _set(d.copyWith(description: v)),
-            hint: 'What guests will love; what’s nearby',
+            hint: words.describeHint,
             maxLines: 4,
             maxLength: 2000,
           ),
         ]),
-        _section(
-          'Where',
-          sub: 'Guests see only the area until their booking is confirmed.',
-          [
-            GestureDetector(
-              key: const Key('editor_city'),
-              onTap: () async {
-                final c = await showCityPicker(context, current: d.city);
-                if (c == null) return;
-                // A new city moves the pin to its centre until GPS sets it.
-                _set(d.copyWith(city: c.name, lat: c.lat, lng: c.lng));
-              },
-              child: Container(
-                padding: const EdgeInsets.all(14),
-                margin: const EdgeInsets.only(bottom: 10),
-                decoration: BoxDecoration(
-                  color: AppColors.surface2,
-                  borderRadius: BorderRadius.circular(14),
-                  border: Border.all(color: AppColors.line),
-                ),
-                child: Row(
-                  children: [
-                    const Icon(
-                      Icons.location_city_rounded,
-                      color: AppColors.accent,
-                    ),
-                    const SizedBox(width: 10),
-                    Expanded(
-                      child: Text(
-                        d.city.isEmpty ? 'Pick the city' : d.city,
-                        style: const TextStyle(
-                          color: AppColors.fg,
-                          fontWeight: FontWeight.w700,
-                        ),
+        _section(words.whereTitle, sub: words.whereHint, [
+          GestureDetector(
+            key: const Key('editor_city'),
+            onTap: () async {
+              final c = await showCityPicker(context, current: d.city);
+              if (c == null) return;
+              // A new city moves the pin to its centre until GPS sets it.
+              _set(d.copyWith(city: c.name, lat: c.lat, lng: c.lng));
+            },
+            child: Container(
+              padding: const EdgeInsets.all(14),
+              margin: const EdgeInsets.only(bottom: 10),
+              decoration: BoxDecoration(
+                color: AppColors.surface2,
+                borderRadius: BorderRadius.circular(14),
+                border: Border.all(color: AppColors.line),
+              ),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.location_city_rounded,
+                    color: AppColors.accent,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Text(
+                      d.city.isEmpty ? words.pickTheCity : d.city,
+                      style: const TextStyle(
+                        color: AppColors.fg,
+                        fontWeight: FontWeight.w700,
                       ),
                     ),
-                    const Icon(
-                      Icons.expand_more_rounded,
-                      color: AppColors.muted,
-                    ),
-                  ],
-                ),
+                  ),
+                  const Icon(Icons.expand_more_rounded, color: AppColors.muted),
+                ],
               ),
             ),
-            _text(
-              'area',
-              'Area / locality',
-              d.area,
-              (v) => _set(d.copyWith(area: v)),
-              hint: 'e.g. Arera Colony',
-              maxLength: 80,
-            ),
-            _text(
-              'address',
-              'Full address (private)',
-              d.addressLine,
-              (v) => _set(d.copyWith(addressLine: v)),
-              hint: 'House no., street',
-              maxLines: 2,
-              maxLength: 300,
-            ),
-            _text(
-              'landmark',
-              'Landmark (private)',
-              d.landmark,
-              (v) => _set(d.copyWith(landmark: v)),
-              maxLength: 120,
-            ),
-            MelaButton(
-              key: const Key('editor_useGps'),
-              label: s.pinnedByGps
-                  ? 'Pinned with GPS ✓ — tap to re-pin'
-                  : 'I’m at the place — pin it with GPS',
-              icon: Icons.my_location_rounded,
-              style: MelaButtonStyle.line,
-              isLoading: s.locating,
-              onPressed: () => _bloc.add(const UseMyLocationPressed()),
-            ),
-            if (!s.pinnedByGps && d.lat != null)
-              Padding(
-                padding: const EdgeInsets.only(top: 6),
-                child: Text(
-                  'Using the city centre for distance until you pin it.',
-                  style: MelaText.muted(context, size: 11),
-                ),
+          ),
+          _text(
+            'area',
+            words.areaLabel,
+            d.area,
+            (v) => _set(d.copyWith(area: v)),
+            hint: words.areaHint,
+            maxLength: 80,
+          ),
+          _text(
+            'address',
+            words.addressLabel,
+            d.addressLine,
+            (v) => _set(d.copyWith(addressLine: v)),
+            hint: words.addressHint,
+            maxLines: 2,
+            maxLength: 300,
+          ),
+          _text(
+            'landmark',
+            words.landmarkLabel,
+            d.landmark,
+            (v) => _set(d.copyWith(landmark: v)),
+            maxLength: 120,
+          ),
+          MelaButton(
+            key: const Key('editor_useGps'),
+            label: s.pinnedByGps ? words.pinnedWithGps : words.pinWithGps,
+            icon: Icons.my_location_rounded,
+            style: MelaButtonStyle.line,
+            isLoading: s.locating,
+            onPressed: () => _bloc.add(const UseMyLocationPressed()),
+          ),
+          if (!s.pinnedByGps && d.lat != null)
+            Padding(
+              padding: const EdgeInsets.only(top: 6),
+              child: Text(
+                words.usingCityCentre,
+                style: MelaText.muted(context, size: 11),
               ),
-          ],
-        ),
-        _section('Space', [
+            ),
+        ]),
+        _section(words.spaceTitle, [
           _stepper(
-            'Guests',
+            words.guestsLabel,
             d.maxGuests,
             1,
             16,
             (v) => _set(d.copyWith(maxGuests: v)),
           ),
           _stepper(
-            'Bedrooms',
+            words.bedroomsLabel,
             d.bedrooms,
             0,
             20,
             (v) => _set(d.copyWith(bedrooms: v)),
           ),
-          _stepper('Beds', d.beds, 1, 30, (v) => _set(d.copyWith(beds: v))),
           _stepper(
-            'Bathrooms',
+            words.bedsLabel,
+            d.beds,
+            1,
+            30,
+            (v) => _set(d.copyWith(beds: v)),
+          ),
+          _stepper(
+            words.bathroomsLabel,
             d.bathrooms,
             0,
             20,
             (v) => _set(d.copyWith(bathrooms: v)),
           ),
         ]),
-        _section('Price', [
+        _section(words.priceTitle, [
           _text(
             'price',
-            'Price per night (₹)',
+            words.priceLabel,
             rupees == 0 ? '' : '$rupees',
             (v) => _set(
               d.copyWith(pricePerNightMinor: (int.tryParse(v) ?? 0) * 100),
             ),
-            hint: 'e.g. 1500',
+            hint: words.priceHint,
             type: TextInputType.number,
             formatters: [FilteringTextInputFormatter.digitsOnly],
           ),
           _text(
             'cleaning',
-            'Cleaning fee per stay (₹, optional)',
+            words.cleaningFeeLabel,
             d.cleaningFeeMinor == 0 ? '' : '${d.cleaningFeeMinor ~/ 100}',
             (v) => _set(
               d.copyWith(cleaningFeeMinor: (int.tryParse(v) ?? 0) * 100),
@@ -521,59 +520,61 @@ class _EditorViewState extends State<_EditorView> {
           ),
           if (d.pricePerNightMinor > 0)
             Text(
-              'You earn about ${inr(earn * 100)} a night after Rasa’s 15%. Guests also pay 5% GST.',
+              words.youEarnAbout(inr(earn * 100)),
               style: MelaText.muted(context, size: 12),
             ),
         ]),
-        _section('What’s there', [
+        _section(words.amenitiesTitle, [
           Wrap(
             spacing: 8,
             runSpacing: 8,
             children: [
-              for (final a in _amenityChoices)
+              // The listing saves each amenity's apiValue, the same in every
+              // language; only the chip's words follow the app language.
+              for (final a in StayAmenity.values)
                 MelaChip(
-                  label: a,
-                  selected: d.amenities.contains(a),
+                  label: words.amenity(a),
+                  selected: d.amenities.contains(a.apiValue),
                   onTap: () => _set(
                     d.copyWith(
-                      amenities: d.amenities.contains(a)
-                          ? (List.of(d.amenities)..remove(a))
-                          : [...d.amenities, a],
+                      amenities: d.amenities.contains(a.apiValue)
+                          ? (List.of(d.amenities)..remove(a.apiValue))
+                          : [...d.amenities, a.apiValue],
                     ),
                   ),
                 ),
             ],
           ),
         ]),
-        _section('House rules', [
+        _section(words.houseRules, [
           _switch(
             'couple',
-            'Couples welcome',
+            words.couplesWelcome,
             d.rules.coupleFriendly,
             (v) => _set(d.copyWith(rules: d.rules.copyWith(coupleFriendly: v))),
-            sub: 'Unmarried adult couples can stay (it’s legal; your choice).',
+            sub: words.couplesWelcomeHint,
           ),
           _switch(
             'localIds',
-            'Local IDs accepted',
+            words.localIdsAccepted,
             d.rules.localIdsAccepted,
             (v) =>
                 _set(d.copyWith(rules: d.rules.copyWith(localIdsAccepted: v))),
           ),
           _switch(
             'smoking',
-            'Smoking allowed',
+            words.smokingAllowed,
             d.rules.smokingAllowed,
             (v) => _set(d.copyWith(rules: d.rules.copyWith(smokingAllowed: v))),
           ),
           _switch(
             'pets',
-            'Pets welcome',
+            words.petsWelcome,
             d.rules.petsAllowed,
             (v) => _set(d.copyWith(rules: d.rules.copyWith(petsAllowed: v))),
           ),
           const SizedBox(height: 6),
-          Text('Check-in from', style: MelaText.muted(context, size: 12)),
+          Text(words.checkInFrom, style: MelaText.muted(context, size: 12)),
           Wrap(
             spacing: 8,
             children: [
@@ -587,7 +588,7 @@ class _EditorViewState extends State<_EditorView> {
             ],
           ),
           const SizedBox(height: 8),
-          Text('Check-out by', style: MelaText.muted(context, size: 12)),
+          Text(words.checkOutBy, style: MelaText.muted(context, size: 12)),
           Wrap(
             spacing: 8,
             children: [
@@ -603,28 +604,25 @@ class _EditorViewState extends State<_EditorView> {
           const SizedBox(height: 10),
           _text(
             'extraRules',
-            'Anything else? (optional)',
+            words.extraRulesLabel,
             d.rules.extra,
             (v) => _set(d.copyWith(rules: d.rules.copyWith(extra: v))),
-            hint: 'e.g. Quiet after 10 pm',
+            hint: words.extraRulesHint,
             maxLines: 2,
             maxLength: 600,
           ),
-          Text(
-            'Always: overnight stays only, no parties, no hourly bookings.',
-            style: MelaText.muted(context, size: 11),
-          ),
+          Text(words.alwaysRules, style: MelaText.muted(context, size: 11)),
         ]),
-        _section('Booking', [
+        _section(words.bookingTitle, [
           _stepper(
-            'Minimum nights',
+            words.minNights,
             d.minNights,
             1,
             30,
             (v) => _set(d.copyWith(minNights: v)),
           ),
           _stepper(
-            'Maximum nights',
+            words.maxNights,
             d.maxNights,
             1,
             90,
@@ -632,86 +630,82 @@ class _EditorViewState extends State<_EditorView> {
           ),
           _switch(
             'instant',
-            'Instant book',
+            words.instantBook,
             d.instantBook,
             (v) => _set(d.copyWith(instantBook: v)),
-            sub: d.instantBook
-                ? 'Paid bookings confirm at once.'
-                : 'You accept each request within 24 hours.',
+            sub: d.instantBook ? words.instantBookOn : words.instantBookOff,
           ),
           const SizedBox(height: 6),
-          Text('Cancellation policy', style: MelaText.muted(context, size: 12)),
+          Text(
+            words.cancellationPolicy,
+            style: MelaText.muted(context, size: 12),
+          ),
           for (final p in CancellationPolicyKind.values)
             OptionTile(
               key: Key('editor_policy_${p.apiValue}'),
-              label: p.label,
-              subtitle: p.line,
+              label: words.policyName(p),
+              subtitle: words.policyLine(p),
               selected: d.cancellationPolicy == p,
               onTap: () => _set(d.copyWith(cancellationPolicy: p)),
             ),
         ]),
-        _section(
-          'Registration (optional)',
-          sub: 'If your state registers homestays, add the number.',
-          [
-            _text(
-              'registration',
-              'Registration number',
-              d.registrationNo,
-              (v) => _set(d.copyWith(registrationNo: v)),
-              maxLength: 60,
-            ),
-          ],
-        ),
-        if (!s.isNew)
-          _section(
-            'Blocked nights',
-            sub: 'Nights you’re not hosting (guests can’t book them).',
-            [
-              for (final r in s.blockedDates)
-                Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        stayRange(r.from, r.to),
-                        style: const TextStyle(color: AppColors.fg),
-                      ),
-                    ),
-                    IconButton(
-                      tooltip: 'Unblock',
-                      icon: const Icon(
-                        Icons.close_rounded,
-                        color: AppColors.muted,
-                      ),
-                      onPressed: () => _bloc.add(
-                        BlockedDatesChanged(
-                          s.blockedDates.where((x) => x != r).toList(),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
-              MelaButton(
-                key: const Key('editor_blockDates'),
-                label: 'Block nights',
-                icon: Icons.event_busy_rounded,
-                style: MelaButtonStyle.line,
-                onPressed: () => _blockDates(s.blockedDates),
-              ),
-            ],
+        _section(words.registrationTitle, sub: words.registrationHint, [
+          _text(
+            'registration',
+            words.registrationNumber,
+            d.registrationNo,
+            (v) => _set(d.copyWith(registrationNo: v)),
+            maxLength: 60,
           ),
+        ]),
+        if (!s.isNew)
+          _section(words.blockedNightsTitle, sub: words.blockedNightsHint, [
+            for (final r in s.blockedDates)
+              Row(
+                children: [
+                  Expanded(
+                    child: Text(
+                      words.stayRange(r.from, r.to),
+                      style: const TextStyle(color: AppColors.fg),
+                    ),
+                  ),
+                  IconButton(
+                    tooltip: words.unblock,
+                    icon: const Icon(
+                      Icons.close_rounded,
+                      color: AppColors.muted,
+                    ),
+                    onPressed: () => _bloc.add(
+                      BlockedDatesChanged(
+                        s.blockedDates.where((x) => x != r).toList(),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            MelaButton(
+              key: const Key('editor_blockDates'),
+              label: words.blockNights,
+              icon: Icons.event_busy_rounded,
+              style: MelaButtonStyle.line,
+              onPressed: () => _blockDates(s.blockedDates),
+            ),
+          ]),
         CheckboxListTile(
           key: const Key('editor_noCameras'),
           contentPadding: EdgeInsets.zero,
           value: _noCameras,
           activeColor: AppColors.accent,
           onChanged: (v) => setState(() => _noCameras = v ?? false),
-          title: const Text(
-            'There are no cameras inside rooms or bathrooms',
-            style: TextStyle(color: AppColors.fg, fontWeight: FontWeight.w700),
+          title: Text(
+            words.noCameras,
+            style: const TextStyle(
+              color: AppColors.fg,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           subtitle: Text(
-            'Needed to publish. Hidden cameras get the listing removed and reported.',
+            words.noCamerasHint,
             style: MelaText.muted(context, size: 12),
           ),
         ),
@@ -720,6 +714,7 @@ class _EditorViewState extends State<_EditorView> {
   }
 
   Widget _actions(BuildContext context, ListingEditorState s) {
+    final words = context.l10n.stays;
     final live = s.status == StayListingStatus.live;
     return Container(
       padding: EdgeInsets.fromLTRB(
@@ -737,7 +732,7 @@ class _EditorViewState extends State<_EditorView> {
           Expanded(
             child: MelaButton(
               key: const Key('editor_save'),
-              label: live ? 'Save changes' : 'Save draft',
+              label: live ? words.saveChanges : words.saveDraft,
               style: MelaButtonStyle.line,
               isLoading: s.busy && !live,
               onPressed: s.uploading > 0
@@ -750,7 +745,7 @@ class _EditorViewState extends State<_EditorView> {
             Expanded(
               child: MelaButton(
                 key: const Key('editor_publish'),
-                label: 'Publish',
+                label: words.publish,
                 isLoading: s.busy,
                 onPressed: _noCameras && s.uploading == 0
                     ? () => _bloc.add(const EditorPublishPressed())

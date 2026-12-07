@@ -3,6 +3,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:rasa/core/app/api/api_response.dart';
 import 'package:rasa/core/app/failure.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/services/networking/endpoints.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/features/reviews/data/datasources/reviews_remote_data_source.dart';
@@ -16,6 +18,8 @@ import 'package:rasa/features/reviews/presentation/rate/widgets/rate_sheet.dart'
 import 'package:rasa/features/reviews/presentation/reviews_list/bloc/reviews_bloc.dart';
 import 'package:rasa/features/reviews/presentation/reviews_list/pages/reviews_page.dart';
 import 'package:rasa/features/reviews/presentation/reviews_list/widgets/reviews_section.dart';
+import 'package:rasa/features/reviews/presentation/utils/reviews_failure_message.dart';
+import 'package:rasa/features/reviews/presentation/widgets/review_tile.dart';
 
 import '../../helpers/fake_networking.dart';
 import '../../helpers/fake_reviews.dart';
@@ -86,6 +90,38 @@ void main() {
       final e = StayReviewStateModel.fromJson(json).toEntity();
       expect(e.mine!.rating, 5);
       expect(StayReviewStateModel.fromEntity(e).toJson(), json);
+    });
+  });
+
+  group('words', () {
+    test('every tag in every list has words in both languages', () {
+      for (final target in ReviewTarget.values) {
+        for (final t in target.tags) {
+          expect(AppStrings.english.reviews.tag(t.slug), isNot(t.slug));
+          expect(AppStrings.hinglish.reviews.tag(t.slug), isNot(t.slug));
+        }
+      }
+    });
+
+    test('a tag outside the list it is read from stays a slug', () {
+      final words = AppStrings.english.reviews;
+      expect(reviewTagWords(words, 'clean', ReviewTarget.spaVisit), 'Clean');
+      expect(reviewTagWords(words, 'tidy', null), 'Left it tidy');
+      expect(reviewTagWords(words, 'tidy', ReviewTarget.spaVisit), 'tidy');
+      expect(reviewTagWords(words, 'brand_new', null), 'brand_new');
+    });
+
+    test('failures: the server\'s words as they are, offline in the app '
+        'language', () {
+      final hi = AppStrings.hinglish;
+      expect(
+        reviewsFailureMessage(
+          ServerFailure(errorCode: 'CONTACT_INFO', message: 'No links please'),
+          hi,
+        ),
+        'No links please',
+      );
+      expect(reviewsFailureMessage(NetworkFailure(), hi), hi.common.noInternet);
     });
   });
 
@@ -210,13 +246,22 @@ void main() {
     });
     tearDown(sl.reset);
 
-    Future<void> pump(WidgetTester tester, Widget child) async {
+    /// English unless [strings] is given.
+    Future<void> pump(
+      WidgetTester tester,
+      Widget child, {
+      AppStrings? strings,
+    }) async {
       tester.view.physicalSize = const Size(390 * 3, 844 * 3);
       tester.view.devicePixelRatio = 3;
       addTearDown(tester.view.reset);
       await tester.pumpWidget(
         MaterialApp(
           theme: AppTheme.dark,
+          builder: strings == null
+              ? null
+              : (context, child) =>
+                    AppStringsScope(strings: strings, child: child!),
           home: Scaffold(body: child),
         ),
       );
@@ -237,7 +282,46 @@ void main() {
       expect(find.byKey(const Key('reviews_summary')), findsOneWidget);
       expect(find.text('Priya'), findsOneWidget);
       expect(find.text('Thank you, come again!'), findsOneWidget);
-      expect(find.text('See all 4 reviews'), findsOneWidget);
+      expect(find.text(AppStrings.english.reviews.seeAll(4)), findsOneWidget);
+      expect(
+        find.text(AppStrings.english.reviews.tag('clean')),
+        findsOneWidget,
+      );
+    });
+
+    testWidgets('the section in Hinglish: tags, the reply and see-all', (
+      tester,
+    ) async {
+      final words = AppStrings.hinglish.reviews;
+      await pump(
+        tester,
+        const SingleChildScrollView(
+          child: ReviewsSection(place: ReviewPlace.spa, id: 's1'),
+        ),
+        strings: AppStrings.hinglish,
+      );
+      expect(tester.takeException(), isNull);
+      // The review itself is the reviewer's own words, never translated.
+      expect(find.text('Calm place, great therapist'), findsOneWidget);
+      expect(find.text(words.tag('clean')), findsOneWidget);
+      expect(find.text('${words.tag('clean')} · 3'), findsOneWidget);
+      expect(find.text(words.replyFromSpa), findsOneWidget);
+      expect(find.text(words.seeAll(4)), findsOneWidget);
+    });
+
+    testWidgets('no reviews in Hinglish says only real stays can review', (
+      tester,
+    ) async {
+      repo.first = const ReviewPage();
+      await pump(
+        tester,
+        const ReviewsSection(place: ReviewPlace.stay, id: 'st1'),
+        strings: AppStrings.hinglish,
+      );
+      expect(
+        find.text(AppStrings.hinglish.reviews.noneYetStay),
+        findsOneWidget,
+      );
     });
 
     testWidgets('no reviews says only real visits can review', (tester) async {
@@ -293,7 +377,10 @@ void main() {
       expect(find.byKey(const Key('rate_doubleBlind')), findsOneWidget);
       await tester.tap(find.byKey(const Key('rate_star_5')));
       await tester.pump();
-      expect(find.text('Loved it'), findsOneWidget);
+      expect(
+        find.text(AppStrings.english.reviews.starMeaning(5)),
+        findsOneWidget,
+      );
       await tester.tap(find.byKey(const Key('rate_tag_quiet')));
       await tester.pump();
       await tester.ensureVisible(find.byKey(const Key('rate_submit')));
@@ -302,6 +389,35 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(result?.rating, 5);
       expect(repo.submitted.single, 'stay:t1:5:quiet');
+    });
+
+    testWidgets('the rate sheet in Hinglish', (tester) async {
+      final words = AppStrings.hinglish.reviews;
+      await pump(
+        tester,
+        Builder(
+          builder: (context) => TextButton(
+            onPressed: () => RateSheet.show(
+              context,
+              target: ReviewTarget.spaVisit,
+              id: 'b1',
+              title: 'Spa',
+            ),
+            child: const Text('open'),
+          ),
+        ),
+        strings: AppStrings.hinglish,
+      );
+      await tester.tap(find.text('open'));
+      await tester.pumpAndSettle();
+      expect(tester.takeException(), isNull);
+      expect(find.text(words.starMeaning(0)), findsOneWidget);
+      expect(find.text(words.tag('value')), findsOneWidget);
+      expect(find.text(words.commentRules), findsOneWidget);
+      expect(find.text(words.send), findsOneWidget);
+      await tester.tap(find.byKey(const Key('rate_star_4')));
+      await tester.pump();
+      expect(find.text(words.starMeaning(4)), findsOneWidget);
     });
   });
 }

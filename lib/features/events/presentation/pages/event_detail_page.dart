@@ -1,31 +1,20 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:rasa/features/payments/presentation/utils/payment_failure_message.dart';
 
 import '../bloc/event_detail_bloc.dart';
+import '../utils/events_failure_message.dart';
 import 'nearby_page.dart';
 
-const _mon = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-const _wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 String _inr(int m) => '₹${(m / 100).round()}';
 
 class EventDetailPage extends StatelessWidget {
@@ -46,21 +35,26 @@ class _EventDetailView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.events;
     return Scaffold(
       backgroundColor: AppColors.bg,
       body: BlocConsumer<EventDetailBloc, EventDetailState>(
         listenWhen: (a, b) => a.tick != b.tick,
         listener: (context, state) {
           if (state.stage == TicketStage.done) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(content: Text('Ticket booked! QR sent by SMS.')),
-            );
+            ScaffoldMessenger.of(
+              context,
+            ).showSnackBar(SnackBar(content: Text(words.ticketBooked)));
             Navigator.of(context).maybePop();
           } else if (state.stage == TicketStage.failed &&
               state.failure != null) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(state.failure!.message)));
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  paymentFailureMessage(state.failure!, context.l10n),
+                ),
+              ),
+            );
           }
         },
         builder: (context, state) {
@@ -68,7 +62,9 @@ class _EventDetailView extends StatelessWidget {
             if (state.status == EventDetailStatus.failure) {
               return Center(
                 child: Text(
-                  state.failure?.message ?? 'Could not load event',
+                  state.failure == null
+                      ? words.detailLoadFailed
+                      : eventsFailureMessage(state.failure!, context.l10n),
                   style: MelaText.muted(context),
                 ),
               );
@@ -99,8 +95,7 @@ class _EventDetailView extends StatelessWidget {
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
                           MelaPill(
-                            label:
-                                '${_wd[e.startAt.weekday - 1]} ${e.startAt.day} ${_mon[e.startAt.month - 1]}',
+                            label: DateFormat('EEE d MMM').format(e.startAt),
                             tone: PillTone.rose,
                           ),
                           const SizedBox(height: 8),
@@ -116,14 +111,14 @@ class _EventDetailView extends StatelessWidget {
                               children: [
                                 _row(
                                   Icons.group_rounded,
-                                  '${e.ticketsSold} going',
-                                  'Age ${e.minAge}–${e.maxAge} · balanced guest list',
+                                  words.going(e.ticketsSold),
+                                  words.ageRange(e.minAge, e.maxAge),
                                 ),
                                 const Divider(height: 1, color: AppColors.line),
                                 _row(
                                   Icons.badge_rounded,
-                                  'Photo ID at the door',
-                                  'Name on the ticket must match',
+                                  words.photoIdAtDoor,
+                                  words.nameMustMatch,
                                 ),
                                 if (e.nearbyEnabled) ...[
                                   const Divider(
@@ -132,8 +127,8 @@ class _EventDetailView extends StatelessWidget {
                                   ),
                                   _row(
                                     Icons.radar_rounded,
-                                    'Nearby works here',
-                                    'See others who turned it on',
+                                    words.nearbyWorksHere,
+                                    words.nearbyWorksHereHint,
                                     onTap: () => Navigator.of(context).push(
                                       MaterialPageRoute(
                                         builder: (_) => NearbyPage(
@@ -152,7 +147,7 @@ class _EventDetailView extends StatelessWidget {
                           if (e.houseRules.isNotEmpty) ...[
                             const SizedBox(height: 20),
                             Text(
-                              'HOUSE RULES',
+                              words.houseRules.toUpperCase(),
                               style: MelaText.muted(context, size: 12),
                             ),
                             const SizedBox(height: 8),
@@ -277,6 +272,7 @@ class _EventDetailView extends StatelessWidget {
       );
 
   Widget _foot(BuildContext context, EventDetailState s) {
+    final words = context.l10n.events;
     final e = s.event!;
     final total = e.priceMinor * s.quantity;
     final contact = context.read<AuthBloc>().state.user?.phone;
@@ -307,7 +303,7 @@ class _EventDetailView extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  '${s.quantity} ticket${s.quantity > 1 ? 's' : ''}',
+                  words.ticketCount(s.quantity),
                   style: const TextStyle(color: AppColors.muted, fontSize: 12),
                 ),
               ],
@@ -318,11 +314,14 @@ class _EventDetailView extends StatelessWidget {
           _qtyBtn(context, Icons.add_rounded, 1),
           const SizedBox(width: 12),
           MelaButton(
-            label: 'Book',
+            label: words.book,
             expand: false,
             isLoading: s.stage == TicketStage.processing,
             onPressed: () => context.read<EventDetailBloc>().add(
-              EventBookPressed(contact: contact == null ? null : '+$contact'),
+              EventBookPressed(
+                contact: contact == null ? null : '+$contact',
+                describePayment: words.ticketPaymentDescription,
+              ),
             ),
           ),
         ],

@@ -38,7 +38,7 @@ class EventsListBloc extends Bloc<EventsListEvent, EventsListState> {
   }
 
   Future<void> _onRequested(EventsRequested e, Emitter<EventsListState> emit) {
-    emit(state.copyWith(filter: e.city ?? 'All'));
+    emit(state.copyWith(filter: e.city ?? allCitiesFilter));
     return _load(e.city, e.lng, e.lat, emit);
   }
 
@@ -47,7 +47,7 @@ class EventsListBloc extends Bloc<EventsListEvent, EventsListState> {
     Emitter<EventsListState> emit,
   ) {
     emit(state.copyWith(filter: e.filter));
-    final all = e.filter == 'All';
+    final all = e.filter == allCitiesFilter;
     return _load(
       all ? null : e.filter,
       all ? null : e.lng,

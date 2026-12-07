@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
@@ -14,6 +15,8 @@ import '../../host/pages/host_home_page.dart';
 import '../../trips/pages/trips_page.dart';
 import '../../widgets/stay_card.dart';
 import '../../widgets/stay_format.dart';
+import '../../widgets/stay_words.dart';
+import '../../widgets/stays_failure_message.dart';
 import '../bloc/stays_browse_bloc.dart';
 
 /// Homes to stay in, nearest first, from verified hosts.
@@ -55,8 +58,8 @@ class _StaysView extends StatelessWidget {
               end: parseDay(s.checkOut)!,
             )
           : null,
-      helpText: 'When are you staying?',
-      saveText: 'Done',
+      helpText: context.l10n.stays.whenIsTheTrip,
+      saveText: context.l10n.common.done,
     );
     if (picked == null) return;
     if (!picked.end.isAfter(picked.start)) return;
@@ -65,6 +68,7 @@ class _StaysView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.stays;
     return BlocListener<LocationBloc, LocationState>(
       listenWhen: (a, b) => a.location != b.location,
       listener: (context, loc) => context.read<StaysBrowseBloc>().add(
@@ -79,9 +83,12 @@ class _StaysView extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: AppColors.surface,
           iconTheme: const IconThemeData(color: AppColors.fg),
-          title: const Text(
-            'Stays 🏡',
-            style: TextStyle(color: AppColors.fg, fontWeight: FontWeight.w700),
+          title: Text(
+            words.pageTitle,
+            style: const TextStyle(
+              color: AppColors.fg,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           actions: [
             TextButton.icon(
@@ -90,9 +97,9 @@ class _StaysView extends StatelessWidget {
                 context,
               ).push(MaterialPageRoute(builder: (_) => const TripsPage())),
               icon: const Icon(Icons.luggage_rounded, color: AppColors.accent),
-              label: const Text(
-                'My trips',
-                style: TextStyle(color: AppColors.accent),
+              label: Text(
+                words.myTrips,
+                style: const TextStyle(color: AppColors.accent),
               ),
             ),
           ],
@@ -117,7 +124,7 @@ class _StaysView extends StatelessWidget {
                             key: const Key('stays_dates'),
                             icon: Icons.calendar_month_rounded,
                             label: s.checkIn == null
-                                ? 'Any dates'
+                                ? words.anyDates
                                 : '${prettyDay(s.checkIn!)} → ${prettyDay(s.checkOut!)}',
                             onTap: () => _pickDates(context, s),
                             onClear: s.checkIn == null
@@ -141,7 +148,7 @@ class _StaysView extends StatelessWidget {
                       children: [
                         MelaChip(
                           key: const Key('stays_filterCouple'),
-                          label: 'Couple-friendly',
+                          label: words.coupleFriendly,
                           selected: s.coupleFriendly,
                           onTap: () => bloc.add(
                             StaysFilterChanged(
@@ -152,7 +159,7 @@ class _StaysView extends StatelessWidget {
                         ),
                         for (final k in StayKind.values)
                           MelaChip(
-                            label: k.label,
+                            label: words.kind(k),
                             selected: s.kind == k,
                             onTap: () => bloc.add(
                               StaysFilterChanged(
@@ -182,6 +189,7 @@ class _StaysView extends StatelessWidget {
   }
 
   List<Widget> _results(BuildContext context, StaysBrowseState state) {
+    final words = context.l10n.stays;
     switch (state.status) {
       case StaysBrowseStatus.initial:
       case StaysBrowseStatus.loading:
@@ -197,14 +205,18 @@ class _StaysView extends StatelessWidget {
         return [
           const SizedBox(height: 24),
           Text(
-            state.failure?.message ?? 'Couldn’t load stays',
+            staysFailureMessage(
+              context.l10n,
+              state.failure,
+              fallback: words.loadStaysFailed,
+            ),
             textAlign: TextAlign.center,
             style: MelaText.muted(context),
           ),
           const SizedBox(height: 12),
           Center(
             child: MelaButton(
-              label: 'Try again',
+              label: context.l10n.common.tryAgain,
               expand: false,
               style: MelaButtonStyle.line,
               onPressed: () =>
@@ -228,14 +240,14 @@ class _StaysView extends StatelessWidget {
                   const SizedBox(height: 8),
                   Text(
                     state.search.checkIn == null
-                        ? 'No homes listed near here yet'
-                        : 'Nothing free for those dates',
+                        ? words.emptyNearby
+                        : words.emptyForDates,
                     style: MelaText.h3(context),
                     textAlign: TextAlign.center,
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Try other dates, another city — or list your own place.',
+                    words.emptyHint,
                     style: MelaText.muted(context),
                     textAlign: TextAlign.center,
                   ),
@@ -340,7 +352,7 @@ class _GuestsBox extends StatelessWidget {
         children: [
           IconButton(
             key: const Key('stays_guestsMinus'),
-            tooltip: 'Fewer guests',
+            tooltip: context.l10n.stays.fewerGuests,
             icon: const Icon(Icons.remove_rounded, color: AppColors.fg),
             onPressed: guests > 1 ? () => onChanged(guests - 1) : null,
           ),
@@ -353,7 +365,7 @@ class _GuestsBox extends StatelessWidget {
           ),
           IconButton(
             key: const Key('stays_guestsPlus'),
-            tooltip: 'More guests',
+            tooltip: context.l10n.stays.moreGuests,
             icon: const Icon(Icons.add_rounded, color: AppColors.fg),
             onPressed: guests < 16 ? () => onChanged(guests + 1) : null,
           ),
@@ -381,9 +393,12 @@ class _HostCta extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('Host your home', style: MelaText.h3(context)),
                 Text(
-                  'Spare room or a whole flat? List it and earn — verified guests only.',
+                  context.l10n.stays.hostYourHome,
+                  style: MelaText.h3(context),
+                ),
+                Text(
+                  context.l10n.stays.hostCtaBody,
                   style: MelaText.muted(context, size: 12),
                 ),
               ],

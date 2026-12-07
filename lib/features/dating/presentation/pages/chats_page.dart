@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/widgets/secure_screen.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
@@ -10,6 +11,7 @@ import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 
 import '../../domain/entities/dating_entities.dart';
 import '../bloc/chats_bloc.dart';
+import '../utils/dating_failure_message.dart';
 import 'chat_page.dart';
 
 class DatingChatsPage extends StatelessWidget {
@@ -43,6 +45,7 @@ class _ChatsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.dating;
     return MultiBlocListener(
       listeners: [
         BlocListener<ChatsBloc, ChatsState>(
@@ -52,12 +55,18 @@ class _ChatsView extends StatelessWidget {
         ),
         BlocListener<ChatsBloc, ChatsState>(
           listenWhen: (a, b) => a.noticeTick != b.noticeTick,
-          listener: (context, state) =>
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(state.failure?.message ?? 'Could not send'),
+          listener: (context, state) {
+            final failure = state.failure;
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(
+                  failure == null
+                      ? words.couldNotSend
+                      : datingFailureMessage(failure, context.l10n),
                 ),
               ),
+            );
+          },
         ),
       ],
       child: Scaffold(
@@ -65,9 +74,12 @@ class _ChatsView extends StatelessWidget {
         appBar: AppBar(
           backgroundColor: AppColors.surface,
           iconTheme: const IconThemeData(color: AppColors.fg),
-          title: const Text(
-            'Chats',
-            style: TextStyle(color: AppColors.fg, fontWeight: FontWeight.w700),
+          title: Text(
+            words.chatsTitle,
+            style: const TextStyle(
+              color: AppColors.fg,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         body: MelaBackground(
@@ -80,9 +92,12 @@ class _ChatsView extends StatelessWidget {
                 );
               }
               if (state.status == ChatsStatus.failure) {
+                final failure = state.failure;
                 return Center(
                   child: Text(
-                    state.failure?.message ?? 'Could not load chats',
+                    failure == null
+                        ? words.chatsLoadFailed
+                        : datingFailureMessage(failure, context.l10n),
                     style: MelaText.muted(context),
                   ),
                 );
@@ -94,7 +109,7 @@ class _ChatsView extends StatelessWidget {
                   child: Padding(
                     padding: const EdgeInsets.all(24),
                     child: Text(
-                      'No matches yet. Keep swiping in Discover 💘',
+                      words.noMatchesYet,
                       textAlign: TextAlign.center,
                       style: MelaText.muted(context),
                     ),
@@ -114,7 +129,7 @@ class _ChatsView extends StatelessWidget {
                     ],
                     if (state.matches.isNotEmpty) ...[
                       Text(
-                        'NEW MATCHES',
+                        words.newMatches,
                         style: MelaText.muted(context, size: 12),
                       ),
                       const SizedBox(height: 10),
@@ -169,7 +184,7 @@ class _ChatsView extends StatelessWidget {
                             Padding(
                               padding: const EdgeInsets.all(16),
                               child: Text(
-                                'No conversations yet.',
+                                words.noConversationsYet,
                                 style: MelaText.muted(context),
                               ),
                             ),
@@ -189,7 +204,8 @@ class _ChatsView extends StatelessWidget {
   Widget _conversationRow(BuildContext context, ChatsState state, int i) {
     final c = state.conversations[i];
     final m = state.matchFor(c.id);
-    final name = m?.name ?? 'Chat';
+    final words = context.l10n.dating;
+    final name = m?.name ?? words.chatFallbackName;
     return ListTile(
       key: Key('chats_row_${c.id}'),
       onTap: () => _openChat(
@@ -210,13 +226,13 @@ class _ChatsView extends StatelessWidget {
         ),
       ),
       subtitle: Text(
-        c.lastText.isEmpty ? 'Say hi 👋' : c.lastText,
+        c.lastText.isEmpty ? words.sayHi : c.lastText,
         maxLines: 1,
         overflow: TextOverflow.ellipsis,
         style: MelaText.muted(context, size: 12),
       ),
       trailing: c.unread > 0
-          ? const MelaPill(label: 'New', tone: PillTone.rose)
+          ? MelaPill(label: words.newBadge, tone: PillTone.rose)
           : null,
     );
   }
@@ -226,7 +242,7 @@ class _ChatsView extends StatelessWidget {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Text(
-          'LIKES YOU 💌  ${people.length}',
+          context.l10n.dating.likesYou(people.length),
           style: MelaText.muted(context, size: 12),
         ),
         const SizedBox(height: 10),
@@ -301,6 +317,7 @@ class _LikerSheet extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final p = profile;
+    final words = context.l10n.dating;
     return Padding(
       padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
       child: Column(
@@ -336,7 +353,7 @@ class _LikerSheet extends StatelessWidget {
           ),
           if (p.photosHidden)
             Text(
-              '${p.name} shows photos only after a match.',
+              words.photosOnlyAfterMatch(p.name),
               style: MelaText.muted(context, size: 12),
             ),
           if (p.bio.isNotEmpty) ...[
@@ -349,7 +366,7 @@ class _LikerSheet extends StatelessWidget {
               Expanded(
                 child: MelaButton(
                   key: const Key('liker_pass'),
-                  label: 'Pass',
+                  label: words.pass,
                   style: MelaButtonStyle.line,
                   onPressed: () {
                     bloc.add(LikerPassed(p.userId));
@@ -361,7 +378,7 @@ class _LikerSheet extends StatelessWidget {
               Expanded(
                 child: MelaButton(
                   key: const Key('liker_like'),
-                  label: 'Like back 💘',
+                  label: words.likeBack,
                   onPressed: () {
                     bloc.add(LikeBackPressed(p));
                     Navigator.of(context).pop();

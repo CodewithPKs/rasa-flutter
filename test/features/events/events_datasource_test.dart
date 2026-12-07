@@ -75,4 +75,12 @@ void main() {
     expect(people.single.name, 'Kavya');
     expect(people.single.distanceMeters, 120);
   });
+
+  test('someone with no name keeps it empty (the page names them)', () async {
+    net.response = ok([
+      {'distanceMeters': 80, 'profile': <String, dynamic>{}},
+    ]);
+    final people = await ds.nearby('e1');
+    expect(people.single.name, isEmpty);
+  });
 }

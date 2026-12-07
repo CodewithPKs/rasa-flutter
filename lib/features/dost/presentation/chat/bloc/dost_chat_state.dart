@@ -25,7 +25,7 @@ class DostChatState extends Equatable {
     this.sending = false,
     this.hiddenBubbles = 0,
     this.lock = DostChatLock.none,
-    this.lockMessage = '',
+    this.lockFailure,
     this.returnedText = '',
     this.returnedTick = 0,
     this.notice = DostChatNotice.none,
@@ -51,8 +51,9 @@ class DostChatState extends Equatable {
 
   final DostChatLock lock;
 
-  /// The server's words for [lock], shown in the banner.
-  final String lockMessage;
+  /// Why [lock] happened; the banner turns it into words (the server's, or
+  /// the app's own when it sent none).
+  final Failure? lockFailure;
 
   /// One-shot: a message that did not go, back into the input;
   /// [returnedTick] changes every time.
@@ -80,7 +81,7 @@ class DostChatState extends Equatable {
     bool? sending,
     int? hiddenBubbles,
     DostChatLock? lock,
-    String? lockMessage,
+    Failure? Function()? lockFailure,
     String? returnedText,
     int? returnedTick,
     DostChatNotice? notice,
@@ -96,7 +97,7 @@ class DostChatState extends Equatable {
       sending: sending ?? this.sending,
       hiddenBubbles: hiddenBubbles ?? this.hiddenBubbles,
       lock: lock ?? this.lock,
-      lockMessage: lockMessage ?? this.lockMessage,
+      lockFailure: lockFailure != null ? lockFailure() : this.lockFailure,
       returnedText: returnedText ?? this.returnedText,
       returnedTick: returnedTick ?? this.returnedTick,
       notice: notice ?? this.notice,
@@ -117,7 +118,7 @@ class DostChatState extends Equatable {
     sending,
     hiddenBubbles,
     lock,
-    lockMessage,
+    lockFailure,
     returnedText,
     returnedTick,
     notice,

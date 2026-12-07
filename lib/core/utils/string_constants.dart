@@ -6,4 +6,9 @@ abstract class StringConstants {
   /// The long-lived refresh token. `AuthLocalDataSource` saves it; the
   /// networking layer's refresh interceptor reads and rotates it on a 401.
   static const String appRefreshToken = 'auth.refresh_token';
+
+  /// The app language the user picked (`AppLanguage.code`), in `PrefUtils`.
+  /// Written only by `LanguageLocalDataSource`; `NetworkingService` sends it
+  /// to the API as the `X-App-Language` header.
+  static const String appLanguage = 'app.language';
 }

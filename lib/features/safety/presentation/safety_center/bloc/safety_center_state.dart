@@ -30,17 +30,6 @@ class SafetyCenterState extends Equatable {
   final int launchFailedTick;
   final String? launchFailedNumber;
 
-  /// The text that goes to trusted contacts — plain and to the point.
-  String get message {
-    final loc = location;
-    if (loc == null) {
-      return 'SOS from Rasa: I need help. I could not share my location — '
-          'please call me now. If you can\'t reach me, call 112.';
-    }
-    return 'SOS from Rasa: I need help. My location right now: '
-        '${loc.mapUrl} — please call me. If you can\'t reach me, call 112.';
-  }
-
   SafetyCenterState copyWith({
     SafetyCenterStatus? status,
     List<TrustedContact>? contacts,

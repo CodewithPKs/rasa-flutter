@@ -67,7 +67,8 @@ class MyBookingsBloc extends Bloc<MyBookingsEvent, MyBookingsState> {
       (f) => emit(
         state.copyWith(
           busyId: () => null,
-          notice: f.message,
+          notice: MyBookingsNotice.cancelFailed,
+          noticeFailure: () => f,
           tick: state.tick + 1,
         ),
       ),
@@ -75,9 +76,9 @@ class MyBookingsBloc extends Bloc<MyBookingsEvent, MyBookingsState> {
         state.copyWith(
           busyId: () => null,
           spa: [for (final x in state.spa) x.id == b.id ? b : x],
-          notice: b.refundMinor > 0
-              ? 'Cancelled. ₹${(b.refundMinor / 100).round()} is on its way back.'
-              : 'Cancelled.',
+          notice: MyBookingsNotice.cancelled,
+          noticeFailure: () => null,
+          refundMinor: b.refundMinor,
           tick: state.tick + 1,
         ),
       ),

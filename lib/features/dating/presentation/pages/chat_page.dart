@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/widgets/secure_screen.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
@@ -9,6 +10,7 @@ import 'package:rasa/features/safety/domain/entities/safety_entities.dart';
 import 'package:rasa/features/safety/presentation/safety_actions/widgets/safety_actions_sheet.dart';
 
 import '../bloc/chat_bloc.dart';
+import '../utils/dating_failure_message.dart';
 
 class DatingChatPage extends StatelessWidget {
   const DatingChatPage({
@@ -73,6 +75,7 @@ class _ChatViewState extends State<_ChatView> {
   Future<void> _openSafety() async {
     final messenger = ScaffoldMessenger.of(context);
     final navigator = Navigator.of(context);
+    final words = context.l10n.dating;
     final outcome = await SafetyActionsSheet.show(
       context,
       targetUserId: widget.otherUserId,
@@ -84,9 +87,7 @@ class _ChatViewState extends State<_ChatView> {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
-          outcome.reported
-              ? 'Reported. A person at Rasa will review it.'
-              : '${widget.title} is blocked.',
+          outcome.reported ? words.reported : words.blocked(widget.title),
         ),
       ),
     );
@@ -98,14 +99,15 @@ class _ChatViewState extends State<_ChatView> {
   Widget build(BuildContext context) {
     return BlocListener<ChatBloc, ChatState>(
       listenWhen: (a, b) => a.failTick != b.failTick && b.failure != null,
-      listener: (context, s) => ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(s.failure!.message))),
+      listener: (context, s) => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(datingFailureMessage(s.failure!, context.l10n))),
+      ),
       child: _scaffold(context),
     );
   }
 
   Widget _scaffold(BuildContext context) {
+    final words = context.l10n.dating;
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
@@ -122,7 +124,7 @@ class _ChatViewState extends State<_ChatView> {
           if (widget.otherUserId.isNotEmpty)
             IconButton(
               key: const Key('chat_safetyMenu'),
-              tooltip: 'Report or block',
+              tooltip: words.reportOrBlock,
               icon: const Icon(Icons.more_vert_rounded, color: AppColors.fg),
               onPressed: _openSafety,
             ),
@@ -146,12 +148,12 @@ class _ChatViewState extends State<_ChatView> {
                     itemCount: msgs.length + 1,
                     itemBuilder: (_, i) {
                       if (i == 0) {
-                        return const Padding(
-                          padding: EdgeInsets.only(bottom: 10),
+                        return Padding(
+                          padding: const EdgeInsets.only(bottom: 10),
                           child: Text(
-                            'Aaj match hua · Pehli baar public place pe milo',
+                            words.firstMeetTip,
                             textAlign: TextAlign.center,
-                            style: TextStyle(
+                            style: const TextStyle(
                               color: AppColors.muted,
                               fontSize: 12,
                             ),
@@ -235,11 +237,11 @@ class _ChatViewState extends State<_ChatView> {
                   style: const TextStyle(color: AppColors.fg),
                   textInputAction: TextInputAction.send,
                   onSubmitted: (_) => _send(),
-                  decoration: const InputDecoration(
+                  decoration: InputDecoration(
                     isCollapsed: true,
                     border: InputBorder.none,
-                    hintText: 'Message',
-                    hintStyle: TextStyle(color: AppColors.muted),
+                    hintText: context.l10n.dating.messageHint,
+                    hintStyle: const TextStyle(color: AppColors.muted),
                   ),
                 ),
               ),

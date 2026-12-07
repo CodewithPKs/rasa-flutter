@@ -30,7 +30,8 @@ class TripsBloc extends Bloc<TripsEvent, TripsState> {
       if (phone.isEmpty || !await _actions.call('+$phone')) {
         emit(
           state.copyWith(
-            notice: 'Could not open the dialer',
+            notice: TripsNotice.dialerFailed,
+            noticeFailure: () => null,
             tick: state.tick + 1,
           ),
         );
@@ -44,7 +45,11 @@ class TripsBloc extends Bloc<TripsEvent, TripsState> {
       );
       if (!ok) {
         emit(
-          state.copyWith(notice: 'Could not open maps', tick: state.tick + 1),
+          state.copyWith(
+            notice: TripsNotice.mapsFailed,
+            noticeFailure: () => null,
+            tick: state.tick + 1,
+          ),
         );
       }
     });
@@ -95,15 +100,19 @@ class TripsBloc extends Bloc<TripsEvent, TripsState> {
     final res = await _cancel(ReasonParams(t.id, e.reason));
     res.match(
       (f) => emit(
-        state.copyWith(busy: false, notice: f.message, tick: state.tick + 1),
+        state.copyWith(
+          busy: false,
+          notice: TripsNotice.cancelFailed,
+          noticeFailure: () => f,
+          tick: state.tick + 1,
+        ),
       ),
       (updated) => emit(
         state.copyWith(
           busy: false,
           trip: () => updated,
-          notice: updated.refundMinor > 0
-              ? 'Cancelled. ₹${(updated.refundMinor / 100).round()} is on its way back to you.'
-              : 'Cancelled.',
+          notice: TripsNotice.cancelled,
+          noticeFailure: () => null,
           tick: state.tick + 1,
         ),
       ),

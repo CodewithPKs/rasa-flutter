@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rasa/core/l10n/app_strings.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/features/spa/domain/entities/spa.dart';
 import 'package:rasa/features/spa/domain/entities/spa_detail.dart';
@@ -98,7 +99,7 @@ void main() {
 
     expect(tester.takeException(), isNull);
     expect(
-      find.text('Closed now · opens tomorrow at 10:00 AM'),
+      find.text(AppStrings.english.spa.opensTomorrow('10:00 AM')),
       findsOneWidget,
     );
     expect(find.text('Sun'), findsOneWidget);

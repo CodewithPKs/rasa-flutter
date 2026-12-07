@@ -35,7 +35,15 @@ class SpaSlotSelected extends SpaDetailEvent {
 }
 
 class SpaBookPressed extends SpaDetailEvent {
-  const SpaBookPressed({this.contact, this.addressLine});
+  const SpaBookPressed({
+    this.contact,
+    this.addressLine,
+    required this.describePayment,
+  });
   final String? contact;
   final String? addressLine;
+
+  /// What the payment sheet says the payment is for, given the new
+  /// booking's code. The page passes it in the app language.
+  final String Function(String bookingCode) describePayment;
 }

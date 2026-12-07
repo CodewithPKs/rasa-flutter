@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 
 /// What a widget that failed to build shows in release builds, instead of
 /// Flutter's plain grey box. Works anywhere, even with no MaterialApp above it.
@@ -28,7 +29,7 @@ class AppErrorFallback extends StatelessWidget {
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Arre, kuch gadbad ho gayi 😅',
+                    context.l10n.common.somethingBroke,
                     style: text.titleMedium?.copyWith(
                       color: scheme.onSurface,
                       fontWeight: FontWeight.w700,
@@ -36,7 +37,7 @@ class AppErrorFallback extends StatelessWidget {
                   ),
                   const SizedBox(height: 4),
                   Text(
-                    'Ye hissa load nahi hua. Peeche jaake dobara kholo.',
+                    context.l10n.common.partDidNotLoad,
                     textAlign: TextAlign.center,
                     style: text.bodySmall?.copyWith(
                       color: scheme.onSurfaceVariant,

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
@@ -11,6 +12,7 @@ import 'package:rasa/features/dost/presentation/widgets/dost_home_card.dart';
 import 'package:rasa/features/events/presentation/bloc/events_list_bloc.dart';
 import 'package:rasa/features/events/presentation/pages/event_detail_page.dart';
 import 'package:rasa/features/events/presentation/pages/organise_page.dart';
+import 'package:rasa/features/events/presentation/utils/events_failure_message.dart';
 import 'package:rasa/features/events/presentation/widgets/event_mini_card.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 import 'package:rasa/features/location/presentation/widgets/location_chip.dart';
@@ -21,6 +23,7 @@ import 'package:rasa/features/stays/presentation/browse/pages/stays_page.dart';
 import 'package:rasa/features/profile/presentation/bloc/my_profile_bloc.dart';
 import 'package:rasa/features/spa/presentation/bloc/spa_list_bloc.dart';
 import 'package:rasa/features/spa/presentation/pages/spa_detail_page.dart';
+import 'package:rasa/features/spa/presentation/utils/spa_failure_message.dart';
 import 'package:rasa/features/spa/presentation/widgets/spa_card.dart';
 
 /// Home = "what's happening near me": spas, parties and rooms in the user's
@@ -80,6 +83,7 @@ class _HomeView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.home;
     final city = context.select((LocationBloc b) => b.state.city);
     final name = context.select(
       (MyProfileBloc b) => b.state.profile.name.trim().split(' ').first,
@@ -115,12 +119,9 @@ class _HomeView extends StatelessWidget {
           ],
         ),
         const SizedBox(height: 18),
-        Text(
-          name.isEmpty ? 'Kya scene hai? 😎' : 'Kya scene hai, $name? 😎',
-          style: MelaText.h1(context),
-        ),
+        Text(words.greeting(name), style: MelaText.h1(context)),
         const SizedBox(height: 4),
-        Text('Aaj $city mein kya plan hai?', style: MelaText.muted(context)),
+        Text(words.planIn(city), style: MelaText.muted(context)),
         const SizedBox(height: 16),
         _ProfileNudge(onTap: onCompleteProfile),
         Row(
@@ -130,8 +131,8 @@ class _HomeView extends StatelessWidget {
                 color: AppColors.pink,
                 shadow: AppColors.pinkDeep,
                 icon: Icons.favorite_rounded,
-                title: 'Match dhoondo',
-                sub: '$city ke naye log',
+                title: words.findMatch,
+                sub: words.newPeopleIn(city),
                 onTap: () => onGoTab(2),
               ),
             ),
@@ -141,8 +142,8 @@ class _HomeView extends StatelessWidget {
                 color: const Color(0xFF4A1E7A),
                 shadow: const Color(0xFF2A0E3F),
                 icon: Icons.spa_rounded,
-                title: 'Spa time',
-                sub: 'Licensed spas near you',
+                title: words.spaTime,
+                sub: words.licensedSpasNearYou,
                 onTap: () => onGoTab(1),
               ),
             ),
@@ -153,23 +154,23 @@ class _HomeView extends StatelessWidget {
           color: const Color(0xFFC2185B),
           shadow: const Color(0xFF7B1E3C),
           icon: Icons.confirmation_number_rounded,
-          title: 'Party scene',
-          sub: '$city ki parties, mixers aur meetups',
+          title: words.partyScene,
+          sub: words.partiesIn(city),
           onTap: () => onGoTab(3),
           wide: true,
         ),
         const SizedBox(height: 24),
         SectionHeader(
-          title: 'Spas near you 🌿',
-          actionLabel: 'See all',
+          title: words.spasNearYou,
+          actionLabel: words.seeAll,
           onAction: () => onGoTab(1),
         ),
         const SizedBox(height: 12),
         _SpasRail(city: city),
         const SizedBox(height: 24),
         SectionHeader(
-          title: 'Parties near you 🎉',
-          actionLabel: 'See all',
+          title: words.partiesNearYou,
+          actionLabel: words.seeAll,
           onAction: () => onGoTab(3),
         ),
         const SizedBox(height: 12),
@@ -182,8 +183,8 @@ class _HomeView extends StatelessWidget {
         ),
         const SizedBox(height: 24),
         SectionHeader(
-          title: 'Rooms near you 🛏️',
-          actionLabel: 'See all',
+          title: words.roomsNearYou,
+          actionLabel: words.seeAll,
           onAction: () => Navigator.of(
             context,
           ).push(MaterialPageRoute(builder: (_) => const StaysPage())),
@@ -284,6 +285,7 @@ class _ProfileNudge extends StatelessWidget {
       return const SizedBox.shrink();
     }
     final pct = s.profile.completion;
+    final words = context.l10n.home;
     return Padding(
       padding: const EdgeInsets.only(bottom: 14),
       child: MelaCard(
@@ -320,15 +322,15 @@ class _ProfileNudge extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Profile complete kar, matching unlock kar 🔓',
-                    style: TextStyle(
+                  Text(
+                    words.nudgeTitle,
+                    style: const TextStyle(
                       color: AppColors.fg,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   Text(
-                    'Pics + bio + vibes = zyada matches',
+                    words.nudgeBody,
                     style: MelaText.muted(context, size: 12),
                   ),
                 ],
@@ -361,7 +363,9 @@ class _SpasRail extends StatelessWidget {
         }
         if (state.status == SpaListStatus.failure) {
           return _RailMessage(
-            text: state.failure?.message ?? 'Spas load nahi hue 😵',
+            text: state.failure == null
+                ? context.l10n.spa.listLoadFailed
+                : spaFailureMessage(state.failure!, context.l10n),
             onRetry: () {
               final l = context.read<LocationBloc>().state;
               context.read<SpaListBloc>().add(
@@ -375,9 +379,7 @@ class _SpasRail extends StatelessWidget {
           );
         }
         if (state.spas.isEmpty) {
-          return _RailMessage(
-            text: '$city mein abhi koi spa nahi — jald aa rahe hain 🌱',
-          );
+          return _RailMessage(text: context.l10n.home.noSpasIn(city));
         }
         return SizedBox(
           height: 210,
@@ -420,7 +422,9 @@ class _PartiesRail extends StatelessWidget {
         }
         if (state.status == EventsListStatus.failure) {
           return _RailMessage(
-            text: state.failure?.message ?? 'Events load nahi hue 😵',
+            text: state.failure == null
+                ? context.l10n.events.listLoadFailed
+                : eventsFailureMessage(state.failure!, context.l10n),
             onRetry: () {
               final l = context.read<LocationBloc>().state;
               context.read<EventsListBloc>().add(
@@ -434,9 +438,7 @@ class _PartiesRail extends StatelessWidget {
           );
         }
         if (state.events.isEmpty) {
-          return _RailMessage(
-            text: '$city mein abhi koi party nahi 😴 — pehli tu hi host kar!',
-          );
+          return _RailMessage(text: context.l10n.home.noPartiesIn(city));
         }
         return SizedBox(
           height: 190,
@@ -466,6 +468,7 @@ class _RoomsRail extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.home;
     final stays = staysFor(city);
     if (stays.isEmpty) {
       return MelaCard(
@@ -481,15 +484,15 @@ class _RoomsRail extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
-                    'Homes & rooms near you 🏡',
-                    style: TextStyle(
+                  Text(
+                    words.homesNearYou,
+                    style: const TextStyle(
                       color: AppColors.fg,
                       fontWeight: FontWeight.w700,
                     ),
                   ),
                   Text(
-                    'Verified hosts · book a night, or host your own',
+                    words.homesNearYouHint,
                     style: MelaText.muted(context, size: 12),
                   ),
                 ],
@@ -555,7 +558,7 @@ class _RoomsRail extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '₹${(s.nowMinor / 100).round()} / night · Plus',
+                          words.pricePerNight('₹${(s.nowMinor / 100).round()}'),
                           style: const TextStyle(
                             color: AppColors.accent,
                             fontSize: 12,
@@ -582,6 +585,7 @@ class _HostBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.home;
     return MelaCard(
       key: const Key('home_hostBanner'),
       onTap: onTap,
@@ -604,15 +608,15 @@ class _HostBanner extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
-                  'Khud ki party host kar — sirf ₹9',
-                  style: TextStyle(
+                Text(
+                  words.hostBannerTitle,
+                  style: const TextStyle(
                     color: AppColors.fg,
                     fontWeight: FontWeight.w700,
                   ),
                 ),
                 Text(
-                  'Open mic, game night, trek — apna crowd bana 🎉',
+                  words.hostBannerBody,
                   style: MelaText.muted(context, size: 12),
                 ),
               ],
@@ -640,9 +644,9 @@ class _RailMessage extends StatelessWidget {
           if (onRetry != null)
             TextButton(
               onPressed: onRetry,
-              child: const Text(
-                'Retry',
-                style: TextStyle(color: AppColors.accent),
+              child: Text(
+                context.l10n.common.retry,
+                style: const TextStyle(color: AppColors.accent),
               ),
             ),
         ],

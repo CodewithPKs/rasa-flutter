@@ -9,8 +9,14 @@ class OrganiserStatusRequested extends OrganiserEvent {
 }
 
 class OrganiserBecomePressed extends OrganiserEvent {
-  const OrganiserBecomePressed({this.contact});
+  const OrganiserBecomePressed({
+    this.contact,
+    required this.paymentDescription,
+  });
   final String? contact;
+
+  /// What the payment sheet says the payment is for, in the app language.
+  final String paymentDescription;
 }
 
 class OrganiserEventSubmitted extends OrganiserEvent {

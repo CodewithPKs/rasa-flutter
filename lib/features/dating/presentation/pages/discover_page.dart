@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
@@ -10,10 +11,12 @@ import 'package:rasa/features/location/presentation/widgets/location_chip.dart';
 import 'package:rasa/features/plus/presentation/pages/plus_page.dart';
 import 'package:rasa/features/safety/domain/entities/safety_entities.dart';
 import 'package:rasa/features/safety/presentation/safety_actions/widgets/safety_actions_sheet.dart';
+import 'package:rasa/features/profile/presentation/builder/builder_catalogue.dart';
 import 'package:rasa/features/profile/presentation/widgets/profile_gaps.dart';
 
 import '../../domain/entities/dating_entities.dart';
 import '../bloc/discover_bloc.dart';
+import '../utils/dating_failure_message.dart';
 import 'chats_page.dart';
 import 'match_page.dart';
 
@@ -55,7 +58,9 @@ class _DiscoverView extends StatelessWidget {
         BlocListener<DiscoverBloc, DiscoverState>(
           listenWhen: (a, b) => a.noticeTick != b.noticeTick,
           listener: (context, state) async {
-            final msg = state.notice ?? '';
+            final failure = state.notice;
+            if (failure == null) return;
+            final msg = datingFailureMessage(failure, context.l10n);
             if (!state.noticeUpsell) {
               ScaffoldMessenger.of(
                 context,
@@ -68,7 +73,7 @@ class _DiscoverView extends StatelessWidget {
               title: 'Rasa Plus 👑',
               message: msg,
               icon: Icons.workspace_premium_rounded,
-              actionLabel: 'See Rasa Plus',
+              actionLabel: context.l10n.dating.seePlus,
             );
             if (wantsPlus) {
               navigator.push(
@@ -80,6 +85,7 @@ class _DiscoverView extends StatelessWidget {
       ],
       child: BlocBuilder<DiscoverBloc, DiscoverState>(
         builder: (context, state) {
+          final words = context.l10n.dating;
           return Padding(
             padding: const EdgeInsets.fromLTRB(18, 8, 18, 110),
             child: Column(
@@ -88,7 +94,10 @@ class _DiscoverView extends StatelessWidget {
                 Row(
                   children: [
                     Expanded(
-                      child: Text('Discover 💘', style: MelaText.h1(context)),
+                      child: Text(
+                        words.discoverTitle,
+                        style: MelaText.h1(context),
+                      ),
                     ),
                     _icon(
                       Icons.chat_bubble_outline_rounded,
@@ -108,7 +117,7 @@ class _DiscoverView extends StatelessWidget {
                     const SizedBox(width: 10),
                     Expanded(
                       child: Text(
-                        'Is city ke log pehle dikhenge',
+                        words.cityFirst,
                         style: MelaText.muted(context, size: 12),
                         overflow: TextOverflow.ellipsis,
                       ),
@@ -134,6 +143,7 @@ class _DiscoverView extends StatelessWidget {
     }
     void reload() =>
         context.read<DiscoverBloc>().add(DiscoverRequested(city: s.city));
+    final words = context.l10n.dating;
     if (s.status == DiscoverStatus.needsProfile) {
       return _ProfileGate(
         completion: s.completion,
@@ -142,11 +152,14 @@ class _DiscoverView extends StatelessWidget {
       );
     }
     if (s.status == DiscoverStatus.failure) {
+      final failure = s.failure;
       return _empty(
         context,
         Icons.cloud_off_rounded,
-        'Kuch gadbad ho gayi 😵',
-        s.failure?.message ?? 'Net check kar aur dobara try kar.',
+        words.deckErrorTitle,
+        failure == null
+            ? words.deckErrorHint
+            : datingFailureMessage(failure, context.l10n),
         onRetry: reload,
       );
     }
@@ -155,8 +168,8 @@ class _DiscoverView extends StatelessWidget {
       return _empty(
         context,
         Icons.favorite_rounded,
-        'Sab dekh liya tune 🫣',
-        'Naye log roz judte hain — thodi der baad aa, ya city badal ke dekh 👀',
+        words.deckEmptyTitle,
+        words.deckEmptyHint,
         onRetry: reload,
       );
     }
@@ -211,6 +224,7 @@ class _DiscoverView extends StatelessWidget {
   }
 
   Widget _card(BuildContext context, DiscoverProfile p) {
+    final words = context.l10n.dating;
     return Container(
       decoration: BoxDecoration(
         borderRadius: BorderRadius.circular(28),
@@ -231,10 +245,17 @@ class _DiscoverView extends StatelessWidget {
           ),
           if (p.photosHidden)
             Center(
-              child: MelaPill(
-                label: '${p.name} ki photos match ke baad',
-                icon: Icons.visibility_off_rounded,
-                tone: PillTone.glass,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 12),
+                // A long name shrinks the pill instead of overflowing it.
+                child: FittedBox(
+                  fit: BoxFit.scaleDown,
+                  child: MelaPill(
+                    label: words.photosAfterMatch(p.name),
+                    icon: Icons.visibility_off_rounded,
+                    tone: PillTone.glass,
+                  ),
+                ),
               ),
             ),
           Positioned(
@@ -242,7 +263,7 @@ class _DiscoverView extends StatelessWidget {
             right: 10,
             child: IconButton(
               key: const Key('discover_safetyMenu'),
-              tooltip: 'Report or block',
+              tooltip: words.reportOrBlock,
               style: IconButton.styleFrom(
                 backgroundColor: const Color(0x55000000),
               ),
@@ -261,9 +282,7 @@ class _DiscoverView extends StatelessWidget {
                 messenger.showSnackBar(
                   SnackBar(
                     content: Text(
-                      outcome.reported
-                          ? 'Reported. A person at Rasa will review it.'
-                          : '${p.name} is blocked.',
+                      outcome.reported ? words.reported : words.blocked(p.name),
                     ),
                   ),
                 );
@@ -292,9 +311,9 @@ class _DiscoverView extends StatelessWidget {
                     ),
                     if (p.verified) ...[
                       const SizedBox(width: 8),
-                      const Tooltip(
-                        message: 'Selfie verified by Rasa',
-                        child: Icon(
+                      Tooltip(
+                        message: words.selfieVerified,
+                        child: const Icon(
                           Icons.verified_rounded,
                           color: AppColors.leaf,
                           size: 26,
@@ -333,7 +352,10 @@ class _DiscoverView extends StatelessWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          p.prompts.first.question.toUpperCase(),
+                          promptLabel(
+                            context.l10n.profile,
+                            p.prompts.first.question,
+                          ).toUpperCase(),
                           style: const TextStyle(
                             color: Color(0xBBFFFFFF),
                             fontSize: 10,
@@ -392,7 +414,7 @@ class _DiscoverView extends StatelessWidget {
           if (onRetry != null) ...[
             const SizedBox(height: 14),
             MelaButton(
-              label: 'Refresh karo',
+              label: context.l10n.dating.refresh,
               expand: false,
               style: MelaButtonStyle.line,
               onPressed: onRetry,
@@ -462,6 +484,8 @@ class _ProfileGate extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.dating;
+    final profileWords = context.l10n.profile;
     return SingleChildScrollView(
       child: MelaCard(
         padding: const EdgeInsets.fromLTRB(20, 24, 20, 20),
@@ -483,24 +507,26 @@ class _ProfileGate extends StatelessWidget {
             ),
             const SizedBox(height: 16),
             Text(
-              'Pehle apna profile complete kar',
+              words.gateTitle,
               style: MelaText.h2(context),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 6),
             Text(
-              'Discover pe sirf complete profiles dikhte hain — taaki sabko '
-              'real log milein, no fakes. Khud ko dikhao, tabhi doosre dikhenge 😌',
+              words.gateBody,
               style: MelaText.muted(context),
               textAlign: TextAlign.center,
             ),
             const SizedBox(height: 18),
             Row(
               children: [
-                Text('Tera profile', style: MelaText.muted(context, size: 12)),
+                Text(
+                  profileWords.yourProfile,
+                  style: MelaText.muted(context, size: 12),
+                ),
                 const Spacer(),
                 Text(
-                  '$completion% done',
+                  profileWords.percentDone(completion),
                   style: const TextStyle(
                     color: AppColors.accent,
                     fontWeight: FontWeight.w800,
@@ -525,7 +551,7 @@ class _ProfileGate extends StatelessWidget {
               Align(
                 alignment: Alignment.centerLeft,
                 child: Text(
-                  'BAS YE BAAKI HAI',
+                  words.gateMissing,
                   style: MelaText.muted(context, size: 11),
                 ),
               ),
@@ -537,7 +563,10 @@ class _ProfileGate extends StatelessWidget {
                   runSpacing: 8,
                   children: [
                     for (final m in missing)
-                      MelaPill(label: profileGapLabel(m), tone: PillTone.rose),
+                      MelaPill(
+                        label: profileGapLabel(profileWords, m),
+                        tone: PillTone.rose,
+                      ),
                   ],
                 ),
               ),
@@ -545,14 +574,11 @@ class _ProfileGate extends StatelessWidget {
             const SizedBox(height: 20),
             MelaButton(
               key: const Key('discover_completeProfile'),
-              label: 'Profile complete kar ✨',
+              label: words.gateAction,
               onPressed: onComplete,
             ),
             const SizedBox(height: 8),
-            Text(
-              '2 min lagenge, promise 🤞',
-              style: MelaText.muted(context, size: 12),
-            ),
+            Text(words.gateTime, style: MelaText.muted(context, size: 12)),
           ],
         ),
       ),

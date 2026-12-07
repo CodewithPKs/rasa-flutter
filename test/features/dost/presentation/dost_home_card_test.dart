@@ -4,6 +4,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
 import 'package:rasa/core/app/failure.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/services/external_actions.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/features/dost/domain/entities/dost_entities.dart';
@@ -35,6 +37,7 @@ import '../../../helpers/fake_safety.dart';
 
 void main() {
   late FakeDostRepository repo;
+  final words = AppStrings.english.dost;
 
   setUp(() {
     repo = FakeDostRepository();
@@ -51,12 +54,17 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
-  /// The card the way Home holds it: the bloc above, the card first.
-  Future<void> pumpCard(WidgetTester tester) async {
+  /// The card the way Home holds it: the bloc above, the card first. English
+  /// unless [strings] is given.
+  Future<void> pumpCard(WidgetTester tester, {AppStrings? strings}) async {
     phoneSize(tester);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.dark,
+        builder: strings == null
+            ? null
+            : (context, child) =>
+                  AppStringsScope(strings: strings, child: child!),
         home: Scaffold(
           body: BlocProvider(
             create: (_) =>
@@ -78,8 +86,8 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('home_dost')), findsOneWidget);
-      expect(find.text('Akela feel ho raha hai? 💬'), findsOneWidget);
-      expect(find.text('Dost se baat karo — private, 24×7'), findsOneWidget);
+      expect(find.text(words.homeTitle), findsOneWidget);
+      expect(find.text(words.homeSubtitle), findsOneWidget);
       expect(
         tester.getTopLeft(find.byKey(const Key('home_dost'))).dy,
         lessThan(tester.getTopLeft(find.text('Kya scene hai? 😎')).dy),
@@ -115,17 +123,18 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(DostConsentSheet), findsOneWidget);
-      for (final (_, point) in DostConsentSheet.points) {
+      expect(find.text(words.consentTitle), findsOneWidget);
+      expect(find.text(words.consentIntro), findsOneWidget);
+      final points = DostConsentSheet.points(words);
+      expect(points, hasLength(5));
+      for (final (_, point) in points) {
         expect(find.text(point), findsOneWidget);
       }
-      expect(find.text('Dost ek AI hai, insaan nahi'), findsOneWidget);
-      expect(
-        find.text(
-          'Ye therapist nahi hai — mushkil mein Tele-MANAS 14416 (free, 24×7)',
-        ),
-        findsOneWidget,
-      );
-      expect(find.text('Sirf 18+'), findsOneWidget);
+      expect(find.text(words.consentIsAi), findsOneWidget);
+      expect(find.text(words.consentSentToProvider), findsOneWidget);
+      expect(find.text(words.consentNotTherapy), findsOneWidget);
+      expect(find.text(words.consentAdultsOnly), findsOneWidget);
+      expect(find.text(words.consentAccept), findsOneWidget);
 
       await tester.ensureVisible(find.byKey(const Key('dost_consent_ok')));
       await tester.tap(find.byKey(const Key('dost_consent_ok')));
@@ -134,7 +143,56 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(repo.consented, isTrue);
       expect(find.byType(DostPickerPage), findsOneWidget);
-      expect(find.text('Kisse baat karni hai?'), findsOneWidget);
+      expect(find.text(words.pickerTitle), findsOneWidget);
+    });
+
+    testWidgets('in Hinglish: the card, the consent sheet and the picker', (
+      tester,
+    ) async {
+      final hi = AppStrings.hinglish.dost;
+      await pumpCard(tester, strings: AppStrings.hinglish);
+
+      expect(tester.takeException(), isNull);
+      expect(find.text('Akela feel ho raha hai? 💬'), findsOneWidget);
+      expect(find.text('Dost se baat karo — private, 24×7'), findsOneWidget);
+      expect(find.text(words.homeTitle), findsNothing);
+
+      await tester.tap(find.byKey(const Key('home_dost')));
+      await tester.pumpAndSettle();
+
+      expect(find.byType(DostConsentSheet), findsOneWidget);
+      expect(find.text(hi.consentTitle), findsOneWidget);
+      expect(find.text(hi.consentIntro), findsOneWidget);
+      for (final (_, point) in DostConsentSheet.points(hi)) {
+        expect(find.text(point), findsOneWidget);
+      }
+      // The app's consent words, as they were.
+      expect(find.text('Dost ek AI hai, insaan nahi'), findsOneWidget);
+      expect(
+        find.text('Chats sirf tumhare phone pe save hoti hain'),
+        findsOneWidget,
+      );
+      expect(
+        find.text('Reply ke liye messages Sarvam AI (India) ko jaate hain'),
+        findsOneWidget,
+      );
+      expect(
+        find.text(
+          'Ye therapist nahi hai — mushkil mein Tele-MANAS 14416 (free, 24×7)',
+        ),
+        findsOneWidget,
+      );
+      expect(find.text('Sirf 18+'), findsOneWidget);
+      expect(find.text(hi.consentAccept), findsOneWidget);
+
+      await tester.ensureVisible(find.byKey(const Key('dost_consent_ok')));
+      await tester.tap(find.byKey(const Key('dost_consent_ok')));
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+      expect(repo.consented, isTrue);
+      expect(find.text(hi.pickerTitle), findsOneWidget);
+      expect(find.text(hi.pickerNote), findsOneWidget);
     });
 
     testWidgets('closing the consent sheet stays on Home', (tester) async {
@@ -222,9 +280,12 @@ void main() {
         card,
         lessThan(tester.getTopLeft(find.byKey(const Key('home_bell'))).dy),
       );
+      // Home's own greeting (no profile name here), in English.
       expect(
         card,
-        lessThan(tester.getTopLeft(find.text('Kya scene hai? 😎')).dy),
+        lessThan(
+          tester.getTopLeft(find.text(AppStrings.english.home.greeting(''))).dy,
+        ),
       );
     });
 

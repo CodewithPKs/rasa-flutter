@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
@@ -8,6 +10,7 @@ import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rasa/features/location/domain/entities/user_location.dart';
 import 'package:rasa/features/location/presentation/widgets/city_list.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
+import 'package:rasa/features/payments/presentation/utils/payment_failure_message.dart';
 
 import '../../domain/usecases/events_usecases.dart';
 import '../bloc/organiser_bloc.dart';
@@ -77,9 +80,7 @@ class _OrganiseViewState extends State<_OrganiseView> {
         price < 0 ||
         cap < 1) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Fill the title, venue, date, price and capacity'),
-        ),
+        SnackBar(content: Text(context.l10n.events.fillEverything)),
       );
       return;
     }
@@ -104,14 +105,18 @@ class _OrganiseViewState extends State<_OrganiseView> {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.events;
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         iconTheme: const IconThemeData(color: AppColors.fg),
-        title: const Text(
-          'Organise an event',
-          style: TextStyle(color: AppColors.fg, fontWeight: FontWeight.w700),
+        title: Text(
+          words.organiseTitle,
+          style: const TextStyle(
+            color: AppColors.fg,
+            fontWeight: FontWeight.w700,
+          ),
         ),
       ),
       body: MelaBackground(
@@ -119,18 +124,22 @@ class _OrganiseViewState extends State<_OrganiseView> {
           listenWhen: (a, b) => a.tick != b.tick,
           listener: (context, state) {
             if (state.created) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Event published! 🎉')),
-              );
-              Navigator.of(context).maybePop();
-            } else if (state.failure != null) {
               ScaffoldMessenger.of(
                 context,
-              ).showSnackBar(SnackBar(content: Text(state.failure!.message)));
-            } else if (state.isOrganiser) {
+              ).showSnackBar(SnackBar(content: Text(words.published)));
+              Navigator.of(context).maybePop();
+            } else if (state.failure != null) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('You can now organise events!')),
+                SnackBar(
+                  content: Text(
+                    paymentFailureMessage(state.failure!, context.l10n),
+                  ),
+                ),
               );
+            } else if (state.isOrganiser) {
+              ScaffoldMessenger.of(
+                context,
+              ).showSnackBar(SnackBar(content: Text(words.passActive)));
             }
           },
           builder: (context, state) {
@@ -149,6 +158,7 @@ class _OrganiseViewState extends State<_OrganiseView> {
   }
 
   Widget _gate(BuildContext context, OrganiserState state) {
+    final words = context.l10n.events;
     final contact = context.read<AuthBloc>().state.user?.phone;
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
@@ -170,16 +180,16 @@ class _OrganiseViewState extends State<_OrganiseView> {
                 size: 30,
               ),
               const SizedBox(height: 8),
-              const Text(
-                'Host your own event for ₹9',
-                style: TextStyle(
+              Text(
+                words.passTitle,
+                style: const TextStyle(
                   color: Colors.white,
                   fontSize: 22,
                   fontWeight: FontWeight.w800,
                 ),
               ),
               Text(
-                'A one-time ₹9 pass lets you create and publish events, set your own ticket price, and sell to the Rasa community.',
+                words.passBody,
                 style: TextStyle(
                   color: Colors.white.withValues(alpha: 0.9),
                   height: 1.4,
@@ -194,12 +204,7 @@ class _OrganiseViewState extends State<_OrganiseView> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              for (final f in const [
-                'Create unlimited events',
-                'Set your own ticket amount',
-                'Appear in Events for everyone',
-                'ID checks + house rules built in',
-              ])
+              for (final f in words.passPerks)
                 Padding(
                   padding: const EdgeInsets.symmetric(vertical: 5),
                   child: Row(
@@ -224,11 +229,12 @@ class _OrganiseViewState extends State<_OrganiseView> {
         ),
         const SizedBox(height: 20),
         MelaButton(
-          label: 'Become an organiser · ₹9',
+          label: words.becomeOrganiser,
           isLoading: state.becoming,
           onPressed: () => context.read<OrganiserBloc>().add(
             OrganiserBecomePressed(
               contact: contact == null ? null : '+$contact',
+              paymentDescription: words.organiserPassPaymentDescription,
             ),
           ),
         ),
@@ -237,16 +243,17 @@ class _OrganiseViewState extends State<_OrganiseView> {
   }
 
   Widget _form(BuildContext context, OrganiserState state) {
+    final words = context.l10n.events;
     return ListView(
       padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
       children: [
-        _label('Event title'),
-        _field(_title, 'e.g. Rooftop Open Mic'),
+        _label(words.eventTitle),
+        _field(_title, words.eventTitleHint),
         const SizedBox(height: 16),
-        _label('Venue'),
-        _field(_venue, 'e.g. Rajwada Rooftop'),
+        _label(words.venue),
+        _field(_venue, words.venueHint),
         const SizedBox(height: 16),
-        _label('City'),
+        _label(words.city),
         const SizedBox(height: 6),
         GestureDetector(
           key: const Key('organise_city'),
@@ -283,7 +290,7 @@ class _OrganiseViewState extends State<_OrganiseView> {
           ),
         ),
         const SizedBox(height: 16),
-        _label('When'),
+        _label(words.when),
         const SizedBox(height: 6),
         GestureDetector(
           onTap: _pickWhen,
@@ -303,7 +310,9 @@ class _OrganiseViewState extends State<_OrganiseView> {
                 ),
                 const SizedBox(width: 10),
                 Text(
-                  _when == null ? 'Pick date & time' : _fmt(_when!),
+                  _when == null
+                      ? words.pickDateTime
+                      : DateFormat('d MMM, h:mm a').format(_when!),
                   style: TextStyle(
                     color: _when == null ? AppColors.muted : AppColors.fg,
                     fontWeight: FontWeight.w600,
@@ -320,7 +329,7 @@ class _OrganiseViewState extends State<_OrganiseView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _label('Ticket price (₹)'),
+                  _label(words.ticketPrice),
                   _field(_price, '299', number: true),
                 ],
               ),
@@ -330,7 +339,7 @@ class _OrganiseViewState extends State<_OrganiseView> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  _label('Capacity'),
+                  _label(words.capacity),
                   _field(_capacity, '40', number: true),
                 ],
               ),
@@ -339,32 +348,12 @@ class _OrganiseViewState extends State<_OrganiseView> {
         ),
         const SizedBox(height: 28),
         MelaButton(
-          label: 'Publish event',
+          label: words.publish,
           isLoading: state.creating,
           onPressed: () => _submit(context),
         ),
       ],
     );
-  }
-
-  String _fmt(DateTime d) {
-    const m = [
-      'Jan',
-      'Feb',
-      'Mar',
-      'Apr',
-      'May',
-      'Jun',
-      'Jul',
-      'Aug',
-      'Sep',
-      'Oct',
-      'Nov',
-      'Dec',
-    ];
-    final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
-    final ap = d.hour >= 12 ? 'PM' : 'AM';
-    return '${d.day} ${m[d.month - 1]}, $h:${d.minute.toString().padLeft(2, '0')} $ap';
   }
 
   Widget _label(String t) => Text(

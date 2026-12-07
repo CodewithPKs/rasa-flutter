@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:intl/intl.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
@@ -15,6 +16,7 @@ import 'package:rasa/features/spa/presentation/pages/spa_detail_page.dart';
 
 import '../../domain/entities/app_notification.dart';
 import '../bloc/notifications_bloc.dart';
+import '../utils/notifications_failure_message.dart';
 
 /// The bell's inbox. A tap marks it read and opens what it's about.
 class NotificationsPage extends StatelessWidget {
@@ -55,14 +57,18 @@ class _NotificationsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.notifications;
     return Scaffold(
       backgroundColor: AppColors.bg,
       appBar: AppBar(
         backgroundColor: AppColors.surface,
         iconTheme: const IconThemeData(color: AppColors.fg),
-        title: const Text(
-          'Notifications',
-          style: TextStyle(color: AppColors.fg, fontWeight: FontWeight.w700),
+        title: Text(
+          words.title,
+          style: const TextStyle(
+            color: AppColors.fg,
+            fontWeight: FontWeight.w700,
+          ),
         ),
         actions: [
           BlocSelector<NotificationsBloc, NotificationsState, int>(
@@ -74,9 +80,9 @@ class _NotificationsView extends StatelessWidget {
                     onPressed: () => context.read<NotificationsBloc>().add(
                       const NotificationsAllRead(),
                     ),
-                    child: const Text(
-                      'Mark all read',
-                      style: TextStyle(color: AppColors.accent),
+                    child: Text(
+                      words.markAllRead,
+                      style: const TextStyle(color: AppColors.accent),
                     ),
                   ),
           ),
@@ -94,16 +100,15 @@ class _NotificationsView extends StatelessWidget {
             }
             if (s.status == NotificationsStatus.failure) {
               return ReloadWidget(
-                errorMessage: s.failure?.message ?? 'Couldn’t load',
+                errorMessage: s.failure == null
+                    ? words.loadFailed
+                    : notificationsFailureMessage(s.failure!, context.l10n),
                 onReload: () => bloc.add(const NotificationsOpened()),
               );
             }
             if (s.items.isEmpty) {
               return Center(
-                child: Text(
-                  'Nothing new yet 🔔',
-                  style: MelaText.muted(context),
-                ),
+                child: Text(words.empty, style: MelaText.muted(context)),
               );
             }
             return RefreshIndicator(

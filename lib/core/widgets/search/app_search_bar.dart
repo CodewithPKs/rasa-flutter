@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 
 import '../buttons/circle_icon_button.dart';
 import '../form_helper/field_config.dart';
@@ -13,7 +14,7 @@ class AppSearchBar extends StatelessWidget {
   const AppSearchBar({
     super.key,
     required this.onChanged,
-    this.hintText = 'Search',
+    this.hintText,
     this.initialValue = '',
     this.autofocus = false,
     this.onSubmitted,
@@ -23,7 +24,9 @@ class AppSearchBar extends StatelessWidget {
   });
 
   final ValueChanged<String> onChanged;
-  final String hintText;
+
+  /// Null reads "Search" in the app language.
+  final String? hintText;
   final String initialValue;
   final bool autofocus;
   final ValueChanged<String>? onSubmitted;
@@ -44,7 +47,7 @@ class AppSearchBar extends StatelessWidget {
     ).build(
       textInputConfig: TextInputConfig(autofocus: autofocus),
       searchConfig: SearchConfig(
-        hintText: hintText,
+        hintText: hintText ?? context.l10n.common.search,
         borderRadius: 28,
         onSubmitted: onSubmitted,
         trailing: trailingIcon == null

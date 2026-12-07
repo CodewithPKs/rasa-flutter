@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
 
 import '../bloc/location_bloc.dart';
+import '../utils/location_failure_message.dart';
+import '../utils/location_label.dart';
 import 'city_list.dart';
 
 /// "📍 Near you · Indore ▾" — tap to switch location and explore another city.
@@ -12,8 +15,9 @@ class LocationChip extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.location;
     final label = context.select(
-      (LocationBloc b) => b.state.location?.label ?? b.state.city,
+      (LocationBloc b) => locationLabel(words, b.state),
     );
     return GestureDetector(
       key: const Key('location_chip'),
@@ -61,9 +65,11 @@ Future<void> showLocationSheet(BuildContext context) {
         listenWhen: (a, b) => a.tick != b.tick,
         listener: (ctx, state) {
           if (state.failure != null) {
-            ScaffoldMessenger.of(
-              context,
-            ).showSnackBar(SnackBar(content: Text(state.failure!.message)));
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(locationFailureMessage(state.failure!, ctx.l10n)),
+              ),
+            );
           } else {
             Navigator.of(sheetContext).maybePop();
           }
@@ -87,9 +93,9 @@ Future<void> showLocationSheet(BuildContext context) {
                     ),
                   ),
                   const SizedBox(height: 16),
-                  const Text(
-                    'Kahan explore karna hai? 🗺️',
-                    style: TextStyle(
+                  Text(
+                    ctx.l10n.location.exploreWhere,
+                    style: const TextStyle(
                       color: AppColors.fg,
                       fontSize: 20,
                       fontWeight: FontWeight.w800,
@@ -97,7 +103,7 @@ Future<void> showLocationSheet(BuildContext context) {
                   ),
                   const SizedBox(height: 14),
                   MelaButton(
-                    label: 'Use my current location',
+                    label: ctx.l10n.location.useCurrentLocation,
                     icon: Icons.my_location_rounded,
                     style: MelaButtonStyle.line,
                     isLoading: state.detecting,

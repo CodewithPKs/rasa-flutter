@@ -10,6 +10,7 @@ import 'package:rasa/core/services/secure_storage/device_secure_storage.dart';
 import 'package:rasa/core/services/session_events.dart';
 import 'package:rasa/core/widgets/app_error_fallback.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
+import 'package:rasa/features/language/presentation/bloc/language_bloc.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 
 Future<void> bootstrap() async {
@@ -20,9 +21,11 @@ Future<void> bootstrap() async {
   configureDependencies();
   _catchErrors(sl<ErrorReporter>());
 
-  // One AuthBloc + one LocationBloc for the whole app and the router redirect.
+  // One AuthBloc + one LocationBloc for the whole app and the router redirect,
+  // and one LanguageBloc that every screen's words follow.
   final authBloc = sl<AuthBloc>()..add(const AuthStatusRequested());
   final locationBloc = sl<LocationBloc>()..add(const LocationStarted());
+  final languageBloc = sl<LanguageBloc>()..add(const LanguageStarted());
 
   // The networking layer refreshes expired access tokens on its own; only when
   // the refresh token itself is dead does the user have to sign in again.
@@ -34,6 +37,7 @@ Future<void> bootstrap() async {
     App(
       authBloc: authBloc,
       locationBloc: locationBloc,
+      languageBloc: languageBloc,
       router: AppRouter(authBloc: authBloc, locationBloc: locationBloc).router,
     ),
   );

@@ -57,8 +57,13 @@ class ListingEditorBloc extends Bloc<ListingEditorEvent, ListingEditorState> {
   final GetCurrentPosition _position;
   final SetBlockedDates _setBlocked;
 
-  ListingEditorState _notice(String msg) =>
-      state.copyWith(busy: false, notice: msg, tick: state.tick + 1);
+  ListingEditorState _notice(ListingEditorNotice notice, [Failure? failure]) =>
+      state.copyWith(
+        busy: false,
+        notice: notice,
+        noticeFailure: () => failure,
+        tick: state.tick + 1,
+      );
 
   Future<void> _onPhoto(PhotoPicked e, Emitter<ListingEditorState> emit) async {
     if (state.draft.photos.length >= kMaxStayPhotos) return;
@@ -68,7 +73,8 @@ class ListingEditorBloc extends Bloc<ListingEditorEvent, ListingEditorState> {
       (f) => emit(
         state.copyWith(
           uploading: state.uploading - 1,
-          notice: 'Photo didn’t upload: ${f.message}',
+          notice: ListingEditorNotice.photoFailed,
+          noticeFailure: () => f,
           tick: state.tick + 1,
         ),
       ),
@@ -90,12 +96,12 @@ class ListingEditorBloc extends Bloc<ListingEditorEvent, ListingEditorState> {
     final pos = res.getOrElse((_) => null);
     if (pos == null) {
       emit(
-        state
-            .copyWith(locating: false)
-            .copyWith(
-              notice: 'Couldn’t get your location — turn on GPS and try again',
-              tick: state.tick + 1,
-            ),
+        state.copyWith(
+          locating: false,
+          notice: ListingEditorNotice.noLocation,
+          noticeFailure: () => null,
+          tick: state.tick + 1,
+        ),
       );
       return;
     }
@@ -117,12 +123,13 @@ class ListingEditorBloc extends Bloc<ListingEditorEvent, ListingEditorState> {
     emit(state.copyWith(busy: true));
     final res = await _setBlocked(BlockedDatesParams(id, e.ranges));
     res.match(
-      (f) => emit(_notice(f.message)),
+      (f) => emit(_notice(ListingEditorNotice.failed, f)),
       (l) => emit(
         state.copyWith(
           busy: false,
           blockedDates: l.blockedDates,
-          notice: 'Calendar updated',
+          notice: ListingEditorNotice.calendarUpdated,
+          noticeFailure: () => null,
           tick: state.tick + 1,
         ),
       ),
@@ -134,9 +141,9 @@ class ListingEditorBloc extends Bloc<ListingEditorEvent, ListingEditorState> {
     required bool publish,
   }) async {
     if (state.busy || state.uploading > 0) return;
-    final missing = state.draft.missing;
-    if (missing.isNotEmpty) {
-      emit(_notice('Add ${missing.join(', ')} first'));
+    // The page words what's missing from `state.draft.missing`.
+    if (state.draft.missing.isNotEmpty) {
+      emit(_notice(ListingEditorNotice.missingDetails));
       return;
     }
     emit(state.copyWith(busy: true));
@@ -145,7 +152,7 @@ class ListingEditorBloc extends Bloc<ListingEditorEvent, ListingEditorState> {
     );
     final Failure? f = saved.getLeft().toNullable();
     if (f != null) {
-      emit(_notice(f.message));
+      emit(_notice(ListingEditorNotice.failed, f));
       return;
     }
     var listing = saved.getOrElse((_) => throw StateError('unreachable'));
@@ -160,7 +167,7 @@ class ListingEditorBloc extends Bloc<ListingEditorEvent, ListingEditorState> {
         final verify =
             pf is ServerFailure && pf.errorCode == 'HOST_VERIFY_REQUIRED';
         emit(
-          _notice(pf.message).copyWith(
+          _notice(ListingEditorNotice.failed, pf).copyWith(
             verifyTick: verify ? state.verifyTick + 1 : state.verifyTick,
           ),
         );
@@ -176,10 +183,11 @@ class ListingEditorBloc extends Bloc<ListingEditorEvent, ListingEditorState> {
         moderationNote: listing.moderationNote,
         savedTick: state.savedTick + 1,
         notice: !publish
-            ? 'Saved ✅'
+            ? ListingEditorNotice.saved
             : listing.status == StayListingStatus.live
-            ? 'Live ✅ Guests can book it now'
-            : 'Saved — a person at Rasa will check it before it goes live',
+            ? ListingEditorNotice.live
+            : ListingEditorNotice.inReview,
+        noticeFailure: () => null,
         tick: state.tick + 1,
       ),
     );

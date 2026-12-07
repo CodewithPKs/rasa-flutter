@@ -171,7 +171,7 @@ class SpaDetailBloc extends Bloc<SpaDetailEvent, SpaDetailState> {
         final paid = await _paymentFlow.pay(
           purpose: PaymentPurpose.spaBooking,
           referenceId: booking.id,
-          description: 'Rasa spa booking ${booking.code}',
+          description: e.describePayment(booking.code),
           contact: e.contact,
         );
         paid.match(

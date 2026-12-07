@@ -4,6 +4,7 @@ import 'package:rasa/core/app/failure.dart';
 import 'package:rasa/core/usecases/usecase.dart';
 
 import '../../../domain/entities/my_profile.dart';
+import '../../../domain/failures/profile_failures.dart';
 import '../../../domain/usecases/my_profile_usecases.dart';
 import '../../../domain/usecases/upload_profile_photo.dart';
 
@@ -157,10 +158,7 @@ class ProfileBuilderBloc extends Bloc<BuilderEvent, BuilderState> {
       emit(
         state.copyWith(
           step: 0,
-          failure: () => Failure(
-            message:
-                'Basics pehle bhar do — naam, birthday (18+) aur gender 🙏',
-          ),
+          failure: () => ProfileBasicsMissingFailure(),
           tick: state.tick + 1,
         ),
       );

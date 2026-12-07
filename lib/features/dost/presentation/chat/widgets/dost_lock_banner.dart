@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 
-/// Above the input when nothing more can be sent today: the server's words,
-/// Plus for free members, and Tele-MANAS — help is never limited.
+/// Above the input when nothing more can be sent today: why (the server's
+/// words, or the app's own), Plus for free members, and Tele-MANAS — help is
+/// never limited.
 class DostLockBanner extends StatelessWidget {
   const DostLockBanner({
     super.key,
@@ -14,7 +16,7 @@ class DostLockBanner extends StatelessWidget {
 
   final String message;
 
-  /// Adds "Rasa Plus me 100 messages/day".
+  /// Adds "Rasa Plus gets you 100 messages a day".
   final bool offerPlus;
 
   /// Opens the dialer with the number.
@@ -22,6 +24,7 @@ class DostLockBanner extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.dost;
     return Padding(
       padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
       child: MelaCard(
@@ -53,12 +56,12 @@ class DostLockBanner extends StatelessWidget {
               ],
             ),
             if (offerPlus)
-              const Padding(
-                padding: EdgeInsets.only(left: 30, top: 4),
+              Padding(
+                padding: const EdgeInsets.only(left: 30, top: 4),
                 child: Text(
-                  'Rasa Plus me 100 messages/day',
-                  key: Key('dost_limit_plus'),
-                  style: TextStyle(
+                  words.plusMoreMessages,
+                  key: const Key('dost_limit_plus'),
+                  style: const TextStyle(
                     color: AppColors.accent,
                     fontWeight: FontWeight.w700,
                     fontSize: 13,
@@ -69,9 +72,7 @@ class DostLockBanner extends StatelessWidget {
               key: const Key('dost_limit_call'),
               onPressed: () => onCall('14416'),
               icon: const Icon(Icons.call_rounded, size: 16),
-              label: const Text(
-                'Mushkil mein ho? Tele-MANAS 14416 (free, 24×7)',
-              ),
+              label: Text(words.limitHelpline),
               style: TextButton.styleFrom(
                 foregroundColor: AppColors.leaf,
                 padding: const EdgeInsets.symmetric(horizontal: 4),

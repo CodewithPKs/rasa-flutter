@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 
 /// Five stars showing a rating (halves allowed).
@@ -10,7 +11,7 @@ class StarRating extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Semantics(
-      label: '${value.toStringAsFixed(1)} out of 5 stars',
+      label: context.l10n.reviews.ratingOutOfFive(value),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
@@ -50,7 +51,7 @@ class StarPicker extends StatelessWidget {
         for (var i = 1; i <= 5; i++)
           IconButton(
             key: Key('rate_star_$i'),
-            tooltip: '$i star${i == 1 ? '' : 's'}',
+            tooltip: context.l10n.common.stars(i),
             onPressed: () => onChanged(i),
             icon: Icon(
               i <= rating ? Icons.star_rounded : Icons.star_outline_rounded,

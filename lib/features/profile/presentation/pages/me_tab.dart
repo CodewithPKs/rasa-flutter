@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
@@ -7,7 +8,9 @@ import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rasa/features/events/presentation/pages/organise_page.dart';
+import 'package:rasa/features/language/presentation/widgets/language_sheet.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
+import 'package:rasa/features/location/presentation/utils/location_label.dart';
 import 'package:rasa/features/location/presentation/widgets/location_chip.dart';
 import 'package:rasa/features/plus/presentation/pages/plus_page.dart';
 import 'package:rasa/features/safety/presentation/privacy/pages/privacy_page.dart';
@@ -32,11 +35,13 @@ class MeTab extends StatelessWidget {
     final pretty = phone.length > 2 ? '+$phone' : phone;
     final s = context.watch<MyProfileBloc>().state;
     final p = s.profile;
+    final words = context.l10n.profile;
+    final placeWords = context.l10n.location;
     final where = context.select(
-      (LocationBloc b) => b.state.location?.label ?? b.state.city,
+      (LocationBloc b) => locationLabel(placeWords, b.state),
     );
     final title = p.name.trim().isEmpty
-        ? (pretty.isEmpty ? 'Tera profile' : pretty)
+        ? (pretty.isEmpty ? words.yourProfile : pretty)
         : '${p.name.trim()}${p.age != null ? ', ${p.age}' : ''}';
 
     return ListView(
@@ -70,10 +75,18 @@ class MeTab extends StatelessWidget {
                     color: AppColors.muted,
                   ),
                   const SizedBox(width: 4),
-                  Text(where, style: MelaText.muted(context)),
+                  // A long place name shortens instead of overflowing.
+                  Flexible(
+                    child: Text(
+                      where,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: MelaText.muted(context),
+                    ),
+                  ),
                   const SizedBox(width: 8),
-                  const MelaPill(
-                    label: 'Phone verified',
+                  MelaPill(
+                    label: words.phoneVerified,
                     icon: Icons.verified_user_rounded,
                     tone: PillTone.leaf,
                   ),
@@ -116,15 +129,15 @@ class MeTab extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
-                      'Plus le, sirf ₹49 👑',
-                      style: TextStyle(
+                    Text(
+                      words.plusTitle,
+                      style: const TextStyle(
                         fontWeight: FontWeight.w700,
                         color: AppColors.fg,
                       ),
                     ),
                     Text(
-                      'Dekh kaun tujhe like karta hai + spas pe 10% off',
+                      words.plusSubtitle,
                       style: MelaText.muted(context, size: 12),
                     ),
                   ],
@@ -141,8 +154,8 @@ class MeTab extends StatelessWidget {
               _row(
                 context,
                 Icons.person_outline_rounded,
-                'Edit profile',
-                'Pics, bio, vibes, prompts',
+                words.editProfile,
+                words.editProfileHint,
                 key: const Key('me_editProfile'),
                 onTap: onEditProfile,
               ),
@@ -150,7 +163,7 @@ class MeTab extends StatelessWidget {
               _row(
                 context,
                 Icons.place_outlined,
-                'Location',
+                words.location,
                 where,
                 key: const Key('me_location'),
                 onTap: () => showLocationSheet(context),
@@ -158,9 +171,18 @@ class MeTab extends StatelessWidget {
               _divider(),
               _row(
                 context,
+                Icons.translate_rounded,
+                context.l10n.languagePicker.rowLabel,
+                context.l10n.languagePicker.nameOf(context.l10n.language),
+                key: const Key('me_language'),
+                onTap: () => LanguageSheet.show(context),
+              ),
+              _divider(),
+              _row(
+                context,
                 Icons.mic_external_on_rounded,
-                'Host an event',
-                '₹9 organiser pass — koi bhi host kar sakta hai',
+                words.hostEvent,
+                words.hostEventHint,
                 onTap: () => Navigator.of(
                   context,
                 ).push(MaterialPageRoute(builder: (_) => const OrganisePage())),
@@ -169,8 +191,8 @@ class MeTab extends StatelessWidget {
               _row(
                 context,
                 Icons.luggage_rounded,
-                'My trips',
-                'Homes you’ve booked',
+                words.myTrips,
+                words.myTripsHint,
                 key: const Key('me_trips'),
                 onTap: () => Navigator.of(
                   context,
@@ -180,8 +202,8 @@ class MeTab extends StatelessWidget {
               _row(
                 context,
                 Icons.vpn_key_rounded,
-                'Host your home',
-                'List a room or your place — earn from verified guests',
+                words.hostHome,
+                words.hostHomeHint,
                 key: const Key('me_host'),
                 onTap: () => Navigator.of(
                   context,
@@ -191,8 +213,8 @@ class MeTab extends StatelessWidget {
               _row(
                 context,
                 Icons.calendar_today_rounded,
-                'My bookings',
-                'Spa aur event tickets',
+                words.myBookings,
+                words.myBookingsHint,
                 key: const Key('me_bookings'),
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const MyBookingsPage()),
@@ -202,8 +224,8 @@ class MeTab extends StatelessWidget {
               _row(
                 context,
                 Icons.verified_rounded,
-                'Get verified ✓',
-                'Selfie check — free, more matches',
+                words.getVerified,
+                words.getVerifiedHint,
                 key: const Key('me_verify'),
                 onTap: () => Navigator.of(
                   context,
@@ -213,8 +235,8 @@ class MeTab extends StatelessWidget {
               _row(
                 context,
                 Icons.visibility_off_outlined,
-                'Privacy & visibility',
-                'Photos till match, incognito, hide from contacts',
+                words.privacy,
+                words.privacyHint,
                 key: const Key('me_privacy'),
                 onTap: () => Navigator.of(
                   context,
@@ -224,8 +246,8 @@ class MeTab extends StatelessWidget {
               _row(
                 context,
                 Icons.shield_outlined,
-                'Safety center',
-                'SOS, trusted contacts, blocked people',
+                words.safetyCenter,
+                words.safetyCenterHint,
                 onTap: () => Navigator.of(context).push(
                   MaterialPageRoute(builder: (_) => const SafetyCenterPage()),
                 ),
@@ -238,13 +260,13 @@ class MeTab extends StatelessWidget {
           onTap: () =>
               context.read<AuthBloc>().add(const AuthSignOutRequested()),
           padding: const EdgeInsets.all(16),
-          child: const Row(
+          child: Row(
             children: [
-              Icon(Icons.logout_rounded, color: AppColors.pink),
-              SizedBox(width: 12),
+              const Icon(Icons.logout_rounded, color: AppColors.pink),
+              const SizedBox(width: 12),
               Text(
-                'Log out',
-                style: TextStyle(
+                words.logOut,
+                style: const TextStyle(
                   fontWeight: FontWeight.w700,
                   color: AppColors.fg,
                 ),
@@ -322,6 +344,7 @@ class _CompletionCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.profile;
     return MelaCard(
       key: const Key('me_completion'),
       padding: const EdgeInsets.all(16),
@@ -332,7 +355,9 @@ class _CompletionCard extends StatelessWidget {
             children: [
               Expanded(
                 child: Text(
-                  complete ? 'Profile live hai ✅' : 'Profile $completion% done',
+                  complete
+                      ? words.profileLive
+                      : words.profilePercentDone(completion),
                   style: const TextStyle(
                     color: AppColors.fg,
                     fontWeight: FontWeight.w800,
@@ -363,15 +388,17 @@ class _CompletionCard extends StatelessWidget {
           Text(
             complete
                 ? completion < 100
-                      ? 'Log tujhe Discover pe dekh rahe hain. Ek prompt daal aur 100% kar 💯'
-                      : 'Full vibe set hai — ab bas matches ka wait 😎'
-                : 'Discover unlock karne ke liye: ${missing.map(profileGapLabel).join(' · ')}',
+                      ? words.liveAddPrompt
+                      : words.fullVibeSet
+                : words.toUnlockDiscover(
+                    missing.map((m) => profileGapLabel(words, m)).join(' · '),
+                  ),
             style: MelaText.muted(context, size: 12),
           ),
           if (!complete || completion < 100) ...[
             const SizedBox(height: 12),
             MelaButton(
-              label: complete ? 'Profile polish kar ✨' : 'Complete kar ✨',
+              label: complete ? words.polishProfile : words.completeIt,
               style: complete ? MelaButtonStyle.line : MelaButtonStyle.primary,
               height: 46,
               onPressed: onTap,

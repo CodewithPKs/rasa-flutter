@@ -48,7 +48,7 @@ class PlusBloc extends Bloc<PlusEvent, PlusState> {
     final paid = await _paymentFlow.pay(
       purpose: PaymentPurpose.subscription,
       plan: plan.plan,
-      description: 'Rasa Plus ${plan.plan}',
+      description: e.describePayment(plan.plan),
       contact: e.contact,
     );
     paid.match(

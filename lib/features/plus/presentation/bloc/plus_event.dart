@@ -14,6 +14,10 @@ class PlusPlanSelected extends PlusEvent {
 }
 
 class PlusSubscribePressed extends PlusEvent {
-  const PlusSubscribePressed({this.contact});
+  const PlusSubscribePressed({this.contact, required this.describePayment});
   final String? contact;
+
+  /// What the payment sheet says the payment is for, given the chosen
+  /// plan's id. The page passes it in the app language.
+  final String Function(String plan) describePayment;
 }

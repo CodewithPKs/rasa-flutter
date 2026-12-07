@@ -43,7 +43,8 @@ class HostHomeBloc extends Bloc<HostHomeEvent, HostHomeState> {
       if (!await _actions.call('+${e.phone}')) {
         emit(
           state.copyWith(
-            notice: 'Could not open the dialer',
+            notice: HostHomeNotice.dialerFailed,
+            noticeFailure: () => null,
             tick: state.tick + 1,
           ),
         );
@@ -56,7 +57,7 @@ class HostHomeBloc extends Bloc<HostHomeEvent, HostHomeState> {
         emit,
         e.stayId,
         () => _setPaused(PauseParams(e.stayId, paused: e.paused)),
-        e.paused ? 'Paused — guests can’t book it' : 'Live again ✅',
+        e.paused ? HostHomeNotice.paused : HostHomeNotice.resumed,
       ),
     );
     on<HostListingPublishPressed>(
@@ -68,7 +69,7 @@ class HostHomeBloc extends Bloc<HostHomeEvent, HostHomeState> {
         emit,
         e.bookingId,
         () => _accept(e.bookingId),
-        'Accepted — the guest has your address now',
+        HostHomeNotice.accepted,
       ),
     );
     on<HostBookingDeclined>(
@@ -76,7 +77,7 @@ class HostHomeBloc extends Bloc<HostHomeEvent, HostHomeState> {
         emit,
         e.bookingId,
         () => _decline(ReasonParams(e.bookingId, e.reason)),
-        'Declined — the guest gets a full refund',
+        HostHomeNotice.declined,
       ),
     );
     on<HostGuestCheckedIn>(
@@ -84,7 +85,7 @@ class HostHomeBloc extends Bloc<HostHomeEvent, HostHomeState> {
         emit,
         e.bookingId,
         () => _checkIn(CheckInParams(e.bookingId, e.code)),
-        'Checked in ✅ Have a good stay!',
+        HostHomeNotice.checkedIn,
       ),
     );
     on<HostBookingCancelled>(
@@ -92,7 +93,7 @@ class HostHomeBloc extends Bloc<HostHomeEvent, HostHomeState> {
         emit,
         e.bookingId,
         () => _cancel(ReasonParams(e.bookingId, e.reason)),
-        'Cancelled — the guest gets a full refund',
+        HostHomeNotice.cancelled,
       ),
     );
   }
@@ -120,7 +121,8 @@ class HostHomeBloc extends Bloc<HostHomeEvent, HostHomeState> {
       (f) => emit(
         state.copyWith(
           busyId: () => null,
-          notice: f.message,
+          notice: HostHomeNotice.failed,
+          noticeFailure: () => f,
           tick: state.tick + 1,
         ),
       ),
@@ -128,7 +130,8 @@ class HostHomeBloc extends Bloc<HostHomeEvent, HostHomeState> {
         state.copyWith(
           busyId: () => null,
           hostStatus: st,
-          notice: 'Payout details saved ✅',
+          notice: HostHomeNotice.payoutSaved,
+          noticeFailure: () => null,
           tick: state.tick + 1,
         ),
       ),
@@ -169,7 +172,7 @@ class HostHomeBloc extends Bloc<HostHomeEvent, HostHomeState> {
     Emitter<HostHomeState> emit,
     String id,
     Future<Either<Failure, HostListing>> Function() run,
-    String? okMessage,
+    HostHomeNotice? okNotice,
   ) async {
     emit(state.copyWith(busyId: () => id));
     final res = await run();
@@ -180,23 +183,25 @@ class HostHomeBloc extends Bloc<HostHomeEvent, HostHomeState> {
         emit(
           state.copyWith(
             busyId: () => null,
-            notice: f.message,
+            notice: HostHomeNotice.failed,
+            noticeFailure: () => f,
             tick: state.tick + 1,
             verifyTick: verify ? state.verifyTick + 1 : state.verifyTick,
           ),
         );
       },
       (l) {
-        final message =
-            okMessage ??
+        final notice =
+            okNotice ??
             (l.status == StayListingStatus.live
-                ? 'Live ✅ Guests can book it now'
-                : 'A person at Rasa will check it before it goes live');
+                ? HostHomeNotice.live
+                : HostHomeNotice.inReview);
         emit(
           state.copyWith(
             busyId: () => null,
             listings: [for (final x in state.listings) x.id == l.id ? l : x],
-            notice: message,
+            notice: notice,
+            noticeFailure: () => null,
             tick: state.tick + 1,
           ),
         );
@@ -208,7 +213,7 @@ class HostHomeBloc extends Bloc<HostHomeEvent, HostHomeState> {
     Emitter<HostHomeState> emit,
     String id,
     Future<Either<Failure, HostBooking>> Function() run,
-    String okMessage,
+    HostHomeNotice okNotice,
   ) async {
     emit(state.copyWith(busyId: () => id));
     final res = await run();
@@ -217,7 +222,8 @@ class HostHomeBloc extends Bloc<HostHomeEvent, HostHomeState> {
       emit(
         state.copyWith(
           busyId: () => null,
-          notice: failed.message,
+          notice: HostHomeNotice.failed,
+          noticeFailure: () => failed,
           tick: state.tick + 1,
         ),
       );
@@ -228,7 +234,8 @@ class HostHomeBloc extends Bloc<HostHomeEvent, HostHomeState> {
       state.copyWith(
         busyId: () => null,
         bookings: [for (final x in state.bookings) x.id == b.id ? b : x],
-        notice: okMessage,
+        notice: okNotice,
+        noticeFailure: () => null,
         tick: state.tick + 1,
       ),
     );

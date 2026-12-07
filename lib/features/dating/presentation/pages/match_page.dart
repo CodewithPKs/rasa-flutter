@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
@@ -33,6 +34,7 @@ class DatingMatchPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.dating;
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -67,10 +69,10 @@ class DatingMatchPage extends StatelessWidget {
                   ],
                 ),
                 const SizedBox(height: 18),
-                const Text(
-                  'Jodi ban gayi! 💛',
+                Text(
+                  words.matchTitle,
                   textAlign: TextAlign.center,
-                  style: TextStyle(
+                  style: const TextStyle(
                     color: Colors.white,
                     fontSize: 40,
                     fontWeight: FontWeight.w800,
@@ -78,7 +80,7 @@ class DatingMatchPage extends StatelessWidget {
                 ),
                 const SizedBox(height: 8),
                 Text(
-                  '${profile.name} ko bhi aap pasand ho. Pehla message aap bhejo!',
+                  words.matchBody(profile.name),
                   textAlign: TextAlign.center,
                   style: const TextStyle(
                     color: Color(0xDDFFFFFF),
@@ -87,15 +89,15 @@ class DatingMatchPage extends StatelessWidget {
                 ),
                 const Spacer(),
                 MelaButton(
-                  label: 'Send a message',
+                  label: words.sendMessage,
                   onPressed: () => _openChat(context),
                 ),
                 const SizedBox(height: 8),
                 TextButton(
                   onPressed: () => Navigator.of(context).maybePop(),
-                  child: const Text(
-                    'Aur dekho',
-                    style: TextStyle(color: Colors.white),
+                  child: Text(
+                    words.keepLooking,
+                    style: const TextStyle(color: Colors.white),
                   ),
                 ),
               ],

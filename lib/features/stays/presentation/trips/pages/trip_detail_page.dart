@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
@@ -15,6 +16,8 @@ import 'package:rasa/features/safety/presentation/safety_center/pages/safety_cen
 
 import '../../../domain/entities/stay_entities.dart';
 import '../../widgets/stay_format.dart';
+import '../../widgets/stay_words.dart';
+import '../../widgets/stays_failure_message.dart';
 import '../bloc/trips_bloc.dart';
 
 /// One trip: status, the check-in code, the address once confirmed, the
@@ -36,26 +39,49 @@ class TripDetailPage extends StatelessWidget {
 class _TripView extends StatelessWidget {
   const _TripView();
 
+  /// The snackbar line for [s.notice].
+  String _noticeText(BuildContext context, TripsState s) {
+    final words = context.l10n.stays;
+    final refund = s.trip?.refundMinor ?? 0;
+    return switch (s.notice!) {
+      TripsNotice.dialerFailed => words.dialerFailed,
+      TripsNotice.mapsFailed => words.mapsFailed,
+      TripsNotice.cancelFailed => staysFailureMessage(
+        context.l10n,
+        s.noticeFailure,
+        fallback: context.l10n.common.somethingBroke,
+      ),
+      TripsNotice.cancelled =>
+        refund > 0
+            ? words.cancelledWithRefund(inr(refund))
+            : words.cancelledNoRefund,
+    };
+  }
+
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.stays;
     return BlocListener<TripsBloc, TripsState>(
-      listenWhen: (a, b) => a.tick != b.tick && b.notice.isNotEmpty,
+      listenWhen: (a, b) => a.tick != b.tick && b.notice != null,
       listener: (context, s) => ScaffoldMessenger.of(
         context,
-      ).showSnackBar(SnackBar(content: Text(s.notice))),
+      ).showSnackBar(SnackBar(content: Text(_noticeText(context, s)))),
       child: Scaffold(
         backgroundColor: AppColors.bg,
         appBar: AppBar(
           backgroundColor: AppColors.surface,
           iconTheme: const IconThemeData(color: AppColors.fg),
-          title: const Text(
-            'Your stay',
-            style: TextStyle(color: AppColors.fg, fontWeight: FontWeight.w700),
+          title: Text(
+            words.yourStay,
+            style: const TextStyle(
+              color: AppColors.fg,
+              fontWeight: FontWeight.w700,
+            ),
           ),
           actions: [
             IconButton(
               key: const Key('trip_sos'),
-              tooltip: 'Safety & SOS',
+              tooltip: words.safetySos,
               icon: const Icon(Icons.sos_rounded, color: AppColors.danger),
               onPressed: () => Navigator.of(context).push(
                 MaterialPageRoute(builder: (_) => const SafetyCenterPage()),
@@ -70,8 +96,11 @@ class _TripView extends StatelessWidget {
               if (t == null) {
                 if (s.status == TripsStatus.failure) {
                   return ReloadWidget(
-                    errorMessage:
-                        s.failure?.message ?? 'Couldn’t load this trip',
+                    errorMessage: staysFailureMessage(
+                      context.l10n,
+                      s.failure,
+                      fallback: words.loadTripFailed,
+                    ),
                     onReload: () => Navigator.of(context).maybePop(),
                   );
                 }
@@ -88,6 +117,7 @@ class _TripView extends StatelessWidget {
   }
 
   Widget _content(BuildContext context, TripsState s, Trip t) {
+    final words = context.l10n.stays;
     final bloc = context.read<TripsBloc>();
     final confirmed =
         t.status == TripStatus.confirmed ||
@@ -99,15 +129,25 @@ class _TripView extends StatelessWidget {
         Text(t.stayTitle, style: MelaText.h2(context)),
         Text(t.stayPlace, style: MelaText.muted(context)),
         const SizedBox(height: 8),
-        Row(
+        // Wraps (and the pill shrinks to fit), so a long status in either
+        // language never overflows the line.
+        Wrap(
+          spacing: 8,
+          runSpacing: 4,
+          crossAxisAlignment: WrapCrossAlignment.center,
           children: [
-            MelaPill(
-              key: const Key('trip_status'),
-              label: t.status.label,
-              tone: t.status.upcoming ? PillTone.leaf : PillTone.glass,
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: MelaPill(
+                key: const Key('trip_status'),
+                label: words.tripStatus(t.status),
+                tone: t.status.upcoming ? PillTone.leaf : PillTone.glass,
+              ),
             ),
-            const SizedBox(width: 8),
-            Text('Booking ${t.code}', style: MelaText.muted(context, size: 12)),
+            Text(
+              words.bookingCode(t.code),
+              style: MelaText.muted(context, size: 12),
+            ),
           ],
         ),
         const SizedBox(height: 14),
@@ -117,14 +157,20 @@ class _TripView extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                stayRange(t.checkIn, t.checkOut),
+                words.stayRange(t.checkIn, t.checkOut),
                 style: const TextStyle(
                   color: AppColors.fg,
                   fontWeight: FontWeight.w700,
                 ),
               ),
               Text(
-                'Check-in from ${clock12(t.checkInFrom)} · check-out by ${clock12(t.checkOutBy)} · ${t.guests} guest${t.guests == 1 ? '' : 's'}',
+                [
+                  words.checkInOut(
+                    clock12(t.checkInFrom),
+                    clock12(t.checkOutBy),
+                  ),
+                  words.guestCount(t.guests),
+                ].join(' · '),
                 style: MelaText.muted(context, size: 12),
               ),
             ],
@@ -132,11 +178,7 @@ class _TripView extends StatelessWidget {
         ),
         if (t.status == TripStatus.requested) ...[
           const SizedBox(height: 12),
-          _note(
-            context,
-            Icons.hourglass_top_rounded,
-            'Paid ✅ The host has 24 hours to accept. If they don’t, you get a full refund automatically.',
-          ),
+          _note(context, Icons.hourglass_top_rounded, words.paidWaitingForHost),
         ],
         if (t.status == TripStatus.confirmed && t.checkInCode.isNotEmpty) ...[
           const SizedBox(height: 12),
@@ -146,7 +188,7 @@ class _TripView extends StatelessWidget {
             child: Column(
               children: [
                 Text(
-                  'Your check-in code',
+                  words.yourCheckInCode,
                   style: MelaText.muted(context, size: 12),
                 ),
                 const SizedBox(height: 4),
@@ -160,7 +202,7 @@ class _TripView extends StatelessWidget {
                   ),
                 ),
                 Text(
-                  'Show this to the host when you arrive.',
+                  words.showCodeOnArrival,
                   style: MelaText.muted(context, size: 12),
                 ),
               ],
@@ -184,7 +226,7 @@ class _TripView extends StatelessWidget {
                 ),
                 if (t.landmark.isNotEmpty)
                   Text(
-                    'Near ${t.landmark}',
+                    words.nearLandmark(t.landmark),
                     style: MelaText.muted(context, size: 12),
                   ),
                 const SizedBox(height: 10),
@@ -194,7 +236,7 @@ class _TripView extends StatelessWidget {
                       Expanded(
                         child: MelaButton(
                           key: const Key('trip_directions'),
-                          label: 'Directions',
+                          label: words.directions,
                           icon: Icons.directions_rounded,
                           style: MelaButtonStyle.line,
                           onPressed: () =>
@@ -207,7 +249,7 @@ class _TripView extends StatelessWidget {
                       Expanded(
                         child: MelaButton(
                           key: const Key('trip_callHost'),
-                          label: 'Call ${t.host!.firstName}',
+                          label: words.callName(t.host!.firstName),
                           icon: Icons.call_rounded,
                           style: MelaButtonStyle.line,
                           onPressed: () =>
@@ -226,16 +268,20 @@ class _TripView extends StatelessWidget {
           child: Column(
             children: [
               _price(
-                '${inr(t.price.nightlyMinor)} × ${t.price.nights} nights',
+                words.nightsTimesPrice(
+                  inr(t.price.nightlyMinor),
+                  t.price.nights,
+                ),
                 inr(t.price.subtotalMinor),
               ),
               if (t.price.cleaningFeeMinor > 0)
-                _price('Cleaning', inr(t.price.cleaningFeeMinor)),
-              if (t.price.gstMinor > 0) _price('GST', inr(t.price.gstMinor)),
+                _price(words.cleaningFee, inr(t.price.cleaningFeeMinor)),
+              if (t.price.gstMinor > 0)
+                _price(words.gst, inr(t.price.gstMinor)),
               const Divider(color: AppColors.line),
-              _price('Total paid', inr(t.price.totalMinor), bold: true),
+              _price(words.totalPaid, inr(t.price.totalMinor), bold: true),
               if (t.refundMinor > 0)
-                _price('Refunded', '− ${inr(t.refundMinor)}'),
+                _price(words.refunded, '− ${inr(t.refundMinor)}'),
             ],
           ),
         ),
@@ -253,18 +299,20 @@ class _TripView extends StatelessWidget {
           const SizedBox(height: 8),
           MelaButton(
             key: const Key('trip_cancel'),
-            label: 'Cancel this stay',
+            label: words.cancelThisStay,
             style: MelaButtonStyle.line,
             isLoading: s.busy,
             onPressed: () async {
               final ok = await AppInfoSheet.show(
                 context,
-                title: 'Cancel this stay?',
+                title: words.cancelStayQuestion,
                 message: t.status == TripStatus.confirmed
-                    ? '${t.cancellationLine}. Any refund goes back to how you paid in 5–7 working days.'
-                    : 'You get everything back — the host hasn’t accepted yet.',
-                actionLabel: 'Yes, cancel',
+                    ? words.cancelConfirmedBody(t.cancellationLine)
+                    : words.cancelRequestedBody,
+                actionLabel: words.yesCancel,
               );
+              // The reason is saved with the booking for the record, the same
+              // in every language; it is data, not a line on this screen.
               if (ok) bloc.add(const TripCancelPressed('Cancelled in the app'));
             },
           ),
@@ -275,6 +323,7 @@ class _TripView extends StatelessWidget {
 
   /// Rate the stay; see my review and what the host said about me.
   Widget _reviews(BuildContext context, Trip t) {
+    final words = context.l10n.stays;
     final r = t.review;
     final until = r.openUntil == null
         ? ''
@@ -286,16 +335,15 @@ class _TripView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           if (r.canReview) ...[
-            Text('How was your stay?', style: MelaText.h3(context)),
+            Text(words.howWasYourStay, style: MelaText.h3(context)),
             Text(
-              'Review by $until. It stays hidden until your host reviews you '
-              'too — so nobody writes back in reply.',
+              words.reviewBy(until),
               style: MelaText.muted(context, size: 12),
             ),
             const SizedBox(height: 10),
             MelaButton(
               key: const Key('trip_rate'),
-              label: 'Rate your stay ⭐',
+              label: words.rateYourStay,
               onPressed: () async {
                 final bloc = context.read<TripsBloc>();
                 final messenger = ScaffoldMessenger.of(context);
@@ -303,8 +351,8 @@ class _TripView extends StatelessWidget {
                   context,
                   target: ReviewTarget.stay,
                   id: t.id,
-                  title: 'How was “${t.stayTitle}”?',
-                  subtitle: stayRange(t.checkIn, t.checkOut),
+                  title: words.howWasPlace(t.stayTitle),
+                  subtitle: words.stayRange(t.checkIn, t.checkOut),
                 );
                 if (saved == null) return;
                 bloc.add(TripOpened(t.id, initial: t));
@@ -312,8 +360,8 @@ class _TripView extends StatelessWidget {
                   SnackBar(
                     content: Text(
                       saved.publishedAt != null
-                          ? 'Thanks! Both reviews are public now ⭐'
-                          : 'Thanks! It shows once your host reviews too, or after $until.',
+                          ? words.reviewsPublic
+                          : words.reviewShowsAfterHost(until),
                     ),
                   ),
                 );
@@ -321,14 +369,14 @@ class _TripView extends StatelessWidget {
             ),
           ],
           if (r.mine != null) ...[
-            Text('Your review', style: MelaText.muted(context, size: 12)),
+            Text(words.yourReview, style: MelaText.muted(context, size: 12)),
             const SizedBox(height: 6),
             ReviewTile(review: r.mine!, target: ReviewTarget.stay),
             if (r.mine!.publishedAt == null)
               Padding(
                 padding: const EdgeInsets.only(top: 6),
                 child: Text(
-                  'Hidden until your host reviews you, or after $until.',
+                  words.hiddenUntilHost(until),
                   style: MelaText.muted(context, size: 11),
                 ),
               ),
@@ -340,7 +388,7 @@ class _TripView extends StatelessWidget {
                 child: Divider(height: 1, color: AppColors.line),
               ),
             Text(
-              'What your host said',
+              words.whatYourHostSaid,
               style: MelaText.muted(context, size: 12),
             ),
             const SizedBox(height: 6),
@@ -348,7 +396,7 @@ class _TripView extends StatelessWidget {
           ],
           if (!r.canReview && r.mine == null && r.theirs == null)
             Text(
-              'The review window for this stay has closed.',
+              words.reviewWindowClosed,
               style: MelaText.muted(context, size: 12),
             ),
         ],

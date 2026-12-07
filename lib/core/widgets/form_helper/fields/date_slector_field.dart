@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:intl/intl.dart';
 
 class DateSelectorField extends StatelessWidget {
@@ -43,7 +44,7 @@ class DateSelectorField extends StatelessWidget {
         final DateTime? value = field.value;
         final displayText = value != null
             ? dateFormat.format(value)
-            : (hint ?? 'Select date');
+            : (hint ?? context.l10n.common.selectDate);
 
         final hasError = field.hasError;
         final errorText = field.errorText;

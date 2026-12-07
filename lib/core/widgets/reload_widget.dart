@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 
 /// Centred error message with a retry button. Colours come from the theme
 /// unless [color] is given.
@@ -33,7 +34,7 @@ class ReloadWidget extends StatelessWidget {
             ),
             IconButton(
               key: const Key('reload_button'),
-              tooltip: 'Retry',
+              tooltip: context.l10n.common.retry,
               icon: Icon(Icons.refresh, color: foreground),
               onPressed: onReload,
             ),

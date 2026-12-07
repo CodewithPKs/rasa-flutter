@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
@@ -13,6 +14,7 @@ class DostCrisisCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.dost;
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 8),
       child: MelaCard(
@@ -21,18 +23,18 @@ class DostCrisisCard extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            const Row(
+            Row(
               children: [
-                Icon(
+                const Icon(
                   Icons.health_and_safety_rounded,
                   color: AppColors.danger,
                   size: 24,
                 ),
-                SizedBox(width: 10),
+                const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    'Tum akele nahi ho',
-                    style: TextStyle(
+                    words.crisisTitle,
+                    style: const TextStyle(
                       color: AppColors.fg,
                       fontWeight: FontWeight.w800,
                       fontSize: 16,
@@ -42,15 +44,14 @@ class DostCrisisCard extends StatelessWidget {
               ],
             ),
             const SizedBox(height: 6),
-            const Text(
-              'Abhi kisi se baat karo. Tele-MANAS free hai, 24×7. '
-              'Khatre mein ho to 112 pe call karo.',
-              style: TextStyle(color: AppColors.muted, height: 1.4),
+            Text(
+              words.crisisBody,
+              style: const TextStyle(color: AppColors.muted, height: 1.4),
             ),
             const SizedBox(height: 14),
             MelaButton(
               key: const Key('dost_call_14416'),
-              label: 'Call Tele-MANAS 14416',
+              label: words.callTeleManas,
               icon: Icons.call_rounded,
               height: 48,
               onPressed: () => onCall('14416'),
@@ -58,7 +59,7 @@ class DostCrisisCard extends StatelessWidget {
             const SizedBox(height: 10),
             MelaButton(
               key: const Key('dost_call_112'),
-              label: 'Call 112',
+              label: words.call112,
               icon: Icons.call_rounded,
               height: 48,
               style: MelaButtonStyle.pink,

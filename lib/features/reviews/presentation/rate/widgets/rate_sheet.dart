@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/form_helper/field_config.dart';
@@ -9,6 +10,7 @@ import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 
 import '../../../domain/entities/review_entities.dart';
+import '../../utils/reviews_failure_message.dart';
 import '../../widgets/stars.dart';
 import '../bloc/rate_bloc.dart';
 
@@ -42,6 +44,8 @@ class RateSheet extends StatelessWidget {
       listener: (context, s) => Navigator.of(context).pop(s.saved),
       builder: (context, s) {
         final bloc = context.read<RateBloc>();
+        final words = context.l10n.reviews;
+        final failure = s.failure;
         return Padding(
           padding: EdgeInsets.only(
             bottom: MediaQuery.of(context).viewInsets.bottom,
@@ -64,7 +68,7 @@ class RateSheet extends StatelessWidget {
                 ),
                 Center(
                   child: Text(
-                    starMeaning(s.rating),
+                    words.starMeaning(s.rating),
                     key: const Key('rate_meaning'),
                     style: MelaText.muted(context),
                   ),
@@ -77,7 +81,7 @@ class RateSheet extends StatelessWidget {
                     for (final t in s.target.tags)
                       MelaChip(
                         key: Key('rate_tag_${t.slug}'),
-                        label: t.label,
+                        label: words.tag(t.slug),
                         selected: s.tags.contains(t.slug),
                         onTap: () => bloc.add(RateTagToggled(t.slug)),
                       ),
@@ -89,18 +93,16 @@ class RateSheet extends StatelessWidget {
                   child:
                       UniversalFormField(
                         fieldType: UFFType.text,
-                        label: 'A few words (optional)',
+                        label: words.commentLabel,
                         initialValue: '',
                         onChanged: (v) =>
                             bloc.add(RateCommentChanged('${v ?? ''}')),
                       ).build(
                         textInputConfig: TextInputConfig(
                           hintText: switch (s.target) {
-                            ReviewTarget.spaVisit =>
-                              'How was the therapist, the room, the vibe?',
-                            ReviewTarget.stay =>
-                              'How was the place and the host?',
-                            ReviewTarget.guest => 'How were they as guests?',
+                            ReviewTarget.spaVisit => words.commentHintSpa,
+                            ReviewTarget.stay => words.commentHintStay,
+                            ReviewTarget.guest => words.commentHintGuest,
                           },
                           maxLines: 4,
                           maxLength: 1000,
@@ -108,22 +110,21 @@ class RateSheet extends StatelessWidget {
                       ),
                 ),
                 Text(
-                  'Keep it about the visit — no phone numbers or links.',
+                  words.commentRules,
                   style: MelaText.muted(context, size: 11),
                 ),
                 if (s.target.doubleBlind) ...[
                   const SizedBox(height: 4),
                   Text(
-                    'Your review stays hidden until the other side reviews '
-                    'too, or 14 days pass — so nobody writes back in reply.',
+                    words.doubleBlindNote,
                     key: const Key('rate_doubleBlind'),
                     style: MelaText.muted(context, size: 11),
                   ),
                 ],
-                if (s.failure != null) ...[
+                if (failure != null) ...[
                   const SizedBox(height: 10),
                   Text(
-                    s.failure!.message,
+                    reviewsFailureMessage(failure, context.l10n),
                     key: const Key('rate_error'),
                     style: const TextStyle(color: AppColors.danger),
                   ),
@@ -131,7 +132,7 @@ class RateSheet extends StatelessWidget {
                 const SizedBox(height: 14),
                 MelaButton(
                   key: const Key('rate_submit'),
-                  label: 'Send review',
+                  label: words.send,
                   isLoading: s.submitting,
                   onPressed: s.canSubmit
                       ? () => bloc.add(const RateSubmitted())

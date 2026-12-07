@@ -17,7 +17,7 @@ void main() {
     String message = 'Something you should know.',
     AppInfoSheetTone tone = AppInfoSheetTone.info,
     IconData? icon,
-    String actionLabel = AppInfoSheet.defaultActionLabel,
+    String? actionLabel,
     ThemeData? theme,
   }) async {
     tester.view.physicalSize = const Size(1170, 2532);

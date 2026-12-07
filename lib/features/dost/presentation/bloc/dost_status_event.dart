@@ -9,7 +9,7 @@ class DostStatusRequested extends DostStatusEvent {
   const DostStatusRequested();
 }
 
-/// The person read what Dost is and said "Samajh gaya".
+/// The person read what Dost is and accepted ("Got it, let’s go").
 class DostConsentAccepted extends DostStatusEvent {
   const DostConsentAccepted();
 }

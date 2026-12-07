@@ -19,8 +19,8 @@ class DostRepositoryImpl implements DostRepository {
   final DostRemoteDataSource _remote;
   final DostLocalDataSource _local;
 
-  /// Dost's refusals are written for people (Hinglish, with what to do
-  /// next), so their failures carry the server's own words.
+  /// Dost's refusals are written for people (in the app language, with what
+  /// to do next), so their failures carry the server's own words.
   Failure _failureFrom(ServerException e) {
     final detail = e.detail?.trim();
     final message = detail == null || detail.isEmpty ? null : detail;

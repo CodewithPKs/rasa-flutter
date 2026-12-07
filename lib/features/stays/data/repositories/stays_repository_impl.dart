@@ -24,6 +24,8 @@ class StaysRepositoryImpl implements StaysRepository {
   final DeviceLocationSource _location;
 
   /// The server's messages are written for people; show them as they are.
+  /// An answer without one keeps the message empty, and the screen words it
+  /// in the app's language (`staysFailureMessage`).
   Future<Either<Failure, T>> _guard<T>(Future<T> Function() run) async {
     try {
       return Right(await run());
@@ -31,7 +33,7 @@ class StaysRepositoryImpl implements StaysRepository {
       return Left(
         ServerFailure(
           errorCode: e.code,
-          message: e.detail ?? 'Something went wrong.',
+          message: e.detail ?? '',
           code: e.status,
         ),
       );

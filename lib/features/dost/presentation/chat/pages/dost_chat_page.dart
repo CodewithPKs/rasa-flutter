@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/widgets/buttons/circle_icon_button.dart';
 import 'package:rasa/core/widgets/form_helper/field_config.dart';
@@ -87,13 +88,12 @@ class _DostChatViewState extends State<_DostChatView> {
     switch (choice) {
       case _Menu.clear:
         final bloc = context.read<DostChatBloc>();
+        final words = context.l10n.dost;
         final clear = await AppInfoSheet.show(
           context,
-          title: 'Chat clear karein?',
-          message:
-              '${widget.persona.name} ke saath saari baatein is phone se '
-              'delete ho jayengi. Ye wapas nahi aayengi.',
-          actionLabel: 'Haan, clear karo',
+          title: words.clearChatQuestion,
+          message: words.clearChatWarning(widget.persona.name),
+          actionLabel: words.clearChatConfirm,
         );
         if (clear) bloc.add(const DostChatCleared());
       case _Menu.change:
@@ -102,14 +102,15 @@ class _DostChatViewState extends State<_DostChatView> {
   }
 
   void _showNotice(BuildContext context, DostChatState s) {
+    final words = context.l10n;
     final text = switch (s.notice) {
       DostChatNotice.failed =>
-        s.noticeFailure == null ? null : dostFailureMessage(s.noticeFailure!),
-      DostChatNotice.reported => 'Thanks, team dekhegi',
-      DostChatNotice.reportFailed =>
-        'The report didn’t go through. Please try again.',
-      DostChatNotice.callFailed =>
-        'Couldn’t open the dialer. Call ${s.calledNumber} from your phone.',
+        s.noticeFailure == null
+            ? null
+            : dostFailureMessage(s.noticeFailure!, words),
+      DostChatNotice.reported => words.dost.reported,
+      DostChatNotice.reportFailed => words.dost.reportFailed,
+      DostChatNotice.callFailed => words.dost.dialerDidNotOpen(s.calledNumber),
       DostChatNotice.none => null,
     };
     if (text == null) return;
@@ -150,9 +151,9 @@ class _DostChatViewState extends State<_DostChatView> {
                 ),
               ),
               const SizedBox(width: 8),
-              const MelaPill(
-                key: Key('dost_aiTag'),
-                label: 'AI',
+              MelaPill(
+                key: const Key('dost_aiTag'),
+                label: context.l10n.dost.aiTag,
                 tone: PillTone.rose,
               ),
             ],
@@ -177,14 +178,16 @@ class _DostChatViewState extends State<_DostChatView> {
               ),
               BlocBuilder<DostChatBloc, DostChatState>(
                 buildWhen: (a, b) =>
-                    a.lock != b.lock || a.lockMessage != b.lockMessage,
-                builder: (context, s) => s.locked
-                    ? DostLockBanner(
-                        message: s.lockMessage,
-                        offerPlus: s.lock == DostChatLock.limit && !s.plus,
-                        onCall: _call,
-                      )
-                    : const SizedBox.shrink(),
+                    a.lock != b.lock || a.lockFailure != b.lockFailure,
+                builder: (context, s) {
+                  final why = s.lockFailure;
+                  if (!s.locked || why == null) return const SizedBox.shrink();
+                  return DostLockBanner(
+                    message: dostFailureMessage(why, context.l10n),
+                    offerPlus: s.lock == DostChatLock.limit && !s.plus,
+                    onCall: _call,
+                  );
+                },
               ),
               _composer(),
             ],
@@ -197,89 +200,98 @@ class _DostChatViewState extends State<_DostChatView> {
   Widget _menu() {
     return BlocBuilder<DostChatBloc, DostChatState>(
       buildWhen: (a, b) => a.typing != b.typing || a.status != b.status,
-      builder: (context, s) => PopupMenuButton<_Menu>(
-        key: const Key('dost_menu'),
-        tooltip: 'Chat options',
-        icon: const Icon(Icons.more_vert_rounded, color: AppColors.fg),
-        color: AppColors.surface2,
-        onSelected: _onMenu,
-        itemBuilder: (_) => [
-          PopupMenuItem(
-            key: const Key('dost_menu_clear'),
-            value: _Menu.clear,
-            enabled: s.status == DostChatStatus.ready && !s.typing,
-            child: const Text(
-              'Chat clear karo',
-              style: TextStyle(color: AppColors.fg),
+      builder: (context, s) {
+        final words = context.l10n.dost;
+        return PopupMenuButton<_Menu>(
+          key: const Key('dost_menu'),
+          tooltip: words.chatOptions,
+          icon: const Icon(Icons.more_vert_rounded, color: AppColors.fg),
+          color: AppColors.surface2,
+          onSelected: _onMenu,
+          itemBuilder: (_) => [
+            PopupMenuItem(
+              key: const Key('dost_menu_clear'),
+              value: _Menu.clear,
+              enabled: s.status == DostChatStatus.ready && !s.typing,
+              child: Text(
+                words.clearChat,
+                style: const TextStyle(color: AppColors.fg),
+              ),
             ),
-          ),
-          const PopupMenuItem(
-            key: Key('dost_menu_change'),
-            value: _Menu.change,
-            child: Text('Dost badlo', style: TextStyle(color: AppColors.fg)),
-          ),
-        ],
-      ),
+            PopupMenuItem(
+              key: const Key('dost_menu_change'),
+              value: _Menu.change,
+              child: Text(
+                words.switchDost,
+                style: const TextStyle(color: AppColors.fg),
+              ),
+            ),
+          ],
+        );
+      },
     );
   }
 
   Widget _composer() {
     return BlocBuilder<DostChatBloc, DostChatState>(
       buildWhen: (a, b) => a.canSend != b.canSend || a.locked != b.locked,
-      builder: (context, s) => DecoratedBox(
-        decoration: const BoxDecoration(
-          color: AppColors.surface,
-          border: Border(top: BorderSide(color: AppColors.line)),
-        ),
-        child: SafeArea(
-          top: false,
-          child: Padding(
-            padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
-            child: Row(
-              crossAxisAlignment: CrossAxisAlignment.end,
-              children: [
-                Expanded(
-                  child: KeyedSubtree(
-                    key: const Key('dost_input'),
-                    child:
-                        UniversalFormField(
-                          fieldType: UFFType.text,
-                          label: '',
-                          controller: _input,
-                          useController: true,
-                          onChanged: (_) {},
-                        ).build(
-                          textInputConfig: TextInputConfig(
-                            hintText: s.locked
-                                ? 'Aaj ke liye bas 🌙'
-                                : 'Kuch bhi bolo…',
-                            textInputType: TextInputType.multiline,
-                            minLines: 1,
-                            maxLines: 5,
-                            maxLength: kDostMaxTextChars,
-                            showCounter: false,
-                            enabled: !s.locked,
+      builder: (context, s) {
+        final words = context.l10n.dost;
+        return DecoratedBox(
+          decoration: const BoxDecoration(
+            color: AppColors.surface,
+            border: Border(top: BorderSide(color: AppColors.line)),
+          ),
+          child: SafeArea(
+            top: false,
+            child: Padding(
+              padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+              child: Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  Expanded(
+                    child: KeyedSubtree(
+                      key: const Key('dost_input'),
+                      child:
+                          UniversalFormField(
+                            fieldType: UFFType.text,
+                            label: '',
+                            controller: _input,
+                            useController: true,
+                            onChanged: (_) {},
+                          ).build(
+                            textInputConfig: TextInputConfig(
+                              hintText: s.locked
+                                  ? words.inputHintLocked
+                                  : words.inputHint,
+                              textInputType: TextInputType.multiline,
+                              minLines: 1,
+                              maxLines: 5,
+                              maxLength: kDostMaxTextChars,
+                              showCounter: false,
+                              enabled: !s.locked,
+                            ),
                           ),
-                        ),
+                    ),
                   ),
-                ),
-                const SizedBox(width: 8),
-                Padding(
-                  padding: const EdgeInsets.only(bottom: 4),
-                  child: CircleIconButton(
-                    key: const Key('dost_send'),
-                    icon: Icons.send_rounded,
-                    tooltip: 'Send',
-                    size: 48,
-                    filled: true,
-                    onPressed: s.canSend ? _send : null,
+                  const SizedBox(width: 8),
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: CircleIconButton(
+                      key: const Key('dost_send'),
+                      icon: Icons.send_rounded,
+                      tooltip: words.send,
+                      size: 48,
+                      filled: true,
+                      onPressed: s.canSend ? _send : null,
+                    ),
                   ),
-                ),
-              ],
+                ],
+              ),
             ),
           ),
-        ),
-      ),
+        );
+      },
     );
   }
 }
@@ -307,13 +319,13 @@ class _ChatList extends StatelessWidget {
     }
     final persona = state.persona;
     final rows = <Widget>[
-      const Padding(
-        padding: EdgeInsets.only(bottom: 10),
+      Padding(
+        padding: const EdgeInsets.only(bottom: 10),
         child: Text(
-          '🔒 AI hai, insaan nahi · Chat sirf is phone pe, 7 din tak',
-          key: Key('dost_privacyNote'),
+          context.l10n.dost.privacyNote,
+          key: const Key('dost_privacyNote'),
           textAlign: TextAlign.center,
-          style: TextStyle(color: AppColors.muted, fontSize: 12),
+          style: const TextStyle(color: AppColors.muted, fontSize: 12),
         ),
       ),
       if (persona.greeting.isNotEmpty)

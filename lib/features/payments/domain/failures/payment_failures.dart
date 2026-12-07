@@ -11,3 +11,23 @@ class PaymentFailedFailure extends Failure {
     super.message = 'Payment did not go through. Please try again.',
   });
 }
+
+/// The checkout could not be opened and the server's answer had no words
+/// to show (a server error with its own message stays a [ServerFailure]).
+class PaymentNotStartedFailure extends ServerFailure {
+  PaymentNotStartedFailure({
+    required super.errorCode,
+    super.message = 'Payment could not start.',
+    super.code,
+  });
+}
+
+/// The payment could not be verified and the server's answer had no words
+/// to show (a server error with its own message stays a [ServerFailure]).
+class PaymentNotVerifiedFailure extends ServerFailure {
+  PaymentNotVerifiedFailure({
+    required super.errorCode,
+    super.message = 'Payment verification failed.',
+    super.code,
+  });
+}

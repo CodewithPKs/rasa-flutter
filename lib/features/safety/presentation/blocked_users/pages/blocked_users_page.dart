@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
@@ -8,6 +9,7 @@ import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import 'package:rasa/core/widgets/reload_widget.dart';
 import 'package:rasa/core/widgets/sheets/app_info_sheet.dart';
 
+import '../../utils/safety_failure_message.dart';
 import '../bloc/blocked_users_bloc.dart';
 
 class BlockedUsersPage extends StatelessWidget {
@@ -29,17 +31,29 @@ class _BlockedUsersView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocListener<BlockedUsersBloc, BlockedUsersState>(
       listenWhen: (a, b) => a.failureTick != b.failureTick,
-      listener: (context, state) => ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(state.failure?.message ?? 'Could not unblock')),
-      ),
+      listener: (context, state) {
+        final failure = state.failure;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              failure == null
+                  ? context.l10n.safety.unblockFailed
+                  : safetyFailureMessage(failure, context.l10n),
+            ),
+          ),
+        );
+      },
       child: Scaffold(
         backgroundColor: AppColors.bg,
         appBar: AppBar(
           backgroundColor: AppColors.surface,
           iconTheme: const IconThemeData(color: AppColors.fg),
-          title: const Text(
-            'Blocked people',
-            style: TextStyle(color: AppColors.fg, fontWeight: FontWeight.w700),
+          title: Text(
+            context.l10n.safety.blockedPeople,
+            style: const TextStyle(
+              color: AppColors.fg,
+              fontWeight: FontWeight.w700,
+            ),
           ),
         ),
         body: MelaBackground(
@@ -53,8 +67,11 @@ class _BlockedUsersView extends StatelessWidget {
                     child: CircularProgressIndicator(color: AppColors.accent),
                   );
                 case BlockedUsersStatus.failure:
+                  final failure = state.failure;
                   return ReloadWidget(
-                    errorMessage: state.failure?.message ?? 'Could not load',
+                    errorMessage: failure == null
+                        ? context.l10n.safety.loadFailed
+                        : safetyFailureMessage(failure, context.l10n),
                     onReload: () => bloc.add(const BlockedUsersOpened()),
                   );
                 case BlockedUsersStatus.ready:
@@ -63,7 +80,7 @@ class _BlockedUsersView extends StatelessWidget {
                       child: Padding(
                         padding: const EdgeInsets.all(24),
                         child: Text(
-                          'You haven’t blocked anyone.',
+                          context.l10n.safety.noneBlocked,
                           textAlign: TextAlign.center,
                           style: MelaText.muted(context),
                         ),
@@ -95,17 +112,19 @@ class _BlockedUsersView extends StatelessWidget {
   }
 
   Widget _row(BuildContext context, BlockedUsersState state, int i) {
+    final words = context.l10n.safety;
     final p = state.people[i];
+    final name = p.name.isEmpty ? words.unnamedPerson : p.name;
     final busy = state.busyId == p.userId;
     return ListTile(
       key: Key('blocked_${p.userId}'),
       leading: MelaAvatar(
         url: p.photo.isEmpty ? null : p.photo,
-        initial: p.name.isEmpty ? '?' : p.name[0],
+        initial: name[0],
         size: 44,
         seed: i,
       ),
-      title: Text(p.name, style: const TextStyle(color: AppColors.fg)),
+      title: Text(name, style: const TextStyle(color: AppColors.fg)),
       trailing: busy
           ? const SizedBox(
               width: 22,
@@ -121,15 +140,13 @@ class _BlockedUsersView extends StatelessWidget {
                 final bloc = context.read<BlockedUsersBloc>();
                 final ok = await AppInfoSheet.show(
                   context,
-                  title: 'Unblock ${p.name}?',
-                  message:
-                      'You may see each other in Discover and Nearby again. '
-                      'Your old match and chat don’t come back.',
-                  actionLabel: 'Unblock',
+                  title: words.unblockQuestion(name),
+                  message: words.unblockExplainer,
+                  actionLabel: words.unblock,
                 );
                 if (ok) bloc.add(UnblockPressed(p.userId));
               },
-              child: const Text('Unblock'),
+              child: Text(words.unblock),
             ),
     );
   }

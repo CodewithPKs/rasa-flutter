@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
@@ -40,6 +41,7 @@ class _ReviewsSectionView extends StatelessWidget {
   Widget build(BuildContext context) {
     return BlocBuilder<ReviewsBloc, ReviewsState>(
       builder: (context, s) {
+        final words = context.l10n.reviews;
         final target = s.place == ReviewPlace.spa
             ? ReviewTarget.spaVisit
             : ReviewTarget.stay;
@@ -63,19 +65,16 @@ class _ReviewsSectionView extends StatelessWidget {
             return Row(
               children: [
                 Expanded(
-                  child: Text(
-                    'Couldn’t load reviews',
-                    style: MelaText.muted(context),
-                  ),
+                  child: Text(words.loadFailed, style: MelaText.muted(context)),
                 ),
                 TextButton(
                   key: const Key('reviews_retry'),
                   onPressed: () => context.read<ReviewsBloc>().add(
                     ReviewsRequested(s.place, s.id),
                   ),
-                  child: const Text(
-                    'Retry',
-                    style: TextStyle(color: AppColors.accent),
+                  child: Text(
+                    context.l10n.common.retry,
+                    style: const TextStyle(color: AppColors.accent),
                   ),
                 ),
               ],
@@ -87,10 +86,8 @@ class _ReviewsSectionView extends StatelessWidget {
                 padding: const EdgeInsets.all(14),
                 child: Text(
                   s.place == ReviewPlace.spa
-                      ? 'No reviews yet. Only people who booked here on Rasa '
-                            'can review — so every review is a real visit.'
-                      : 'No reviews yet. Only guests who stayed here through '
-                            'Rasa can review.',
+                      ? words.noneYetSpa
+                      : words.noneYetStay,
                   style: MelaText.muted(context),
                 ),
               );
@@ -131,7 +128,7 @@ class _ReviewsSectionView extends StatelessWidget {
                         ),
                       ),
                       child: Text(
-                        'See all ${s.summary.count} reviews',
+                        words.seeAll(s.summary.count),
                         style: const TextStyle(color: AppColors.accent),
                       ),
                     ),

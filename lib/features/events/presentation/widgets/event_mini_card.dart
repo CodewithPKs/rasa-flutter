@@ -1,16 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
 
 import '../../domain/entities/event_entities.dart';
 
-const _wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
-
-String _when(DateTime d) {
-  final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
-  final ap = d.hour >= 12 ? 'PM' : 'AM';
-  return '${_wd[d.weekday - 1]} ${d.day} · $h:${d.minute.toString().padLeft(2, '0')} $ap';
-}
+/// 'Sat 6 · 7:30 PM'.
+String _when(DateTime d) => DateFormat('EEE d · h:mm a').format(d);
 
 /// A compact event card for horizontal rails ("Parties near you").
 class EventMiniCard extends StatelessWidget {
@@ -27,9 +24,10 @@ class EventMiniCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.events;
     final left = event.capacity - event.ticketsSold;
     final price = event.priceMinor == 0
-        ? 'Free'
+        ? words.free
         : '₹${(event.priceMinor / 100).round()}';
     return GestureDetector(
       onTap: onTap,
@@ -102,7 +100,7 @@ class EventMiniCard extends StatelessWidget {
                   const SizedBox(height: 2),
                   Text(
                     left > 0 && left <= 10
-                        ? '🔥 Sirf $left spots bache'
+                        ? words.spotsLeft(left)
                         : event.venue,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,

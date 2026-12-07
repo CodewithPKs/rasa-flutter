@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:intl/intl.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
@@ -10,30 +12,11 @@ import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 
 import '../../domain/entities/event_entities.dart';
 import '../bloc/events_list_bloc.dart';
+import '../utils/events_failure_message.dart';
 import 'event_detail_page.dart';
 import 'organise_page.dart';
 
-const _mon = [
-  'Jan',
-  'Feb',
-  'Mar',
-  'Apr',
-  'May',
-  'Jun',
-  'Jul',
-  'Aug',
-  'Sep',
-  'Oct',
-  'Nov',
-  'Dec',
-];
-const _wd = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 String _inr(int m) => '₹${(m / 100).round()}';
-String _time(DateTime d) {
-  final h = d.hour % 12 == 0 ? 12 : d.hour % 12;
-  final ap = d.hour >= 12 ? 'PM' : 'AM';
-  return '$h:${d.minute.toString().padLeft(2, '0')} $ap';
-}
 
 /// Events for the user's city by default (nearest first), any live city or
 /// all of them on a chip tap. Follows the app-wide location.
@@ -82,17 +65,15 @@ class _EventsView extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.events;
     return BlocBuilder<EventsListBloc, EventsListState>(
       builder: (context, state) {
         return ListView(
           padding: const EdgeInsets.fromLTRB(18, 8, 18, 110),
           children: [
-            Text('Party scene 🎉', style: MelaText.h1(context)),
+            Text(words.title, style: MelaText.h1(context)),
             const SizedBox(height: 6),
-            Text(
-              'Licensed venues pe meetups aur parties. Entry pe photo ID check hota hai — safe vibes only 🛡️',
-              style: MelaText.muted(context),
-            ),
+            Text(words.intro, style: MelaText.muted(context)),
             const SizedBox(height: 14),
             MelaCard(
               onTap: () => Navigator.of(
@@ -119,15 +100,15 @@ class _EventsView extends StatelessWidget {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
-                          'Apna event host kar 🎤',
-                          style: TextStyle(
+                        Text(
+                          words.hostYourOwn,
+                          style: const TextStyle(
                             color: AppColors.fg,
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         Text(
-                          'Sirf ₹9 mein organiser ban — koi bhi host kar sakta hai',
+                          words.hostForNine,
                           style: MelaText.muted(context, size: 12),
                         ),
                       ],
@@ -144,14 +125,14 @@ class _EventsView extends StatelessWidget {
             Row(
               children: [
                 for (final c in <String>{
-                  'All',
+                  allCitiesFilter,
                   context.select((LocationBloc b) => b.state.city),
                   state.filter,
                 })
                   Padding(
                     padding: const EdgeInsets.only(right: 8),
                     child: MelaChip(
-                      label: c,
+                      label: c == allCitiesFilter ? words.allCities : c,
                       selected: state.filter == c,
                       onTap: () => context.read<EventsListBloc>().add(
                         _filterFor(context, c),
@@ -181,7 +162,9 @@ class _EventsView extends StatelessWidget {
                     ),
                     const SizedBox(height: 10),
                     Text(
-                      state.failure?.message ?? 'Events load nahi hue 😵',
+                      state.failure == null
+                          ? words.listLoadFailed
+                          : eventsFailureMessage(state.failure!, context.l10n),
                       style: MelaText.muted(context),
                       textAlign: TextAlign.center,
                     ),
@@ -190,9 +173,9 @@ class _EventsView extends StatelessWidget {
                       onPressed: () => context.read<EventsListBloc>().add(
                         _filterFor(context, state.filter),
                       ),
-                      child: const Text(
-                        'Retry',
-                        style: TextStyle(color: AppColors.accent),
+                      child: Text(
+                        context.l10n.common.retry,
+                        style: const TextStyle(color: AppColors.accent),
                       ),
                     ),
                   ],
@@ -202,9 +185,9 @@ class _EventsView extends StatelessWidget {
               Padding(
                 padding: const EdgeInsets.only(top: 30),
                 child: Text(
-                  state.filter == 'All'
-                      ? 'Abhi koi event nahi 😴 — pehla tu hi host kar de!'
-                      : '${state.filter} mein abhi koi event nahi 😴 — pehla tu hi host kar de!',
+                  state.filter == allCitiesFilter
+                      ? words.noneAnywhere
+                      : words.noneIn(state.filter),
                   textAlign: TextAlign.center,
                   style: MelaText.muted(context),
                 ),
@@ -221,6 +204,7 @@ class _EventsView extends StatelessWidget {
   }
 
   Widget _card(BuildContext context, Event e, int seed) {
+    final words = context.l10n.events;
     return MelaCard(
       clip: true,
       onTap: () => Navigator.of(
@@ -251,7 +235,7 @@ class _EventsView extends StatelessWidget {
                   child: Column(
                     children: [
                       Text(
-                        _mon[e.startAt.month - 1],
+                        DateFormat.MMM().format(e.startAt),
                         style: const TextStyle(
                           color: Colors.white,
                           fontSize: 11,
@@ -284,27 +268,30 @@ class _EventsView extends StatelessWidget {
                         ),
                       ),
                       Text(
-                        '${e.city} · ${_wd[e.startAt.weekday - 1]} ${_time(e.startAt)}',
+                        '${e.city} · '
+                        '${DateFormat('EEE h:mm a').format(e.startAt)}',
                         style: const TextStyle(
                           color: AppColors.muted,
                           fontSize: 12,
                         ),
                       ),
                       const SizedBox(height: 6),
-                      Row(
+                      // Wraps rather than overflows when the words run long
+                      // (Hinglish, large text).
+                      Wrap(
+                        spacing: 6,
+                        runSpacing: 6,
                         children: [
                           MelaPill(
-                            label: '${e.ticketsSold} going',
+                            label: words.going(e.ticketsSold),
                             tone: PillTone.leaf,
                           ),
-                          if (e.nearbyEnabled) ...[
-                            const SizedBox(width: 6),
-                            const MelaPill(
-                              label: 'Nearby',
+                          if (e.nearbyEnabled)
+                            MelaPill(
+                              label: words.nearby,
                               icon: Icons.radar_rounded,
                               tone: PillTone.rose,
                             ),
-                          ],
                         ],
                       ),
                     ],

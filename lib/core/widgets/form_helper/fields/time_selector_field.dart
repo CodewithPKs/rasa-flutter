@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 
 class TimeSelectorField extends StatelessWidget {
   final TimeOfDay? selectedTime;
@@ -44,7 +45,7 @@ class TimeSelectorField extends StatelessWidget {
         final TimeOfDay? value = field.value;
         final displayText = value != null
             ? _formatTime(value)
-            : (hint ?? 'Select time');
+            : (hint ?? context.l10n.common.selectTime);
 
         final hasError = field.hasError;
         final errorText = field.errorText;

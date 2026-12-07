@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
+import 'package:rasa/core/l10n/strings/reviews_strings.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/mela/art_image.dart';
@@ -8,24 +10,38 @@ import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 import '../../domain/entities/review_entities.dart';
 import 'stars.dart';
 
+/// The words for a tag [slug] from [target]'s list (null: any list), in the
+/// app language; the slug itself when that list doesn't have it.
+String reviewTagWords(
+  ReviewsStrings words,
+  String slug,
+  ReviewTarget? target,
+) => isKnownReviewTag(slug, target: target) ? words.tag(slug) : slug;
+
 /// One review: who, when, stars, tags, words, and the spa's reply.
 class ReviewTile extends StatelessWidget {
   const ReviewTile({
     super.key,
     required this.review,
     this.target,
-    this.replyLabel = 'Reply from the spa',
+    this.replyLabel,
   });
   final Review review;
 
   /// Picks the tag words; null searches every list.
   final ReviewTarget? target;
-  final String replyLabel;
+
+  /// Over the owner's reply; null reads "Reply from the spa" in the app
+  /// language.
+  final String? replyLabel;
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.reviews;
     final when = review.publishedAt ?? review.createdAt;
-    final name = review.authorName.isEmpty ? 'Rasa user' : review.authorName;
+    final name = review.authorName.isEmpty
+        ? words.unnamedAuthor
+        : review.authorName;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -67,7 +83,7 @@ class ReviewTile extends StatelessWidget {
             children: [
               for (final t in review.tags)
                 MelaPill(
-                  label: reviewTagLabel(t, target: target),
+                  label: reviewTagWords(words, t, target),
                   tone: PillTone.leaf,
                 ),
             ],
@@ -92,7 +108,10 @@ class ReviewTile extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(replyLabel, style: MelaText.muted(context, size: 11)),
+                Text(
+                  replyLabel ?? words.replyFromSpa,
+                  style: MelaText.muted(context, size: 11),
+                ),
                 const SizedBox(height: 2),
                 Text(
                   review.ownerReply,
@@ -121,6 +140,7 @@ class ReviewSummaryCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final words = context.l10n.reviews;
     final most = summary.stars.fold<int>(0, (a, b) => a > b ? a : b);
     return MelaCard(
       key: const Key('reviews_summary'),
@@ -140,7 +160,7 @@ class ReviewSummaryCard extends StatelessWidget {
                   StarRating(value: summary.avg),
                   const SizedBox(height: 2),
                   Text(
-                    '${summary.count} review${summary.count == 1 ? '' : 's'}',
+                    words.reviewCount(summary.count),
                     style: MelaText.muted(context, size: 11),
                   ),
                 ],
@@ -194,7 +214,7 @@ class ReviewSummaryCard extends StatelessWidget {
                 for (final t in summary.topTags)
                   MelaPill(
                     label:
-                        '${reviewTagLabel(t.tag, target: target)} · ${t.count}',
+                        '${reviewTagWords(words, t.tag, target)} · ${t.count}',
                     tone: PillTone.gold,
                   ),
               ],

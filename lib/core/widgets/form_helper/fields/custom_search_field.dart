@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 
 class CustomSearchBar extends StatefulWidget {
   final String label;
@@ -175,7 +176,8 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
           ),
           cursorColor: colorScheme.primary,
           decoration: InputDecoration(
-            hintText: widget.hintText ?? 'Search ${widget.label}...',
+            hintText:
+                widget.hintText ?? context.l10n.common.searchFor(widget.label),
             hintStyle: theme.textTheme.bodyLarge?.copyWith(
               fontSize: 15,
               color: colorScheme.onSurfaceVariant,

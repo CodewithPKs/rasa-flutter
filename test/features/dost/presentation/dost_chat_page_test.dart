@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rasa/core/app/failure.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/services/external_actions.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/buttons/circle_icon_button.dart';
@@ -18,6 +21,7 @@ import '../../../helpers/fake_safety.dart';
 void main() {
   late FakeDostRepository repo;
   late FakeExternalActions actions;
+  final words = AppStrings.english.dost;
 
   setUp(() {
     repo = FakeDostRepository();
@@ -35,15 +39,21 @@ void main() {
     addTearDown(tester.view.reset);
   }
 
+  /// English unless [strings] is given.
   Future<void> openChat(
     WidgetTester tester, {
     DostPersona persona = kMeera,
     bool plus = false,
+    AppStrings? strings,
   }) async {
     phoneSize(tester);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.dark,
+        builder: strings == null
+            ? null
+            : (context, child) =>
+                  AppStringsScope(strings: strings, child: child!),
         home: DostChatPage(persona: persona, plus: plus),
       ),
     );
@@ -79,8 +89,13 @@ void main() {
     expect(find.text('Meera'), findsOneWidget);
     expect(find.byKey(const Key('dost_aiTag')), findsOneWidget);
     expect(find.byKey(const Key('dost_privacyNote')), findsOneWidget);
+    expect(find.text(words.privacyNote), findsOneWidget);
     expect(find.byKey(const Key('dost_greeting')), findsOneWidget);
     expect(find.text(kMeera.greeting), findsOneWidget);
+    expect(
+      tester.widget<TextField>(input).decoration?.hintText,
+      words.inputHint,
+    );
     expect(repo.sent, isEmpty, reason: 'the greeting is local only');
   });
 
@@ -107,17 +122,17 @@ void main() {
 
     expect(find.text('aaj mood off hai'), findsOneWidget);
     expect(tester.widget<TextField>(input).controller!.text, isEmpty);
-    expect(find.text('Meera typing…'), findsOneWidget);
+    expect(find.text(words.typing('Meera')), findsOneWidget);
     expect(find.text('Aww, sun ke bura laga 🫶'), findsNothing);
 
     await tester.pump(dostTypingPause('Aww, sun ke bura laga 🫶'));
     expect(find.text('Aww, sun ke bura laga 🫶'), findsOneWidget);
     expect(find.text('Batao, kya hua aaj?'), findsNothing);
-    expect(find.text('Meera typing…'), findsOneWidget);
+    expect(find.text(words.typing('Meera')), findsOneWidget);
 
     await tester.pump(dostTypingPause('Batao, kya hua aaj?'));
     expect(find.text('Batao, kya hua aaj?'), findsOneWidget);
-    expect(find.text('Meera typing…'), findsNothing);
+    expect(find.text(words.typing('Meera')), findsNothing);
 
     expect(tester.takeException(), isNull);
     expect(repo.sent.single.text, 'aaj mood off hai');
@@ -138,8 +153,10 @@ void main() {
     await revealAll(tester);
 
     expect(find.byKey(const Key('dost_crisis')), findsOneWidget);
-    expect(find.text('Call Tele-MANAS 14416'), findsOneWidget);
-    expect(find.text('Call 112'), findsOneWidget);
+    expect(find.text(words.crisisTitle), findsOneWidget);
+    expect(find.text(words.crisisBody), findsOneWidget);
+    expect(find.text(words.callTeleManas), findsOneWidget);
+    expect(find.text(words.call112), findsOneWidget);
 
     await tester.tap(find.byKey(const Key('dost_call_14416')));
     await tester.pump();
@@ -166,11 +183,47 @@ void main() {
     expect(find.byKey(const Key('dost_crisis')), findsOneWidget);
   });
 
+  testWidgets('in Hinglish: the crisis card in plain words, same helplines', (
+    tester,
+  ) async {
+    final hi = AppStrings.hinglish.dost;
+    repo.chats['meera'] = [
+      dostTurn(DostRole.user, 'bahut bura lag raha hai'),
+      dostTurn(
+        DostRole.assistant,
+        'Main yahin hoon.\nKya tum abhi safe ho?',
+        crisis: true,
+      ),
+    ];
+    await openChat(tester, strings: AppStrings.hinglish);
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('dost_crisis')), findsOneWidget);
+    expect(find.text(hi.crisisTitle), findsOneWidget);
+    expect(
+      find.text(
+        'Abhi kisi se baat karo. Tele-MANAS free hai, 24×7. Khatre mein ho to '
+        '112 pe call karo.',
+      ),
+      findsOneWidget,
+    );
+    expect(find.text(hi.callTeleManas), findsOneWidget);
+    expect(find.text(hi.call112), findsOneWidget);
+    expect(find.text(hi.privacyNote), findsOneWidget);
+    expect(find.text(words.crisisBody), findsNothing);
+
+    await tester.tap(find.byKey(const Key('dost_call_14416')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('dost_call_112')));
+    await tester.pump();
+    expect(actions.calls, ['14416', '112']);
+  });
+
   testWidgets('the daily limit: banner, Plus line, input off, text kept', (
     tester,
   ) async {
     repo.sendFailure = DostLimitFailure(
-      message: 'Aaj ke 20 messages ho gaye — raat 12 baje reset honge 🌙',
+      message: 'That’s all 20 messages for today. They reset at midnight 🌙',
     );
     await openChat(tester);
 
@@ -180,13 +233,16 @@ void main() {
     expect(tester.takeException(), isNull);
     expect(find.byKey(const Key('dost_limit')), findsOneWidget);
     expect(
-      find.text('Aaj ke 20 messages ho gaye — raat 12 baje reset honge 🌙'),
+      find.text('That’s all 20 messages for today. They reset at midnight 🌙'),
       findsOneWidget,
+      reason: 'the server’s words, as they are',
     );
-    expect(find.text('Rasa Plus me 100 messages/day'), findsOneWidget);
+    expect(find.text(words.plusMoreMessages), findsOneWidget);
+    expect(find.text(words.limitHelpline), findsOneWidget);
     expect(find.byKey(const Key('dost_msg_0')), findsNothing);
     final field = tester.widget<TextField>(input);
     expect(field.enabled, isFalse);
+    expect(field.decoration?.hintText, words.inputHintLocked);
     expect(field.controller!.text, 'ek aur baat');
     final send = tester.widget<CircleIconButton>(
       find.byKey(const Key('dost_send')),
@@ -199,9 +255,51 @@ void main() {
     expect(actions.calls, ['14416']);
   });
 
+  testWidgets('in Hinglish: the limit with no server words, the app’s own', (
+    tester,
+  ) async {
+    final hi = AppStrings.hinglish.dost;
+    repo.sendFailure = DostLimitFailure();
+    await openChat(tester, strings: AppStrings.hinglish);
+
+    await typeAndSend(tester, 'ek aur baat');
+    await tester.pump();
+
+    expect(tester.takeException(), isNull);
+    expect(find.byKey(const Key('dost_limit')), findsOneWidget);
+    expect(
+      find.text('Aaj ke messages ho gaye — raat 12 baje reset honge 🌙'),
+      findsOneWidget,
+    );
+    expect(find.text(hi.plusMoreMessages), findsOneWidget);
+    expect(find.text(hi.limitHelpline), findsOneWidget);
+    expect(
+      tester.widget<TextField>(input).decoration?.hintText,
+      hi.inputHintLocked,
+    );
+
+    await tester.tap(find.byKey(const Key('dost_limit_call')));
+    await tester.pump();
+    expect(actions.calls, ['14416']);
+  });
+
+  testWidgets('switched off with no server words: the app’s own, in English', (
+    tester,
+  ) async {
+    repo.sendFailure = DostOffFailure();
+    await openChat(tester);
+
+    await typeAndSend(tester, 'hello?');
+    await tester.pump();
+
+    expect(find.byKey(const Key('dost_limit')), findsOneWidget);
+    expect(find.text(words.switchedOff), findsOneWidget);
+    expect(find.byKey(const Key('dost_limit_plus')), findsNothing);
+  });
+
   testWidgets('a Plus member at the limit isn’t offered Plus', (tester) async {
     repo.sendFailure = DostLimitFailure(
-      message: 'Aaj ke 100 messages ho gaye — raat 12 baje reset honge 🌙',
+      message: 'That’s all 100 messages for today. They reset at midnight 🌙',
     );
     await openChat(tester, plus: true);
 
@@ -235,9 +333,20 @@ void main() {
     expect(repo.chats['meera'], isNull);
   });
 
-  testWidgets('long-press a reply → report → "Thanks, team dekhegi"', (
+  testWidgets('offline: the app’s own words, and the text back', (
     tester,
   ) async {
+    repo.sendFailure = NetworkFailure();
+    await openChat(tester);
+
+    await typeAndSend(tester, 'suno na');
+    await tester.pump();
+
+    expect(find.text(words.offline), findsOneWidget);
+    expect(tester.widget<TextField>(input).controller!.text, 'suno na');
+  });
+
+  testWidgets('long-press a reply → report → thanks', (tester) async {
     repo.chats['meera'] = [
       dostTurn(DostRole.user, 'hi'),
       dostTurn(DostRole.assistant, 'Hello ji'),
@@ -247,22 +356,24 @@ void main() {
     // The greeting and the person's own messages can't be reported.
     await tester.longPress(find.byKey(const Key('dost_greeting')));
     await tester.pumpAndSettle();
-    expect(find.text('Report this reply'), findsNothing);
+    expect(find.text(words.reportThisReply), findsNothing);
 
     await tester.longPress(find.text('Hello ji'));
     await tester.pumpAndSettle();
-    expect(find.text('Report this reply'), findsOneWidget);
+    expect(find.text(words.reportTitle), findsOneWidget);
+    expect(find.text(words.reportThisReply), findsOneWidget);
+    expect(find.text(words.reportNote(kDostReportContext)), findsOneWidget);
     await tester.tap(find.byKey(const Key('dost_report')));
     await tester.pumpAndSettle();
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Thanks, team dekhegi'), findsOneWidget);
+    expect(find.text(words.reported), findsOneWidget);
     final report = repo.reports.single;
     expect(report.personaId, 'meera');
     expect(report.turns.map((m) => m.text), ['hi', 'Hello ji']);
   });
 
-  testWidgets('"Chat clear karo" asks first, then leaves only the greeting', (
+  testWidgets('"Clear chat" asks first, then leaves only the greeting', (
     tester,
   ) async {
     repo.chats['meera'] = [
@@ -274,9 +385,10 @@ void main() {
 
     await tester.tap(find.byKey(const Key('dost_menu')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Chat clear karo'));
+    await tester.tap(find.text(words.clearChat));
     await tester.pumpAndSettle();
-    expect(find.text('Chat clear karein?'), findsOneWidget);
+    expect(find.text(words.clearChatQuestion), findsOneWidget);
+    expect(find.text(words.clearChatWarning('Meera')), findsOneWidget);
     await tester.tap(find.byKey(AppInfoSheet.actionKey));
     await tester.pumpAndSettle();
 
@@ -286,7 +398,7 @@ void main() {
     expect(repo.cleared, ['meera']);
   });
 
-  testWidgets('"Dost badlo" goes back to the picker', (tester) async {
+  testWidgets('"Switch Dost" goes back to the picker', (tester) async {
     phoneSize(tester);
     await tester.pumpWidget(
       MaterialApp(
@@ -313,7 +425,7 @@ void main() {
 
     await tester.tap(find.byKey(const Key('dost_menu')));
     await tester.pumpAndSettle();
-    await tester.tap(find.text('Dost badlo'));
+    await tester.tap(find.text(words.switchDost));
     await tester.pumpAndSettle();
 
     expect(find.byType(DostChatPage), findsNothing);

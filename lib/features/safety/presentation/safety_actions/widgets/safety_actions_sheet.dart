@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
+import 'package:rasa/core/l10n/app_strings_scope.dart';
+import 'package:rasa/core/l10n/strings/safety_strings.dart';
 import 'package:rasa/core/theme/app_colors.dart';
 import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/core/widgets/form_helper/field_config.dart';
@@ -9,6 +11,7 @@ import 'package:rasa/core/widgets/mela/mela_button.dart';
 import 'package:rasa/core/widgets/sheets/option_tile.dart';
 
 import '../../../domain/entities/safety_entities.dart';
+import '../../utils/safety_failure_message.dart';
 import '../bloc/safety_actions_bloc.dart';
 
 /// "⋮ → Report / Block" for a person, from any screen that shows one.
@@ -93,6 +96,7 @@ class SafetyActionsSheet extends StatelessWidget {
 
   Widget _menu(BuildContext context) {
     final bloc = context.read<SafetyActionsBloc>();
+    final words = context.l10n.safety;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -101,16 +105,16 @@ class SafetyActionsSheet extends StatelessWidget {
         const SizedBox(height: 12),
         OptionTile(
           key: const Key('safety_menuReport'),
-          label: 'Report $targetName',
-          subtitle: 'A person at Rasa reviews it. They aren’t told it was you.',
+          label: words.reportPerson(targetName),
+          subtitle: words.reportPersonHint,
           icon: Icons.flag_rounded,
           selected: false,
           onTap: () => bloc.add(const SafetyStepChosen(SafetyStep.report)),
         ),
         OptionTile(
           key: const Key('safety_menuBlock'),
-          label: 'Block $targetName',
-          subtitle: 'You won’t see each other anywhere on Rasa.',
+          label: words.blockPerson(targetName),
+          subtitle: words.blockPersonHint,
           icon: Icons.block_rounded,
           selected: false,
           onTap: () => bloc.add(const SafetyStepChosen(SafetyStep.block)),
@@ -121,21 +125,19 @@ class SafetyActionsSheet extends StatelessWidget {
 
   Widget _report(BuildContext context, SafetyActionsState state) {
     final bloc = context.read<SafetyActionsBloc>();
+    final words = context.l10n.safety;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Report $targetName', style: MelaText.h3(context)),
+        Text(words.reportPerson(targetName), style: MelaText.h3(context)),
         const SizedBox(height: 4),
-        Text(
-          'What happened? A person at Rasa reviews every report.',
-          style: MelaText.muted(context, size: 12),
-        ),
+        Text(words.reportIntro, style: MelaText.muted(context, size: 12)),
         const SizedBox(height: 10),
         for (final r in ReportReason.values)
           OptionTile(
             key: Key('report_reason_${r.apiValue}'),
-            label: r.label,
+            label: _reasonLabel(words, r),
             selected: state.reason == r,
             onTap: () => bloc.add(ReportReasonPicked(r)),
           ),
@@ -145,13 +147,13 @@ class SafetyActionsSheet extends StatelessWidget {
           child:
               UniversalFormField(
                 fieldType: UFFType.text,
-                label: 'Anything else? (optional)',
+                label: words.reportDetailsLabel,
                 initialValue: state.details,
                 onChanged: (v) =>
                     bloc.add(ReportDetailsChanged((v ?? '').toString())),
               ).build(
                 textInputConfig: TextInputConfig(
-                  hintText: 'What did they say or do?',
+                  hintText: words.reportDetailsHint,
                   maxLines: 3,
                   maxLength: 1000,
                 ),
@@ -165,7 +167,7 @@ class SafetyActionsSheet extends StatelessWidget {
           activeTrackColor: AppColors.accent,
           onChanged: (v) => bloc.add(ReportAlsoBlockToggled(v)),
           title: Text(
-            'Also block $targetName',
+            words.alsoBlock(targetName),
             style: const TextStyle(color: AppColors.fg),
           ),
         ),
@@ -173,7 +175,7 @@ class SafetyActionsSheet extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              state.failure!.message,
+              safetyFailureMessage(state.failure!, context.l10n),
               style: const TextStyle(color: AppColors.danger),
             ),
           ),
@@ -182,13 +184,13 @@ class SafetyActionsSheet extends StatelessWidget {
           Padding(
             padding: const EdgeInsets.only(bottom: 8),
             child: Text(
-              'If anyone is in danger right now, call 112.',
+              words.dangerCall112,
               style: MelaText.muted(context, size: 12),
             ),
           ),
         MelaButton(
           key: const Key('report_submit'),
-          label: 'Send report',
+          label: words.sendReport,
           style: MelaButtonStyle.pink,
           isLoading: state.busy,
           onPressed: state.canReport
@@ -207,29 +209,25 @@ class SafetyActionsSheet extends StatelessWidget {
 
   Widget _block(BuildContext context, SafetyActionsState state) {
     final bloc = context.read<SafetyActionsBloc>();
+    final words = context.l10n.safety;
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text('Block $targetName?', style: MelaText.h3(context)),
+        Text(words.blockQuestion(targetName), style: MelaText.h3(context)),
         const SizedBox(height: 8),
-        Text(
-          'You won’t see each other in Discover, likes, chat or Nearby, and '
-          'your match ends. They aren’t told. You can unblock later from the '
-          'Safety center.',
-          style: MelaText.muted(context),
-        ),
+        Text(words.blockExplainer, style: MelaText.muted(context)),
         if (state.failure != null) ...[
           const SizedBox(height: 8),
           Text(
-            state.failure!.message,
+            safetyFailureMessage(state.failure!, context.l10n),
             style: const TextStyle(color: AppColors.danger),
           ),
         ],
         const SizedBox(height: 16),
         MelaButton(
           key: const Key('block_confirm'),
-          label: 'Block',
+          label: words.block,
           style: MelaButtonStyle.pink,
           isLoading: state.busy,
           onPressed: () => bloc.add(BlockConfirmed(targetUserId)),
@@ -237,4 +235,17 @@ class SafetyActionsSheet extends StatelessWidget {
       ],
     );
   }
+
+  /// The words for each report reason, in the app language.
+  static String _reasonLabel(SafetyStrings words, ReportReason reason) =>
+      switch (reason) {
+        ReportReason.harassment => words.reasonHarassment,
+        ReportReason.scam => words.reasonScam,
+        ReportReason.fakeProfile => words.reasonFakeProfile,
+        ReportReason.solicitation => words.reasonSolicitation,
+        ReportReason.paidCompanionship => words.reasonPaidCompanionship,
+        ReportReason.nudity => words.reasonNudity,
+        ReportReason.underage => words.reasonUnderage,
+        ReportReason.other => words.reasonOther,
+      };
 }

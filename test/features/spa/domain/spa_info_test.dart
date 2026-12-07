@@ -45,18 +45,18 @@ void main() {
     test('open during hours, with the closing time', () {
       final s = openStatus(week, tue.add(const Duration(hours: 11)))!;
       expect(s.isOpen, true);
-      expect(s.label, 'Open now · till 8:00 PM');
+      expect(s, const OpenStatus(OpenState.open, time: '20:00'));
     });
 
     test('before opening it says when it opens today', () {
       final s = openStatus(week, tue.add(const Duration(hours: 9)))!;
       expect(s.isOpen, false);
-      expect(s.label, 'Opens today at 10:00 AM');
+      expect(s, const OpenStatus(OpenState.opensToday, time: '10:00'));
     });
 
     test('after closing it points to tomorrow', () {
       final s = openStatus(week, tue.add(const Duration(hours: 21)))!;
-      expect(s.label, 'Closed now · opens tomorrow at 10:00 AM');
+      expect(s, const OpenStatus(OpenState.opensTomorrow, time: '10:00'));
     });
 
     test('a closed Sunday is skipped to Monday', () {
@@ -72,14 +72,30 @@ void main() {
               : h,
       ];
       final s = openStatus(noSunday, sat.add(const Duration(hours: 21)))!;
-      expect(s.label, 'Closed now · opens Mon at 10:00 AM');
+      expect(
+        s,
+        const OpenStatus(OpenState.opensLater, time: '10:00', weekday: 1),
+      );
     });
 
     test('closing at midnight counts as open late', () {
       final late = everyDay('18:00', '00:00');
       final s = openStatus(late, tue.add(const Duration(hours: 23)))!;
       expect(s.isOpen, true);
-      expect(s.label, 'Open now · till 12:00 AM');
+      expect(s, const OpenStatus(OpenState.open, time: '00:00'));
+    });
+
+    test('closed all week says so', () {
+      final shut = [
+        for (final h in week)
+          SpaHours(
+            weekday: h.weekday,
+            open: '10:00',
+            close: '20:00',
+            closed: true,
+          ),
+      ];
+      expect(openStatus(shut, tue), const OpenStatus(OpenState.closed));
     });
 
     test('no hours set means no status', () {
@@ -92,26 +108,19 @@ void main() {
       ...everyDay('10:00', '20:00').where((h) => h.weekday != 0),
       const SpaHours(weekday: 0, open: '10:00', close: '20:00', closed: true),
     ], tue);
-    expect(rows.map((r) => r.$1).toList(), [
-      'Mon',
-      'Tue',
-      'Wed',
-      'Thu',
-      'Fri',
-      'Sat',
-      'Sun',
-    ]);
-    expect(rows[1].$3, true);
-    expect(rows.where((r) => r.$3).length, 1);
-    expect(rows.first.$2, '10:00 AM – 8:00 PM');
-    expect(rows.last.$2, 'Closed');
+    // The API's weekdays: 1 = Monday … 0 = Sunday.
+    expect(rows.map((r) => r.weekday).toList(), [1, 2, 3, 4, 5, 6, 0]);
+    expect(rows[1].isToday, true);
+    expect(rows.where((r) => r.isToday).length, 1);
+    expect(rows.first.hours, (open: '10:00', close: '20:00'));
+    expect(rows.last.hours, isNull);
   });
 
   test('sameEveryDay collapses identical hours to one line', () {
-    expect(
-      sameEveryDay(everyDay('10:00', '20:00')),
-      'Every day · 10:00 AM – 8:00 PM',
-    );
+    expect(sameEveryDay(everyDay('10:00', '20:00')), (
+      open: '10:00',
+      close: '20:00',
+    ));
     final mixed = [
       ...everyDay('10:00', '20:00').where((h) => h.weekday != 6),
       const SpaHours(weekday: 6, open: '09:00', close: '21:00'),
