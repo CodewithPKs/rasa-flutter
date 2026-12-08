@@ -1,13 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/widgets/mela/art_image.dart';
-import 'package:rasa/core/widgets/mela/mela_button.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/theme/app_tones.dart';
+import 'package:rasa/core/widgets/buttons/primary_button.dart';
+import 'package:rasa/core/widgets/photo_scrim.dart';
+import 'package:rasa/core/widgets/secure_screen.dart';
 
 import '../../domain/entities/dating_entities.dart';
+import '../widgets/heart_burst.dart';
+import '../widgets/match_heart.dart';
 import 'chat_page.dart';
 
-class DatingMatchPage extends StatelessWidget {
+/// Two people like each other. Their portrait beats in a heart while heat
+/// spreads from it to the edges of the screen, then the words land.
+class DatingMatchPage extends StatefulWidget {
   const DatingMatchPage({
     super.key,
     required this.profile,
@@ -16,117 +23,173 @@ class DatingMatchPage extends StatelessWidget {
   final DiscoverProfile profile;
   final String? conversationId;
 
-  void _openChat(BuildContext context) {
+  @override
+  State<DatingMatchPage> createState() => _DatingMatchPageState();
+}
+
+class _DatingMatchPageState extends State<DatingMatchPage>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _play;
+  bool _started = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _play = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    );
+    HapticFeedback.mediumImpact();
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_started) return;
+    _started = true;
+    MediaQuery.disableAnimationsOf(context) ? _play.value = 1 : _play.forward();
+  }
+
+  @override
+  void dispose() {
+    _play.dispose();
+    super.dispose();
+  }
+
+  void _openChat() {
+    final conversationId = widget.conversationId;
     if (conversationId == null) {
       Navigator.of(context).maybePop();
       return;
     }
     Navigator.of(context).pushReplacement(
-      MaterialPageRoute(
+      MaterialPageRoute<void>(
         builder: (_) => DatingChatPage(
-          conversationId: conversationId!,
-          title: profile.name,
-          otherUserId: profile.userId,
+          conversationId: conversationId,
+          title: widget.profile.name,
+          otherUserId: widget.profile.userId,
+          photo: widget.profile.firstPhoto,
         ),
       ),
     );
   }
+
+  Animation<double> _part(double from, double to, Curve curve) =>
+      _play.drive(CurveTween(curve: Interval(from, to, curve: curve)));
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
     final words = context.l10n.dating;
-    return Scaffold(
-      body: Container(
-        decoration: const BoxDecoration(
-          gradient: RadialGradient(
-            center: Alignment(0, -0.6),
-            radius: 1.2,
-            colors: [AppColors.pink, AppColors.bg],
-            stops: [0.0, 0.7],
-          ),
-        ),
-        child: SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                const Spacer(),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Transform.rotate(angle: -0.12, child: _photo('R')),
-                    Transform.translate(
-                      offset: const Offset(-18, 0),
-                      child: Transform.rotate(
-                        angle: 0.12,
-                        child: _photo(
-                          profile.name.isEmpty ? '?' : profile.name[0],
-                          url: profile.firstPhoto,
+    final tones = AppTones.of(context);
+    final ink = tones.onPhoto;
+
+    return SecureScreen(
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
+        value: SystemUiOverlayStyle.light,
+        child: Scaffold(
+          backgroundColor: tones.art.night,
+          body: Stack(
+            fit: StackFit.expand,
+            children: [
+              MatchHeart(
+                name: widget.profile.name,
+                photo: widget.profile.firstPhoto,
+                play: _play,
+              ),
+              const PhotoScrim(strength: 1),
+              SafeArea(
+                minimum: const EdgeInsets.only(bottom: AppSpace.lg),
+                child: Padding(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: AppSpace.page,
+                  ),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.end,
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      _Landing(
+                        play: _part(0.3, 0.5, Curves.easeInCubic),
+                        child: Semantics(
+                          header: true,
+                          // One line, always: it shrinks before it wraps.
+                          child: FittedBox(
+                            child: Text(
+                              words.matchTitle,
+                              maxLines: 1,
+                              style: theme.textTheme.displayLarge?.copyWith(
+                                fontSize: 72,
+                                height: 1.2,
+                                color: ink,
+                              ),
+                            ),
+                          ),
                         ),
                       ),
-                    ),
-                  ],
-                ),
-                const SizedBox(height: 18),
-                Text(
-                  words.matchTitle,
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 40,
-                    fontWeight: FontWeight.w800,
+                      FadeTransition(
+                        opacity: _part(0.5, 0.7, Curves.easeOut),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Text(
+                              words.matchBody(widget.profile.name),
+                              textAlign: TextAlign.center,
+                              style: theme.textTheme.bodyLarge?.copyWith(
+                                color: tones.art.champagne,
+                              ),
+                            ),
+                            const SizedBox(height: AppSpace.lg),
+                            PrimaryButton(
+                              key: const Key('match_sayHello'),
+                              label: words.sayHello,
+                              leadingIcon: Icons.favorite_rounded,
+                              height: 58,
+                              onPressed: _openChat,
+                            ),
+                            TextButton(
+                              onPressed: () => Navigator.of(context).maybePop(),
+                              style: TextButton.styleFrom(foregroundColor: ink),
+                              child: Text(words.keepLooking),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ],
                   ),
                 ),
-                const SizedBox(height: 8),
-                Text(
-                  words.matchBody(profile.name),
-                  textAlign: TextAlign.center,
-                  style: const TextStyle(
-                    color: Color(0xDDFFFFFF),
-                    fontSize: 15,
+              ),
+              IgnorePointer(
+                child: CustomPaint(
+                  painter: HeartBurstPainter(
+                    _part(0.42, 1, Curves.linear),
+                    tones.art,
+                    from: const Alignment(0, 0.3),
+                    count: 30,
+                    seed: 7,
                   ),
                 ),
-                const Spacer(),
-                MelaButton(
-                  label: words.sendMessage,
-                  onPressed: () => _openChat(context),
-                ),
-                const SizedBox(height: 8),
-                TextButton(
-                  onPressed: () => Navigator.of(context).maybePop(),
-                  child: Text(
-                    words.keepLooking,
-                    style: const TextStyle(color: Colors.white),
-                  ),
-                ),
-              ],
-            ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
+}
 
-  Widget _photo(String initial, {String? url}) => Container(
-    width: 120,
-    height: 160,
-    clipBehavior: Clip.antiAlias,
-    decoration: BoxDecoration(
-      borderRadius: BorderRadius.circular(22),
-      border: Border.all(color: Colors.white, width: 4),
-      boxShadow: const [
-        BoxShadow(
-          color: Color(0x59000000),
-          offset: Offset(0, 12),
-          blurRadius: 30,
-        ),
-      ],
-    ),
-    child: ArtImage(
-      url: url,
-      seed: initial.codeUnitAt(0),
-      icon: Icons.person_rounded,
+/// Words that come down large and stop where they belong.
+class _Landing extends StatelessWidget {
+  const _Landing({required this.play, required this.child});
+
+  final Animation<double> play;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => FadeTransition(
+    opacity: play,
+    child: ScaleTransition(
+      scale: play.drive(Tween(begin: 1.9, end: 1.0)),
+      child: child,
     ),
   );
 }

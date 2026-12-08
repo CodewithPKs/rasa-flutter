@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/widgets/wine_panel.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/theme/app_theme.dart';
-import 'package:rasa/core/widgets/mela/mela_button.dart';
-import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/theme/app_tones.dart';
+import 'package:rasa/core/widgets/app_card.dart';
 
+import '../../widgets/danger_button.dart';
+import '../../widgets/safety_row.dart';
 import '../bloc/safety_center_bloc.dart';
 
 /// What the person sees right after holding SOS: every way to get help, in
@@ -17,118 +19,145 @@ class SosPanel extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tones = AppTones.of(context);
     final bloc = context.read<SafetyCenterBloc>();
     final words = context.l10n.safety;
     final receipt = state.receipt;
     final contacts = receipt?.contacts ?? state.contacts;
-    final helplines = receipt?.helplines ?? const [];
+    final helplines = (receipt?.helplines ?? const [])
+        .where((h) => h.number != '112')
+        .toList();
     // What goes to the contacts, in the app language.
     final message = words.sosMessage(state.location?.mapUrl);
+    final note = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
 
-    return MelaCard(
-      key: const Key('sos_panel'),
-      padding: const EdgeInsets.all(16),
+    Widget group(List<Widget> rows) => AppCard(
+      padding: EdgeInsets.zero,
       child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Row(
+          for (final (i, row) in rows.indexed) ...[
+            if (i > 0) AppCard.divider(context),
+            row,
+          ],
+        ],
+      ),
+    );
+
+    return Column(
+      key: const Key('sos_panel'),
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        WinePanel.rings(
+          focus: const Alignment(1, -1),
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.page,
+            AppSpace.sm,
+            AppSpace.sm,
+            AppSpace.lg,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(Icons.sos_rounded, color: AppColors.danger, size: 28),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Text(words.getHelpNow, style: MelaText.h3(context)),
+              Row(
+                children: [
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        words.getHelpNow,
+                        style: theme.textTheme.headlineMedium?.copyWith(
+                          color: tones.art.champagne,
+                        ),
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    key: const Key('sos_close'),
+                    tooltip: context.l10n.common.close,
+                    style: IconButton.styleFrom(
+                      minimumSize: const Size.square(48),
+                      backgroundColor: tones.art.night,
+                      foregroundColor: tones.onPhoto,
+                    ),
+                    icon: const Icon(Icons.close_rounded),
+                    onPressed: () => bloc.add(const SosClosed()),
+                  ),
+                ],
               ),
-              IconButton(
-                key: const Key('sos_close'),
-                tooltip: context.l10n.common.close,
-                icon: const Icon(Icons.close_rounded, color: AppColors.muted),
-                onPressed: () => bloc.add(const SosClosed()),
+              Padding(
+                padding: const EdgeInsets.only(
+                  top: AppSpace.xs,
+                  right: AppSpace.md,
+                ),
+                child: Text(
+                  state.location == null
+                      ? words.noLocationNote
+                      : words.locationInMessageNote,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: tones.onPhoto,
+                  ),
+                ),
               ),
             ],
           ),
-          const SizedBox(height: 4),
-          Text(
-            state.location == null
-                ? words.noLocationNote
-                : words.locationInMessageNote,
-            style: MelaText.muted(context, size: 12),
+        ),
+        const SizedBox(height: AppSpace.md),
+        DangerButton(
+          key: const Key('sos_call112'),
+          label: words.call112PoliceAmbulance,
+          icon: Icons.call_rounded,
+          large: true,
+          onPressed: () => bloc.add(const SosCallTapped('112')),
+        ),
+        const SizedBox(height: 10),
+        if (contacts.isNotEmpty) ...[
+          DangerButton(
+            key: const Key('sos_textContacts'),
+            label: words.textMyLocation(contacts.length, contacts.first.name),
+            icon: Icons.sms_outlined,
+            soft: true,
+            large: true,
+            onPressed: () => bloc.add(SosTextTapped(message)),
           ),
-          const SizedBox(height: 14),
-          MelaButton(
-            key: const Key('sos_call112'),
-            label: words.call112PoliceAmbulance,
-            icon: Icons.call_rounded,
-            style: MelaButtonStyle.pink,
-            onPressed: () => bloc.add(const SosCallTapped('112')),
+          const SizedBox(height: AppSpace.sm),
+          Text(words.smsWorksOffline, textAlign: TextAlign.center, style: note),
+          const SizedBox(height: AppSpace.md),
+          group([
+            for (final c in contacts)
+              SafetyRow(
+                key: Key('sos_whatsapp_${c.phone}'),
+                icon: Icons.chat_outlined,
+                title: words.whatsAppContact(c.name),
+                onTap: () => bloc.add(SosWhatsAppTapped(c, message)),
+              ),
+          ]),
+        ] else
+          DangerButton(
+            key: const Key('sos_shareLocation'),
+            label: words.sendMyLocation,
+            icon: Icons.share_outlined,
+            soft: true,
+            large: true,
+            onPressed: () => bloc.add(SosShareTapped(message)),
           ),
-          const SizedBox(height: 10),
-          if (contacts.isNotEmpty) ...[
-            MelaButton(
-              key: const Key('sos_textContacts'),
-              label: words.textMyLocation(contacts.length, contacts.first.name),
-              icon: Icons.sms_rounded,
-              onPressed: () => bloc.add(SosTextTapped(message)),
-            ),
-            const SizedBox(height: 6),
-            Text(
-              words.smsWorksOffline,
-              textAlign: TextAlign.center,
-              style: MelaText.muted(context, size: 11),
-            ),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              alignment: WrapAlignment.center,
-              children: [
-                for (final c in contacts)
-                  MelaChip(
-                    key: Key('sos_whatsapp_${c.phone}'),
-                    label: words.whatsAppContact(c.name),
-                    selected: false,
-                    onTap: () => bloc.add(SosWhatsAppTapped(c, message)),
-                  ),
-              ],
-            ),
-          ] else
-            MelaButton(
-              key: const Key('sos_shareLocation'),
-              label: words.sendMyLocation,
-              icon: Icons.share_rounded,
-              onPressed: () => bloc.add(SosShareTapped(message)),
-            ),
-          const SizedBox(height: 14),
-          const Divider(height: 1, color: AppColors.line),
-          const SizedBox(height: 8),
-          for (final h in helplines.where((h) => h.number != '112'))
-            ListTile(
-              dense: true,
-              contentPadding: EdgeInsets.zero,
-              leading: const Icon(
-                Icons.phone_in_talk_rounded,
-                color: AppColors.leaf,
+        if (helplines.isNotEmpty) ...[
+          const SizedBox(height: AppSpace.md),
+          group([
+            for (final h in helplines)
+              SafetyRow(
+                icon: Icons.phone_in_talk_outlined,
+                title: words.helplineLabel(h.number) ?? h.label,
+                value: h.number,
+                onTap: () => bloc.add(SosCallTapped(h.number)),
               ),
-              title: Text(
-                words.helplineLabel(h.number) ?? h.label,
-                style: const TextStyle(color: AppColors.fg),
-              ),
-              trailing: Text(
-                h.number,
-                style: const TextStyle(
-                  color: AppColors.accent,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              onTap: () => bloc.add(SosCallTapped(h.number)),
-            ),
-          const SizedBox(height: 6),
-          Text(
-            state.logged ? words.sosLogged : words.sosNotLogged,
-            textAlign: TextAlign.center,
-            style: MelaText.muted(context, size: 11),
-          ),
+          ]),
         ],
-      ),
+        const SizedBox(height: AppSpace.md),
+        Text(state.logged ? words.sosLogged : words.sosNotLogged, style: note),
+      ],
     );
   }
 }

@@ -23,7 +23,7 @@ class PaymentsStrings extends LocalizedStrings {
     hinglish: 'Payment shuru nahi ho paaya.',
   );
 
-  /// The payment could not be confirmed with Rasa.
+  /// The payment could not be confirmed with Relaxxify.
   String get notVerified => pick(
     en: 'Payment couldn’t be verified.',
     hinglish: 'Payment verify nahi ho paaya.',

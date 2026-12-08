@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/l10n/strings/dost_strings.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/theme/app_theme.dart';
-import 'package:rasa/core/widgets/mela/mela_button.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/widgets/buttons/primary_button.dart';
+
+import '../../widgets/dost_identity.dart';
 
 /// What Dost is, before the first chat (shown once per phone). Plain words in
 /// both languages. [show] completes with true when the person accepts.
@@ -26,7 +27,6 @@ class DostConsentSheet extends StatelessWidget {
       useSafeArea: true,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: AppColors.surface,
       builder: (_) => const DostConsentSheet(),
     );
     return accepted ?? false;
@@ -34,42 +34,70 @@ class DostConsentSheet extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     final words = context.l10n.dost;
     return SafeArea(
       top: false,
       child: SingleChildScrollView(
-        padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+        padding: const EdgeInsets.fromLTRB(
+          AppSpace.page,
+          AppSpace.sm,
+          AppSpace.page,
+          AppSpace.lg,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Text(words.consentTitle, style: MelaText.h2(context)),
-            const SizedBox(height: 4),
-            Text(words.consentIntro, style: MelaText.muted(context)),
-            const SizedBox(height: 16),
+            Row(
+              children: [
+                const DostMark(size: 52),
+                const SizedBox(width: 14),
+                Expanded(
+                  child: Semantics(
+                    header: true,
+                    child: Text(
+                      words.consentTitle,
+                      style: theme.textTheme.headlineLarge,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: AppSpace.sm),
+                const DostAiTag(),
+              ],
+            ),
+            const SizedBox(height: AppSpace.md),
+            Text(
+              words.consentIntro,
+              style: theme.textTheme.bodyMedium?.copyWith(
+                color: colors.onSurfaceVariant,
+              ),
+            ),
+            const SizedBox(height: AppSpace.lg),
             for (final (icon, text) in points(words))
               Padding(
-                padding: const EdgeInsets.only(bottom: 14),
+                padding: const EdgeInsets.only(bottom: 10),
                 child: Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Icon(icon, color: AppColors.accent, size: 22),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Text(
-                        text,
-                        style: const TextStyle(
-                          color: AppColors.fg,
-                          fontSize: 15,
-                          height: 1.35,
-                        ),
+                    Container(
+                      width: 42,
+                      height: 42,
+                      decoration: BoxDecoration(
+                        color: colors.secondary,
+                        borderRadius: AppRadius.smAll,
                       ),
+                      child: Icon(icon, color: colors.onSecondary, size: 22),
+                    ),
+                    const SizedBox(width: 14),
+                    Expanded(
+                      child: Text(text, style: theme.textTheme.bodyMedium),
                     ),
                   ],
                 ),
               ),
-            const SizedBox(height: 6),
-            MelaButton(
+            const SizedBox(height: AppSpace.sm),
+            PrimaryButton(
               key: const Key('dost_consent_ok'),
               label: words.consentAccept,
               onPressed: () => Navigator.of(context).pop(true),

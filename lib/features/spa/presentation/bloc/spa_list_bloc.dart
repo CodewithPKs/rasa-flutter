@@ -29,6 +29,8 @@ class SpaListBloc extends Bloc<SpaListEvent, SpaListState> {
     final result = await _browseSpas(
       BrowseSpasParams(city: city, query: query, lng: lng, lat: lat),
     );
+    // A newer search has taken over.
+    if (state.query != query) return;
     result.match(
       (failure) => emit(
         state.copyWith(status: SpaListStatus.failure, failure: () => failure),

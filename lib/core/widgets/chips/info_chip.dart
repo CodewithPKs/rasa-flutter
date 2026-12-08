@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/app_tokens.dart';
+import '../../theme/app_tones.dart';
+
 /// How an [InfoChip] is coloured.
 enum InfoChipTone {
   /// Outlined, accent text; e.g. a variant label such as "250 ml".
@@ -13,6 +16,18 @@ enum InfoChipTone {
 
   /// Dark, translucent; e.g. "16 sold" over an image.
   dark,
+
+  /// Quiet, filled; a plain fact such as "Wi-Fi".
+  neutral,
+
+  /// Something checked or done; e.g. "Licence checked".
+  success,
+
+  /// Something to notice; e.g. "Waiting for host".
+  warning,
+
+  /// Something wrong or ended; e.g. "Cancelled".
+  danger,
 }
 
 /// Small rounded label, optionally with a leading icon.
@@ -44,6 +59,7 @@ class InfoChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final colors = theme.colorScheme;
+    final tones = AppTones.of(context);
 
     final (Color background, Color foreground, Color? border) = switch (tone) {
       InfoChipTone.outline => (
@@ -62,8 +78,28 @@ class InfoChip extends StatelessWidget {
         null,
       ),
       InfoChipTone.dark => (
-        colors.inverseSurface.withValues(alpha: 0.78),
-        colors.onInverseSurface,
+        tones.photoShade.withValues(alpha: 0.62),
+        tones.onPhoto,
+        null,
+      ),
+      InfoChipTone.neutral => (
+        colors.surfaceContainerHigh,
+        colors.onSurface,
+        null,
+      ),
+      InfoChipTone.success => (
+        tones.success.withValues(alpha: 0.14),
+        tones.success,
+        null,
+      ),
+      InfoChipTone.warning => (
+        tones.warning.withValues(alpha: 0.14),
+        tones.warning,
+        null,
+      ),
+      InfoChipTone.danger => (
+        colors.error.withValues(alpha: 0.12),
+        colors.error,
         null,
       ),
     };
@@ -71,7 +107,7 @@ class InfoChip extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: AppRadius.smAll,
         border: border == null ? null : Border.all(color: border),
       ),
       child: Padding(
@@ -93,7 +129,7 @@ class InfoChip extends StatelessWidget {
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.labelMedium?.copyWith(
                   color: foreground,
-                  fontWeight: FontWeight.w700,
+                  fontWeight: FontWeight.w600,
                 ),
               ),
             ),

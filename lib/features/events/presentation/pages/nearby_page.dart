@@ -1,16 +1,22 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/widgets/wine_panel.dart';
+import 'package:rasa/core/widgets/fire_tile.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/l10n/strings/events_strings.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/theme/app_theme.dart';
-import 'package:rasa/core/widgets/mela/art_image.dart';
-import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/theme/app_tones.dart';
+import 'package:rasa/core/widgets/app_avatar.dart';
+import 'package:rasa/core/widgets/app_card.dart';
+import 'package:rasa/core/widgets/empty_state.dart';
+import 'package:rasa/core/widgets/heat_ring.dart';
+import 'package:rasa/core/widgets/motion/reveal.dart';
+import 'package:rasa/core/widgets/page_header.dart';
 import 'package:rasa/core/widgets/secure_screen.dart';
 
 import '../../domain/entities/event_entities.dart';
 import '../bloc/nearby_bloc.dart';
+import '../utils/events_failure_message.dart';
 import '../widgets/radar_view.dart';
 
 class NearbyPage extends StatelessWidget {
@@ -28,204 +34,256 @@ class NearbyPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final words = context.l10n.events;
     return BlocProvider(
       create: (_) => sl<NearbyBloc>(),
       child: SecureScreen(
         child: Scaffold(
-          backgroundColor: AppColors.bg,
-          appBar: AppBar(
-            backgroundColor: AppColors.surface,
-            iconTheme: const IconThemeData(color: AppColors.fg),
-            title: Text(
-              words.nearby,
-              style: const TextStyle(
-                color: AppColors.fg,
-                fontWeight: FontWeight.w700,
+          body: Column(
+            children: [
+              PageHeader(
+                title: context.l10n.events.nearby,
+                subtitle: eventTitle,
+                onBack: () => Navigator.of(context).maybePop(),
               ),
-            ),
-          ),
-          body: MelaBackground(
-            child: BlocBuilder<NearbyBloc, NearbyState>(
-              builder: (context, state) {
-                return ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
-                  children: [
-                    MelaCard(
-                      padding: const EdgeInsets.all(16),
-                      child: Row(
-                        children: [
-                          Container(
-                            width: 40,
-                            height: 40,
-                            decoration: BoxDecoration(
-                              color: state.on
-                                  ? AppColors.leafSoft
-                                  : AppColors.accentSoft,
-                              borderRadius: BorderRadius.circular(13),
-                            ),
-                            child: Icon(
-                              Icons.radar_rounded,
-                              color: state.on
-                                  ? AppColors.leaf
-                                  : AppColors.accent,
-                              size: 20,
-                            ),
+              Expanded(
+                child: BlocConsumer<NearbyBloc, NearbyState>(
+                  listenWhen: (a, b) => a.tick != b.tick && b.failure != null,
+                  listener: (context, state) =>
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        SnackBar(
+                          content: Text(
+                            eventsFailureMessage(state.failure!, context.l10n),
                           ),
-                          const SizedBox(width: 12),
-                          Expanded(
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: [
-                                Text(
-                                  state.on
-                                      ? words.youAreVisible
-                                      : words.youAreHidden,
-                                  style: const TextStyle(
-                                    color: AppColors.fg,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
-                                Text(
-                                  state.on
-                                      ? words.turnsOffIn3Hours
-                                      : words.onlyMutualSee,
-                                  style: const TextStyle(
-                                    color: AppColors.muted,
-                                    fontSize: 12,
-                                  ),
-                                ),
-                              ],
-                            ),
-                          ),
-                          Switch(
-                            value: state.on,
-                            activeThumbColor: AppColors.accentInk,
-                            activeTrackColor: AppColors.accent,
-                            onChanged: (_) => context.read<NearbyBloc>().add(
-                              NearbyToggled(
-                                eventId: eventId,
-                                lng: lng,
-                                lat: lat,
-                              ),
-                            ),
-                          ),
-                        ],
+                        ),
                       ),
+                  builder: (context, state) => _NearbyBody(
+                    state: state,
+                    onToggle: () => context.read<NearbyBloc>().add(
+                      NearbyToggled(eventId: eventId, lng: lng, lat: lat),
                     ),
-                    const SizedBox(height: 16),
-                    if (state.loading)
-                      const Padding(
-                        padding: EdgeInsets.only(top: 30),
-                        child: Center(
-                          child: CircularProgressIndicator(
-                            color: AppColors.accent,
-                          ),
-                        ),
-                      )
-                    else if (state.on) ...[
-                      RadarView(blips: state.people.length),
-                      const SizedBox(height: 12),
-                      if (state.people.isEmpty)
-                        Text(
-                          words.nobodyVisible,
-                          style: MelaText.muted(context),
-                          textAlign: TextAlign.center,
-                        )
-                      else
-                        MelaCard(
-                          child: Column(
-                            children: [
-                              for (var i = 0; i < state.people.length; i++) ...[
-                                if (i != 0)
-                                  const Divider(
-                                    height: 1,
-                                    color: AppColors.line,
-                                  ),
-                                ListTile(
-                                  leading: MelaAvatar(
-                                    url: state.people[i].photo,
-                                    initial: _name(words, state.people[i])[0],
-                                    size: 44,
-                                    seed: i,
-                                  ),
-                                  title: Text(
-                                    _name(words, state.people[i]),
-                                    style: const TextStyle(
-                                      color: AppColors.fg,
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                  ),
-                                  subtitle: Text(
-                                    [
-                                      words.metresAway(
-                                        state.people[i].distanceMeters,
-                                      ),
-                                      if (state.people[i].job.isNotEmpty)
-                                        state.people[i].job,
-                                    ].join(' · '),
-                                    style: const TextStyle(
-                                      color: AppColors.muted,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            ],
-                          ),
-                        ),
-                      const SizedBox(height: 12),
-                      Text(
-                        words.distancesRounded,
-                        textAlign: TextAlign.center,
-                        style: MelaText.muted(context, size: 12),
-                      ),
-                    ] else
-                      MelaCard(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            for (final t in words.nearbyRules)
-                              Padding(
-                                padding: const EdgeInsets.symmetric(
-                                  vertical: 5,
-                                ),
-                                child: Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const Icon(
-                                      Icons.check_rounded,
-                                      size: 16,
-                                      color: AppColors.leaf,
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Expanded(
-                                      child: Text(
-                                        t,
-                                        style: const TextStyle(
-                                          color: AppColors.fg,
-                                          height: 1.4,
-                                        ),
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                              ),
-                          ],
-                        ),
-                      ),
-                  ],
-                );
-              },
-            ),
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
+}
 
-  /// The person's name, or "Someone" when the server sent none.
-  static String _name(EventsStrings words, NearbyPerson person) =>
-      person.name.trim().isEmpty ? words.someone : person.name;
+class _NearbyBody extends StatelessWidget {
+  const _NearbyBody({required this.state, required this.onToggle});
+
+  final NearbyState state;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = context.l10n.events;
+    final theme = Theme.of(context);
+    final people = state.people;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.page,
+        AppSpace.sm,
+        AppSpace.page,
+        AppSpace.section,
+      ),
+      children: [
+        Reveal(
+          child: _Stage(state: state, onToggle: onToggle),
+        ),
+        const SizedBox(height: AppSpace.lg),
+        if (!state.on)
+          Reveal(
+            order: 2,
+            child: AppCard(
+              padding: const EdgeInsets.symmetric(
+                horizontal: AppSpace.lg,
+                vertical: AppSpace.sm,
+              ),
+              child: Column(
+                children: [
+                  for (final (i, rule) in words.nearbyRules.indexed)
+                    FireFact(icon: _ruleIcons[i % 4], title: rule),
+                ],
+              ),
+            ),
+          )
+        else ...[
+          if (people.isEmpty)
+            EmptyState(
+              icon: Icons.nightlife_rounded,
+              title: words.nobodyVisibleTitle,
+              message: words.nobodyVisible,
+              padding: const EdgeInsets.symmetric(horizontal: AppSpace.lg),
+            )
+          else
+            for (var i = 0; i < people.length; i += 2) ...[
+              if (i > 0) const SizedBox(height: AppSpace.md),
+              IntrinsicHeight(
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Expanded(
+                      child: Reveal(order: i + 1, child: _Person(people[i])),
+                    ),
+                    if (i + 1 < people.length) ...[
+                      const SizedBox(width: AppSpace.md),
+                      Expanded(
+                        child: Reveal(
+                          order: i + 2,
+                          child: _Person(people[i + 1]),
+                        ),
+                      ),
+                    ],
+                  ],
+                ),
+              ),
+            ],
+          const SizedBox(height: AppSpace.lg),
+          Text(
+            words.distancesRounded,
+            textAlign: TextAlign.center,
+            style: theme.textTheme.bodySmall?.copyWith(
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+}
+
+/// One for each of `nearbyRules`, in their order.
+const _ruleIcons = [
+  Icons.local_activity_rounded,
+  Icons.visibility_rounded,
+  Icons.near_me_disabled_rounded,
+  Icons.timer_rounded,
+];
+
+/// The radar and the one switch that matters, in wine.
+class _Stage extends StatelessWidget {
+  const _Stage({required this.state, required this.onToggle});
+
+  final NearbyState state;
+  final VoidCallback onToggle;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = context.l10n.events;
+    return WinePanel(
+      focus: const Alignment(0, -0.35),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.page,
+        AppSpace.page,
+        AppSpace.md,
+        AppSpace.lg,
+      ),
+      child: Builder(
+        builder: (context) {
+          final text = Theme.of(context).textTheme;
+          final tones = AppTones.of(context);
+          return Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.only(right: AppSpace.sm),
+                child: RadarView(
+                  blips: state.people.length,
+                  active: state.on || state.loading,
+                ),
+              ),
+              const SizedBox(height: AppSpace.lg),
+              MergeSemantics(
+                child: Row(
+                  children: [
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            state.on ? words.youAreVisible : words.youAreHidden,
+                            style: text.headlineSmall?.copyWith(
+                              color: tones.art.champagne,
+                            ),
+                          ),
+                          const SizedBox(height: 2),
+                          Text(
+                            state.on
+                                ? words.turnsOffIn3Hours
+                                : words.onlyMutualSee,
+                            style: text.bodySmall?.copyWith(
+                              color: tones.onPhoto,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const SizedBox(width: AppSpace.md),
+                    Switch(
+                      value: state.on,
+                      onChanged: state.loading ? null : (_) => onToggle(),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+}
+
+/// Someone who is also visible; the nearer they are, the fuller their ring.
+class _Person extends StatelessWidget {
+  const _Person(this.person);
+
+  final NearbyPerson person;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = context.l10n.events;
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
+    // "Someone" when the server sent no name.
+    final name = person.name.trim().isEmpty ? words.someone : person.name;
+    return MergeSemantics(
+      child: AppCard(
+        padding: const EdgeInsets.all(14),
+        child: Column(
+          children: [
+            HeatRing(
+              size: 84,
+              value: (1 - person.distanceMeters / 400).clamp(0.15, 1),
+              child: AppAvatar(name: name, url: person.photo, size: 68),
+            ),
+            const SizedBox(height: AppSpace.sm),
+            Text(
+              name,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: theme.textTheme.headlineSmall,
+            ),
+            Text(
+              words.metresAway(person.distanceMeters),
+              textAlign: TextAlign.center,
+              style: muted,
+            ),
+            if (person.job.isNotEmpty)
+              Text(
+                person.job,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: muted,
+              ),
+          ],
+        ),
+      ),
+    );
+  }
 }

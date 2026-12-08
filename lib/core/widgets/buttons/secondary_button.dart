@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 
-/// Pill-shaped outline button for the lesser of two actions, e.g. "Clear"
+import '../../theme/app_tokens.dart';
+import '../../theme/app_tones.dart';
+
+/// Outline button for the lesser of two actions, e.g. "Clear"
 /// beside a `PrimaryButton` "Apply". Full width by default; set [expand]
 /// to false to make it only as wide as its label.
 ///
@@ -13,7 +16,7 @@ class SecondaryButton extends StatelessWidget {
     required this.label,
     required this.onPressed,
     this.isLoading = false,
-    this.height = 56,
+    this.height = 52,
     this.expand = true,
     this.warm = false,
     this.destructive = false,
@@ -29,7 +32,7 @@ class SecondaryButton extends StatelessWidget {
   final bool expand;
 
   /// Whether the outline and label are the warm (peach) colour, to sit
-  /// beside a warm `PrimaryButton`, instead of the brand colour.
+  /// beside a warm `PrimaryButton`, instead of the text colour.
   final bool warm;
 
   /// Whether the button ends or removes something, e.g. "Sign Out": the
@@ -48,23 +51,22 @@ class SecondaryButton extends StatelessWidget {
     final tone = destructive
         ? colors.error
         : warm
-        ? colors.tertiaryContainer
-        : colors.primary;
+        ? AppTones.of(context).accentText
+        : colors.onSurface;
     final foreground = enabled ? tone : tone.withValues(alpha: 0.55);
+    final edge = destructive || warm
+        ? foreground
+        : colors.outline.withValues(alpha: enabled ? 1 : 0.55);
     final leadingIcon = this.leadingIcon;
     final Widget labelText = Text(
       label,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: theme.textTheme.titleMedium?.copyWith(
-        color: foreground,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.2,
-      ),
+      style: theme.textTheme.titleMedium?.copyWith(color: foreground),
     );
 
     final Widget text = Padding(
-      padding: EdgeInsets.symmetric(horizontal: height / 2),
+      padding: EdgeInsets.symmetric(horizontal: expand ? AppSpace.lg : 24),
       child: leadingIcon == null
           ? labelText
           : Row(
@@ -85,7 +87,7 @@ class SecondaryButton extends StatelessWidget {
       child: Material(
         type: destructive ? MaterialType.canvas : MaterialType.transparency,
         color: destructive ? tone.withValues(alpha: 0.08) : null,
-        shape: StadiumBorder(side: BorderSide(color: foreground, width: 1.4)),
+        shape: StadiumBorder(side: BorderSide(color: edge)),
         clipBehavior: Clip.antiAlias,
         child: InkWell(
           onTap: enabled ? onPressed : null,

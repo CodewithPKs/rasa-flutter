@@ -481,6 +481,9 @@ class StayDraft extends Equatable {
   final CancellationPolicyKind cancellationPolicy;
   final String registrationNo;
 
+  /// The least a night can cost: ₹100.
+  static const int minPriceMinor = 10000;
+
   /// What's still missing before it can be saved, in this order.
   List<StayDraftGap> get missing => [
     if (title.trim().length < 3) StayDraftGap.title,
@@ -488,7 +491,7 @@ class StayDraft extends Equatable {
     if (area.trim().isEmpty) StayDraftGap.area,
     if (addressLine.trim().isEmpty) StayDraftGap.address,
     if (lat == null || lng == null) StayDraftGap.location,
-    if (pricePerNightMinor < 10000) StayDraftGap.price,
+    if (pricePerNightMinor < minPriceMinor) StayDraftGap.price,
   ];
 
   StayDraft copyWith({

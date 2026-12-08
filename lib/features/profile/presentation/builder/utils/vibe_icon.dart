@@ -1,0 +1,30 @@
+import 'package:flutter/material.dart';
+
+/// A picture for a vibe of `kVibes`.
+IconData vibeIcon(String vibe) => switch (vibe) {
+  'Cafés' => Icons.local_cafe_rounded,
+  'Chai' => Icons.emoji_food_beverage_rounded,
+  'Street food' => Icons.lunch_dining_rounded,
+  'Foodie' => Icons.restaurant_rounded,
+  'Gym' => Icons.fitness_center_rounded,
+  'Trekking' => Icons.hiking_rounded,
+  'Long drives' => Icons.directions_car_rounded,
+  'Biking' => Icons.two_wheeler_rounded,
+  'Travel' => Icons.flight_rounded,
+  'Music' => Icons.music_note_rounded,
+  'Dance' => Icons.nightlife_rounded,
+  'Movies' => Icons.movie_rounded,
+  'Anime' => Icons.live_tv_rounded,
+  'Gaming' => Icons.sports_esports_rounded,
+  'Board games' => Icons.casino_rounded,
+  'Cricket' => Icons.sports_cricket_rounded,
+  'Books' => Icons.menu_book_rounded,
+  'Yoga' => Icons.self_improvement_rounded,
+  'Photography' => Icons.photo_camera_rounded,
+  'Art' => Icons.palette_rounded,
+  'Stand-up' => Icons.mic_external_on_rounded,
+  'Fashion' => Icons.checkroom_rounded,
+  'Coding' => Icons.code_rounded,
+  'Pets' => Icons.pets_rounded,
+  _ => Icons.favorite_rounded,
+};

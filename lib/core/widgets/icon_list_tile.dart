@@ -125,7 +125,7 @@ class IconListTile extends StatelessWidget {
                       ],
                       Text(
                         title,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style:
                             (dense
@@ -135,14 +135,14 @@ class IconListTile extends StatelessWidget {
                                   color: titleColor,
                                   fontWeight: dense
                                       ? FontWeight.w600
-                                      : FontWeight.w700,
+                                      : FontWeight.w600,
                                 ),
                       ),
                       if (subtitle != null && subtitle.isNotEmpty) ...[
                         SizedBox(height: dense ? 0 : 2),
                         Text(
                           subtitle,
-                          maxLines: 1,
+                          maxLines: 2,
                           overflow: TextOverflow.ellipsis,
                           style:
                               (dense

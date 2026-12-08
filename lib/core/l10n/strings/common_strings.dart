@@ -58,6 +58,29 @@ class CommonStrings extends LocalizedStrings {
     hinglish: 'Zyada se zyada $max add karo.',
   );
 
+  // ----- what is wrong with a field; plain in both languages
+
+  String get required =>
+      pick(en: 'Please fill this in.', hinglish: 'Ye bharna zaroori hai.');
+
+  String get phoneInvalid => pick(
+    en: 'Enter a valid mobile number.',
+    hinglish: 'Sahi mobile number daalo.',
+  );
+
+  String tooShort(int min) => pick(
+    en: 'Write at least $min characters.',
+    hinglish: 'Kam se kam $min characters likho.',
+  );
+
+  String atLeastNumber(String min) =>
+      pick(en: 'Must be $min or more.', hinglish: '$min ya usse zyada daalo.');
+
+  String get pickFutureTime => pick(
+    en: 'Pick a time that is still to come.',
+    hinglish: 'Aage ka time chuno.',
+  );
+
   String stars(int count) =>
       pick(en: '$count star${count == 1 ? '' : 's'}', hinglish: '$count star');
 }

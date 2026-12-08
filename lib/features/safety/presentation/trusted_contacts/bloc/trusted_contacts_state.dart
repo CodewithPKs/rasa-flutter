@@ -11,9 +11,7 @@ class ContactDraft extends Equatable {
   final String name;
   final String phone;
 
-  bool get complete =>
-      name.trim().isNotEmpty &&
-      phone.replaceAll(RegExp(r'\D'), '').length >= 10;
+  bool get complete => name.trim().isNotEmpty && InputRules.isPhone(phone);
 
   @override
   List<Object?> get props => [id, name, phone];

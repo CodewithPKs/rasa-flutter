@@ -19,13 +19,20 @@ import 'package:rasa/features/payments/domain/services/payment_flow.dart';
 import 'package:rasa/features/plus/domain/entities/plus_entities.dart';
 import 'package:rasa/features/plus/domain/repositories/plus_repository.dart';
 import 'package:rasa/features/plus/presentation/pages/plus_page.dart';
+import 'package:rasa/features/plus/presentation/utils/plus_price.dart';
 
 import '../../helpers/fake_auth_repository.dart';
 import '../../helpers/fake_payment_gateway.dart';
+import '../profile/look.dart';
 
 class _FakePlans implements PlusRepository {
+  Failure? failure;
+
   @override
-  Future<Either<Failure, List<PlusPlan>>> plans() async => const Right([
+  Future<Either<Failure, List<PlusPlan>>> plans() async =>
+      failure == null ? const Right(_plans) : Left(failure!);
+
+  static const _plans = [
     PlusPlan(
       plan: 'monthly',
       priceMinor: 4900,
@@ -38,7 +45,7 @@ class _FakePlans implements PlusRepository {
       days: 365,
       label: 'Rasa Plus — Yearly',
     ),
-  ]);
+  ];
 }
 
 /// A live checkout, so the payment sheet (the fake gateway) opens.
@@ -69,11 +76,13 @@ class _LivePayments implements PaymentRepository {
 void main() {
   late FakePaymentGateway gateway;
   late AuthBloc auth;
+  late _FakePlans plans;
 
   setUp(() {
     gateway = FakePaymentGateway();
+    plans = _FakePlans();
     sl
-      ..registerSingleton<PlusRepository>(_FakePlans())
+      ..registerSingleton<PlusRepository>(plans)
       ..registerSingleton<PaymentRepository>(_LivePayments())
       ..registerSingleton<PaymentGateway>(gateway)
       ..registerLazySingleton(
@@ -123,7 +132,7 @@ void main() {
     await pump(tester);
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Rasa Plus'), findsOneWidget);
+    expect(find.text('Relaxxify Plus'), findsOneWidget);
     expect(find.text(en.fromPrice), findsOneWidget);
     for (final perk in en.perks) {
       expect(find.text(perk), findsOneWidget);
@@ -133,7 +142,7 @@ void main() {
     expect(find.text(en.perMonth('₹33')), findsOneWidget);
 
     await subscribe(tester, en.subscribe);
-    expect(gateway.lastCheckout.description, 'Rasa Plus monthly');
+    expect(gateway.lastCheckout.description, 'Relaxxify Plus monthly');
     expect(find.text(en.activated), findsOneWidget);
     expect(find.text(en.isActive), findsOneWidget);
   });
@@ -146,7 +155,7 @@ void main() {
     await pump(tester, strings: AppStrings.hinglish);
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Rasa Plus'), findsOneWidget);
+    expect(find.text('Relaxxify Plus'), findsOneWidget);
     expect(find.text(hi.fromPrice), findsOneWidget);
     expect(find.text(hi.cancelAnyTime), findsOneWidget);
     for (final perk in hi.perks) {
@@ -158,4 +167,44 @@ void main() {
     expect(find.text(AppStrings.hinglish.payments.cancelled), findsOneWidget);
     expect(find.text(hi.subscribe), findsOneWidget);
   });
+
+  testWidgets('plans did not load: says so, and a retry brings them', (
+    tester,
+  ) async {
+    plans.failure = NetworkFailure();
+    await pump(tester);
+    expect(find.text(AppStrings.english.common.noInternet), findsOneWidget);
+    expect(find.text(AppStrings.english.plus.subscribe), findsNothing);
+
+    plans.failure = null;
+    await tester.tap(find.byTooltip(AppStrings.english.common.retry));
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 50));
+    expect(find.text('Rasa Plus — Yearly'), findsOneWidget);
+    expect(find.text(AppStrings.english.plus.subscribe), findsOneWidget);
+  });
+
+  test('the saving on a plan is real and never rounded up', () {
+    PlusPlan plan(int price, int days) =>
+        PlusPlan(plan: '', priceMinor: price, days: days, label: '');
+    final all = [plan(900, 7), plan(4900, 30), plan(39900, 365)];
+    expect([for (final p in all) plusSaving(p, all)], [0, 0, 33]);
+    expect(plusSaving(plan(4900, 30), [plan(4900, 30)]), 0);
+  });
+
+  testWidgets('a tap picks a plan and the bar shows its price', (tester) async {
+    await pump(tester);
+    await tester.pump(const Duration(seconds: 2));
+    final en = AppStrings.english.plus;
+    expect(find.text(en.saving(33)), findsOneWidget);
+    await tester.ensureVisible(find.text('Rasa Plus — Yearly'));
+    await tester.tap(find.text('Rasa Plus — Yearly'));
+    await tester.pumpAndSettle();
+    expect(find.text('₹399'), findsNWidgets(2), reason: 'the plan and the bar');
+  });
+
+  lookTest(
+    'plus_page',
+    () => BlocProvider.value(value: auth, child: const PlusPage()),
+  );
 }

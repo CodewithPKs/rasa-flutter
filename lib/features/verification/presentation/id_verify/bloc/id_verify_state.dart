@@ -22,9 +22,14 @@ class IdVerifyState extends Equatable {
   final Failure? failure;
 
   static final _last4 = RegExp(r'^[A-Za-z0-9]{4}$');
+  static final _digits4 = RegExp(r'^\d{4}$');
+
+  /// An Aadhaar number is digits only; other IDs may end in letters.
+  bool get last4Ok =>
+      (docType == IdDocType.aadhaarMasked ? _digits4 : _last4).hasMatch(last4);
 
   bool get canSubmit =>
-      !busy && docType != null && photoPath != null && _last4.hasMatch(last4);
+      !busy && docType != null && photoPath != null && last4Ok;
 
   IdVerifyState copyWith({
     IdVerifyStatus? status,

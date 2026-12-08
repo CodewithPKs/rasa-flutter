@@ -5,7 +5,11 @@ sealed class ChatsEvent {
 }
 
 class ChatsRequested extends ChatsEvent {
-  const ChatsRequested();
+  const ChatsRequested({this.quiet = false});
+
+  /// Nobody asked for it (a chat was closed, the tab came back): don't
+  /// mention it when it fails.
+  final bool quiet;
 }
 
 class LikeBackPressed extends ChatsEvent {

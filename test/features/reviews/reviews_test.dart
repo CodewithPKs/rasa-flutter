@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rasa/core/app/api/api_response.dart';
@@ -23,6 +25,7 @@ import 'package:rasa/features/reviews/presentation/widgets/review_tile.dart';
 
 import '../../helpers/fake_networking.dart';
 import '../../helpers/fake_reviews.dart';
+import '../../helpers/preview.dart';
 
 SuccessResponse _ok(Object data) => SuccessResponse(
   successMessage: '',
@@ -419,5 +422,51 @@ void main() {
       await tester.pump();
       expect(find.text(words.starMeaning(4)), findsOneWidget);
     });
+
+    for (final (name, theme) in [
+      ('light', AppTheme.light),
+      ('dark', AppTheme.dark),
+    ]) {
+      testWidgets('the page and the rate sheet fit a small phone: $name', (
+        tester,
+      ) async {
+        usePhone(tester, width: 360);
+        await preparePreview(tester);
+        await tester.pumpWidget(
+          MaterialApp(
+            theme: theme,
+            debugShowCheckedModeBanner: false,
+            builder: (context, child) => MediaQuery(
+              data: MediaQuery.of(
+                context,
+              ).copyWith(textScaler: const TextScaler.linear(1.3)),
+              child: child!,
+            ),
+            home: const ReviewsPage(place: ReviewPlace.spa, id: 's1'),
+          ),
+        );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 50));
+        await shoot(tester, 'reviews_page_$name');
+        expect(tester.takeException(), isNull);
+
+        unawaited(
+          RateSheet.show(
+            tester.element(find.byType(ReviewsPage)),
+            target: ReviewTarget.spaVisit,
+            id: 'b1',
+            title: 'How was The Banyan House Spa?',
+            subtitle: 'Swedish Massage · Tue, 1 Dec',
+          ),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.byKey(const Key('rate_star_4')));
+        await tester.pump();
+        await tester.tap(find.byKey(const Key('rate_tag_clean')));
+        await tester.pumpAndSettle();
+        await shoot(tester, 'reviews_rate_$name');
+        expect(tester.takeException(), isNull);
+      });
+    }
   });
 }

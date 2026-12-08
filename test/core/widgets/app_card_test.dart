@@ -13,17 +13,25 @@ void main() {
     );
   }
 
-  BoxDecoration decorationOf(WidgetTester tester) {
-    final container = tester.widget<Container>(
-      find
-          .descendant(
-            of: find.byType(AppCard),
-            matching: find.byType(Container),
-          )
-          .first,
-    );
-    return container.decoration! as BoxDecoration;
-  }
+  Material surfaceOf(WidgetTester tester) => tester.widget<Material>(
+    find
+        .descendant(of: find.byType(AppCard), matching: find.byType(Material))
+        .first,
+  );
+
+  Color outlineOf(WidgetTester tester) =>
+      (surfaceOf(tester).shape! as RoundedRectangleBorder).side.color;
+
+  EdgeInsetsGeometry paddingOf(WidgetTester tester) => tester
+      .widget<Padding>(
+        find
+            .descendant(
+              of: find.byType(AppCard),
+              matching: find.byType(Padding),
+            )
+            .first,
+      )
+      .padding;
 
   testWidgets('shows its child on the theme surface with the default '
       'padding', (tester) async {
@@ -31,18 +39,10 @@ void main() {
 
     expect(find.text('Joined'), findsOneWidget);
     expect(
-      decorationOf(tester).color,
+      surfaceOf(tester).color,
       AppTheme.dark.colorScheme.surfaceContainerLow,
     );
-    final padding = tester.widget<Container>(
-      find
-          .descendant(
-            of: find.byType(AppCard),
-            matching: find.byType(Container),
-          )
-          .first,
-    );
-    expect(padding.padding, const EdgeInsets.all(20));
+    expect(paddingOf(tester), const EdgeInsets.all(20));
   });
 
   testWidgets('padding: zero lets rows reach the edges', (tester) async {
@@ -64,19 +64,7 @@ void main() {
     );
 
     expect(find.byType(Divider), findsOneWidget);
-    expect(
-      tester
-          .widget<Container>(
-            find
-                .descendant(
-                  of: find.byType(AppCard),
-                  matching: find.byType(Container),
-                )
-                .first,
-          )
-          .padding,
-      EdgeInsets.zero,
-    );
+    expect(paddingOf(tester), EdgeInsets.zero);
   });
 
   testWidgets('a title opens the card with a tappable header row', (
@@ -116,11 +104,20 @@ void main() {
       const AppCard(accent: accent, child: Text('Cancelled')),
     );
 
-    final border = decorationOf(tester).border! as Border;
-    expect(border.top.color, accent.withValues(alpha: 0.4));
+    expect(outlineOf(tester), accent.withValues(alpha: 0.4));
     expect(
       find.byWidgetPredicate((w) => w is ColoredBox && w.color == accent),
       findsOneWidget,
     );
+  });
+
+  testWidgets('onTap makes the whole card tappable', (tester) async {
+    var taps = 0;
+    await pumpCard(
+      tester,
+      AppCard(onTap: () => taps++, child: const Text('Open')),
+    );
+    await tester.tap(find.byType(AppCard));
+    expect(taps, 1);
   });
 }

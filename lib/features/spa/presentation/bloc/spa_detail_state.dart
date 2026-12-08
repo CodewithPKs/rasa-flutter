@@ -41,7 +41,25 @@ class SpaDetailState extends Equatable {
   final int notificationId;
   final List<DateTime> days;
 
-  bool get canBook => slot != null && booking != BookingStage.processing;
+  /// The chosen service; null while loading or when the spa lists none.
+  SpaService? get service {
+    final services = detail?.services ?? const <SpaService>[];
+    return services.isEmpty
+        ? null
+        : services[serviceIndex.clamp(0, services.length - 1)];
+  }
+
+  /// Whether the chosen service can be done at the customer's home.
+  bool get homeVisitOffered =>
+      (detail?.spa.homeVisitAvailable ?? false) &&
+      (service?.homeVisitAvailable ?? false);
+
+  /// A time is picked and its price is on screen.
+  bool get canBook =>
+      slot != null &&
+      quote != null &&
+      !quoteLoading &&
+      booking != BookingStage.processing;
 
   SpaDetailState copyWith({
     SpaDetailStatus? status,

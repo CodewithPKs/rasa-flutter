@@ -14,6 +14,8 @@ import 'package:rasa/features/language/presentation/bloc/language_bloc.dart';
 import 'package:rasa/features/language/presentation/widgets/language_sheet.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../profile/look.dart';
+
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -147,4 +149,21 @@ void main() {
     expect(find.text('App language'), findsNothing);
     expect(local.read(), AppLanguage.hinglish);
   });
+
+  lookTest(
+    'language_sheet',
+    () => Scaffold(
+      body: Builder(
+        builder: (context) => TextButton(
+          onPressed: () => LanguageSheet.show(context),
+          child: const Text('open'),
+        ),
+      ),
+    ),
+    wrap: (app) => BlocProvider(create: (_) => newBloc(), child: app),
+    act: (tester, _) async {
+      await tester.tap(find.text('open'));
+      await settle(tester);
+    },
+  );
 }

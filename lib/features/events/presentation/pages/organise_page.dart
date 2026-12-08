@@ -1,19 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/widgets/mela/mela_button.dart';
-import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/widgets/buttons/primary_button.dart';
+import 'package:rasa/core/widgets/page_header.dart';
+import 'package:rasa/core/widgets/sticky_action_bar.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
-import 'package:rasa/features/location/domain/entities/user_location.dart';
-import 'package:rasa/features/location/presentation/widgets/city_list.dart';
-import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 import 'package:rasa/features/payments/presentation/utils/payment_failure_message.dart';
 
-import '../../domain/usecases/events_usecases.dart';
 import '../bloc/organiser_bloc.dart';
+import '../widgets/organise_form.dart';
+import '../widgets/organiser_pass.dart';
+import 'package:rasa/core/widgets/app_skeleton.dart';
+import 'package:rasa/core/widgets/motion/reveal.dart';
 
 class OrganisePage extends StatelessWidget {
   const OrganisePage({super.key});
@@ -27,365 +27,102 @@ class OrganisePage extends StatelessWidget {
   }
 }
 
-class _OrganiseView extends StatefulWidget {
+class _OrganiseView extends StatelessWidget {
   const _OrganiseView();
-  @override
-  State<_OrganiseView> createState() => _OrganiseViewState();
-}
 
-class _OrganiseViewState extends State<_OrganiseView> {
-  final _title = TextEditingController();
-  final _venue = TextEditingController();
-  final _price = TextEditingController(text: '299');
-  final _capacity = TextEditingController(text: '40');
-  // Defaults to where the organiser is browsing; any live city can be picked.
-  late String _city = () {
-    final c = context.read<LocationBloc>().state.city;
-    return cityNamed(c) != null ? c : kRasaCities.first.name;
-  }();
-  DateTime? _when;
-
-  @override
-  void dispose() {
-    _title.dispose();
-    _venue.dispose();
-    _price.dispose();
-    _capacity.dispose();
-    super.dispose();
-  }
-
-  Future<void> _pickWhen() async {
-    final now = DateTime.now();
-    final d = await showDatePicker(
-      context: context,
-      firstDate: now,
-      lastDate: now.add(const Duration(days: 120)),
-      initialDate: now.add(const Duration(days: 1)),
-    );
-    if (d == null || !mounted) return;
-    final t = await showTimePicker(
-      context: context,
-      initialTime: const TimeOfDay(hour: 19, minute: 0),
-    );
-    if (t == null) return;
-    setState(() => _when = DateTime(d.year, d.month, d.day, t.hour, t.minute));
-  }
-
-  void _submit(BuildContext context) {
-    final price = int.tryParse(_price.text.trim()) ?? -1;
-    final cap = int.tryParse(_capacity.text.trim()) ?? -1;
-    if (_title.text.trim().isEmpty ||
-        _venue.text.trim().isEmpty ||
-        _when == null ||
-        price < 0 ||
-        cap < 1) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(context.l10n.events.fillEverything)),
-      );
-      return;
-    }
-    // Organisers don't drop a map pin: the event sits at the city centre.
-    final city = cityNamed(_city) ?? kRasaCities.first;
-    final coords = [city.lng, city.lat];
-    context.read<OrganiserBloc>().add(
-      OrganiserEventSubmitted(
-        CreateEventParams(
-          title: _title.text.trim(),
-          venue: _venue.text.trim(),
-          city: _city,
-          lng: coords[0].toDouble(),
-          lat: coords[1].toDouble(),
-          startAtIso: _when!.toUtc().toIso8601String(),
-          priceMinor: price * 100,
-          capacity: cap,
+  void _onOutcome(BuildContext context, OrganiserState state) {
+    final words = context.l10n.events;
+    final messenger = ScaffoldMessenger.of(context);
+    if (state.created) {
+      messenger.showSnackBar(SnackBar(content: Text(words.published)));
+      Navigator.of(context).maybePop();
+    } else if (state.failure != null) {
+      messenger.showSnackBar(
+        SnackBar(
+          content: Text(paymentFailureMessage(state.failure!, context.l10n)),
         ),
-      ),
-    );
+      );
+    } else if (state.isOrganiser) {
+      messenger.showSnackBar(SnackBar(content: Text(words.passActive)));
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final words = context.l10n.events;
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        iconTheme: const IconThemeData(color: AppColors.fg),
-        title: Text(
-          words.organiseTitle,
-          style: const TextStyle(
-            color: AppColors.fg,
-            fontWeight: FontWeight.w700,
+      body: Column(
+        children: [
+          PageHeader(
+            title: context.l10n.events.organiseTitle,
+            onBack: () => Navigator.of(context).maybePop(),
           ),
-        ),
-      ),
-      body: MelaBackground(
-        child: BlocConsumer<OrganiserBloc, OrganiserState>(
-          listenWhen: (a, b) => a.tick != b.tick,
-          listener: (context, state) {
-            if (state.created) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(words.published)));
-              Navigator.of(context).maybePop();
-            } else if (state.failure != null) {
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    paymentFailureMessage(state.failure!, context.l10n),
-                  ),
-                ),
-              );
-            } else if (state.isOrganiser) {
-              ScaffoldMessenger.of(
-                context,
-              ).showSnackBar(SnackBar(content: Text(words.passActive)));
-            }
-          },
-          builder: (context, state) {
-            if (state.status != OrganiserStatus.ready) {
-              return const Center(
-                child: CircularProgressIndicator(color: AppColors.accent),
-              );
-            }
-            return state.isOrganiser
-                ? _form(context, state)
-                : _gate(context, state);
-          },
-        ),
+          Expanded(
+            child: BlocConsumer<OrganiserBloc, OrganiserState>(
+              listenWhen: (a, b) => a.tick != b.tick,
+              listener: _onOutcome,
+              builder: (context, state) {
+                if (state.status != OrganiserStatus.ready) {
+                  return const AppSkeleton(child: _PassOffer(becoming: false));
+                }
+                return state.isOrganiser
+                    ? OrganiseForm(creating: state.creating)
+                    : _PassOffer(becoming: state.becoming);
+              },
+            ),
+          ),
+        ],
       ),
     );
   }
+}
 
-  Widget _gate(BuildContext context, OrganiserState state) {
+/// What the ₹9 pass is and what it gives, with one way to buy it.
+class _PassOffer extends StatelessWidget {
+  const _PassOffer({required this.becoming});
+
+  final bool becoming;
+
+  @override
+  Widget build(BuildContext context) {
     final words = context.l10n.events;
+    final theme = Theme.of(context);
     final contact = context.read<AuthBloc>().state.user?.phone;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
+    return Column(
       children: [
-        Container(
-          padding: const EdgeInsets.all(20),
-          decoration: BoxDecoration(
-            gradient: const LinearGradient(
-              colors: [AppColors.pink, Color(0xFF7B1E3C)],
+        Expanded(
+          child: ListView(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.page,
+              AppSpace.sm,
+              AppSpace.page,
+              AppSpace.xxl,
             ),
-            borderRadius: BorderRadius.circular(20),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Icon(
-                Icons.celebration_rounded,
-                color: Colors.white,
-                size: 30,
+              const Reveal(child: OrganiserPassCard()),
+              const SizedBox(height: AppSpace.page),
+              Reveal(
+                order: 1,
+                child: Text(words.passBody, style: theme.textTheme.bodyMedium),
               ),
-              const SizedBox(height: 8),
-              Text(
-                words.passTitle,
-                style: const TextStyle(
-                  color: Colors.white,
-                  fontSize: 22,
-                  fontWeight: FontWeight.w800,
-                ),
-              ),
-              Text(
-                words.passBody,
-                style: TextStyle(
-                  color: Colors.white.withValues(alpha: 0.9),
-                  height: 1.4,
-                ),
-              ),
+              const SizedBox(height: AppSpace.page),
+              OrganiserPerks(perks: words.passPerks),
             ],
           ),
         ),
-        const SizedBox(height: 16),
-        MelaCard(
-          padding: const EdgeInsets.all(14),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              for (final f in words.passPerks)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 5),
-                  child: Row(
-                    children: [
-                      const Icon(
-                        Icons.check_rounded,
-                        size: 16,
-                        color: AppColors.accent,
-                      ),
-                      const SizedBox(width: 8),
-                      Expanded(
-                        child: Text(
-                          f,
-                          style: const TextStyle(color: AppColors.fg),
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-            ],
-          ),
-        ),
-        const SizedBox(height: 20),
-        MelaButton(
-          label: words.becomeOrganiser,
-          isLoading: state.becoming,
-          onPressed: () => context.read<OrganiserBloc>().add(
-            OrganiserBecomePressed(
-              contact: contact == null ? null : '+$contact',
-              paymentDescription: words.organiserPassPaymentDescription,
+        StickyActionBar(
+          action: PrimaryButton(
+            key: const Key('organise_becomeOrganiser'),
+            label: words.becomeOrganiser,
+            isLoading: becoming,
+            onPressed: () => context.read<OrganiserBloc>().add(
+              OrganiserBecomePressed(
+                contact: contact == null ? null : '+$contact',
+                paymentDescription: words.organiserPassPaymentDescription,
+              ),
             ),
           ),
         ),
       ],
     );
   }
-
-  Widget _form(BuildContext context, OrganiserState state) {
-    final words = context.l10n.events;
-    return ListView(
-      padding: const EdgeInsets.fromLTRB(18, 20, 18, 24),
-      children: [
-        _label(words.eventTitle),
-        _field(_title, words.eventTitleHint),
-        const SizedBox(height: 16),
-        _label(words.venue),
-        _field(_venue, words.venueHint),
-        const SizedBox(height: 16),
-        _label(words.city),
-        const SizedBox(height: 6),
-        GestureDetector(
-          key: const Key('organise_city'),
-          onTap: () async {
-            final picked = await showCityPicker(context, current: _city);
-            if (picked != null) setState(() => _city = picked.name);
-          },
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0x12FFFFFF),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.line),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.location_city_rounded,
-                  color: AppColors.accent,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    _city,
-                    style: const TextStyle(
-                      color: AppColors.fg,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                ),
-                const Icon(Icons.expand_more_rounded, color: AppColors.muted),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        _label(words.when),
-        const SizedBox(height: 6),
-        GestureDetector(
-          onTap: _pickWhen,
-          child: Container(
-            padding: const EdgeInsets.all(16),
-            decoration: BoxDecoration(
-              color: const Color(0x12FFFFFF),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: AppColors.line),
-            ),
-            child: Row(
-              children: [
-                const Icon(
-                  Icons.event_rounded,
-                  color: AppColors.muted,
-                  size: 20,
-                ),
-                const SizedBox(width: 10),
-                Text(
-                  _when == null
-                      ? words.pickDateTime
-                      : DateFormat('d MMM, h:mm a').format(_when!),
-                  style: TextStyle(
-                    color: _when == null ? AppColors.muted : AppColors.fg,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ],
-            ),
-          ),
-        ),
-        const SizedBox(height: 16),
-        Row(
-          children: [
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _label(words.ticketPrice),
-                  _field(_price, '299', number: true),
-                ],
-              ),
-            ),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _label(words.capacity),
-                  _field(_capacity, '40', number: true),
-                ],
-              ),
-            ),
-          ],
-        ),
-        const SizedBox(height: 28),
-        MelaButton(
-          label: words.publish,
-          isLoading: state.creating,
-          onPressed: () => _submit(context),
-        ),
-      ],
-    );
-  }
-
-  Widget _label(String t) => Text(
-    t.toUpperCase(),
-    style: const TextStyle(
-      color: AppColors.muted,
-      fontSize: 12,
-      fontWeight: FontWeight.w700,
-      letterSpacing: 0.8,
-    ),
-  );
-
-  Widget _field(TextEditingController c, String hint, {bool number = false}) =>
-      Padding(
-        padding: const EdgeInsets.only(top: 6),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 2),
-          decoration: BoxDecoration(
-            color: const Color(0x12FFFFFF),
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: AppColors.line),
-          ),
-          child: TextField(
-            controller: c,
-            keyboardType: number ? TextInputType.number : TextInputType.text,
-            style: const TextStyle(color: AppColors.fg),
-            decoration: InputDecoration(
-              border: InputBorder.none,
-              hintText: hint,
-              hintStyle: const TextStyle(color: AppColors.muted),
-            ),
-          ),
-        ),
-      );
 }

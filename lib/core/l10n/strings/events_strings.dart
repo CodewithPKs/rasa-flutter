@@ -11,23 +11,29 @@ class EventsStrings extends LocalizedStrings {
 
   // ── Events list ────────────────────────────────────────────────────────
 
-  String get title => pick(en: 'Party scene 🎉', hinglish: 'Party scene 🎉');
+  String get title => pick(en: 'Party scene', hinglish: 'Party scene');
 
   String get intro => pick(
     en:
         'Meetups and parties at licensed venues. Photo ID is checked at the '
-        'door — safe vibes only 🛡️',
+        'door.',
     hinglish:
         'Licensed venues pe meetups aur parties. Entry pe photo ID check hota '
-        'hai — safe vibes only 🛡️',
+        'hai.',
   );
 
   String get hostYourOwn =>
-      pick(en: 'Host your own event 🎤', hinglish: 'Apna event host kar 🎤');
+      pick(en: 'Host your own event', hinglish: 'Apna event host karo');
 
   String get hostForNine => pick(
     en: 'Become an organiser for just ₹9 — anyone can host',
-    hinglish: 'Sirf ₹9 mein organiser ban — koi bhi host kar sakta hai',
+    hinglish: 'Sirf ₹9 mein organiser bano — koi bhi host kar sakta hai',
+  );
+
+  /// Runs across the page between the first event and the rest.
+  String get ribbon => pick(
+    en: 'Dress up. Show up. Stay late.',
+    hinglish: 'Saj-dhaj ke aao. Der tak ruko.',
   );
 
   /// The city chip that shows events in every city.
@@ -35,16 +41,20 @@ class EventsStrings extends LocalizedStrings {
 
   /// The events list (or Home's party rail) didn't load.
   String get listLoadFailed =>
-      pick(en: 'Couldn’t load events 😵', hinglish: 'Events load nahi hue 😵');
+      pick(en: 'Couldn’t load events', hinglish: 'Events load nahi hue');
 
-  String get noneAnywhere => pick(
-    en: 'No events yet 😴 — be the first to host one!',
-    hinglish: 'Abhi koi event nahi 😴 — pehla tu hi host kar de!',
-  );
+  String get noneAnywhere =>
+      pick(en: 'No events yet', hinglish: 'Abhi koi event nahi');
 
   String noneIn(String city) => pick(
-    en: 'No events in $city yet 😴 — be the first to host one!',
-    hinglish: '$city mein abhi koi event nahi 😴 — pehla tu hi host kar de!',
+    en: 'No events in $city yet',
+    hinglish: '$city mein abhi koi event nahi',
+  );
+
+  /// Under an empty list.
+  String get beFirstToHost => pick(
+    en: 'Be the first to host one. An organiser pass is just ₹9.',
+    hinglish: 'Pehla event tum host karo. Organiser pass sirf ₹9 ka hai.',
   );
 
   /// How many tickets are sold.
@@ -58,10 +68,18 @@ class EventsStrings extends LocalizedStrings {
 
   String get free => pick(en: 'Free', hinglish: 'Free');
 
+  /// Only when few are left.
   String spotsLeft(int count) => pick(
-    en: '🔥 Only $count spot${count == 1 ? '' : 's'} left',
-    hinglish: '🔥 Sirf $count spots bache',
+    en: 'Only $count spot${count == 1 ? '' : 's'} left',
+    hinglish: 'Sirf $count spot${count == 1 ? '' : 's'} bache',
   );
+
+  String spotsRemaining(int count) => pick(
+    en: '$count spot${count == 1 ? '' : 's'} left',
+    hinglish: '$count spot${count == 1 ? '' : 's'} bache',
+  );
+
+  String get soldOut => pick(en: 'Sold out', hinglish: 'Sold out');
 
   // ── Event page ─────────────────────────────────────────────────────────
 
@@ -91,12 +109,34 @@ class EventsStrings extends LocalizedStrings {
     hinglish: 'Jinhone ise on kiya hai, unhe dekho',
   );
 
-  /// Section title (shown in capitals).
   String get houseRules => pick(en: 'House rules', hinglish: 'House rules');
 
   String ticketCount(int count) => pick(
     en: '$count ticket${count == 1 ? '' : 's'}',
     hinglish: '$count ticket',
+  );
+
+  // Choosing how many tickets.
+  String get tickets => pick(en: 'Tickets', hinglish: 'Tickets');
+  String ticketsFor(int people) => pick(
+    en: 'For $people ${people == 1 ? 'person' : 'people'}',
+    hinglish: '$people ${people == 1 ? 'insaan' : 'logon'} ke liye',
+  );
+  String maxTickets(int max) => pick(
+    en: 'Up to $max in one booking',
+    hinglish: 'Ek booking mein $max tak',
+  );
+  String get fewerTickets =>
+      pick(en: 'Fewer tickets', hinglish: 'Ticket kam karo');
+  String get moreTickets => pick(en: 'More tickets', hinglish: 'Ticket badhao');
+
+  String get share =>
+      pick(en: 'Share this event', hinglish: 'Ye event share karo');
+
+  /// What the share sheet sends: "Garba night — Sat 5 Jan, 7:30 PM, …".
+  String shareText(String title, String when, String place) => pick(
+    en: '$title — $when, $place. I found it on Relaxxify.',
+    hinglish: '$title — $when, $place. Relaxxify pe mila.',
   );
 
   String get book => pick(en: 'Book', hinglish: 'Book karo');
@@ -108,8 +148,8 @@ class EventsStrings extends LocalizedStrings {
 
   /// What the payment sheet says a ticket payment is for.
   String ticketPaymentDescription(String ticketCode) => pick(
-    en: 'Rasa event ticket $ticketCode',
-    hinglish: 'Rasa event ticket $ticketCode',
+    en: 'Relaxxify event ticket $ticketCode',
+    hinglish: 'Relaxxify event ticket $ticketCode',
   );
 
   // ── Organiser pass (₹9 for 30 days) ────────────────────────────────────
@@ -125,13 +165,17 @@ class EventsStrings extends LocalizedStrings {
   String get passBody => pick(
     en:
         'The ₹9 organiser pass is valid for 30 days. Create and publish '
-        'events, set your own ticket price, and sell tickets to the Rasa '
+        'events, set your own ticket price, and sell tickets to the Relaxxify '
         'community.',
     hinglish:
         '₹9 ka organiser pass 30 din tak chalta hai. Events banao aur publish '
-        'karo, ticket ki price khud set karo, aur Rasa community ko tickets '
+        'karo, ticket ki price khud set karo, aur Relaxxify community ko tickets '
         'becho.',
   );
+
+  /// On the pass itself: its price and how long it lasts.
+  String get passPrice => pick(en: '₹9', hinglish: '₹9');
+  String get passLength => pick(en: '30 days', hinglish: '30 din');
 
   /// What the pass gives.
   List<String> get passPerks => [
@@ -158,8 +202,8 @@ class EventsStrings extends LocalizedStrings {
 
   /// What the payment sheet says the pass payment is for.
   String get organiserPassPaymentDescription => pick(
-    en: 'Rasa event organiser pass',
-    hinglish: 'Rasa event organiser pass',
+    en: 'Relaxxify event organiser pass',
+    hinglish: 'Relaxxify event organiser pass',
   );
 
   /// The pass is paid for and active.
@@ -170,7 +214,17 @@ class EventsStrings extends LocalizedStrings {
 
   // ── New event form ─────────────────────────────────────────────────────
 
-  // Field labels (shown in capitals).
+  // The form's steps; the third is [tickets].
+  String get stepWhat =>
+      pick(en: 'What are you hosting?', hinglish: 'Kya host kar rahe ho?');
+  String get stepWhereWhen =>
+      pick(en: 'Where and when', hinglish: 'Kahan aur kab');
+
+  /// The ticket at the top of the form, which fills in as you type.
+  String get yourEventHere =>
+      pick(en: 'Your night, your name', hinglish: 'Tumhari raat, tumhara naam');
+
+  // Field labels.
   String get eventTitle => pick(en: 'Event title', hinglish: 'Event ka naam');
   String get venue => pick(en: 'Venue', hinglish: 'Venue');
   String get city => pick(en: 'City', hinglish: 'Shehar');
@@ -215,6 +269,9 @@ class EventsStrings extends LocalizedStrings {
     en: 'Only people who also turn this on can see you',
     hinglish: 'Sirf wahi log tumhe dekh sakte hain jo ise on karte hain',
   );
+
+  String get nobodyVisibleTitle =>
+      pick(en: 'Just you for now', hinglish: 'Abhi sirf tum ho');
 
   String get nobodyVisible => pick(
     en: 'No one else is visible here yet. Check back during the event.',

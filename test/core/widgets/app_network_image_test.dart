@@ -69,4 +69,30 @@ void main() {
     expect(image.width, 40);
     expect(image.height, 40);
   });
+
+  testWidgets('beside words in an IntrinsicHeight it is as tall as they are', (
+    tester,
+  ) async {
+    await tester.pumpWidget(
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const Center(
+          child: IntrinsicHeight(
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                SizedBox(
+                  width: 60,
+                  child: AppNetworkImage(url: 'https://cdn.example.com/a.jpg'),
+                ),
+                SizedBox(width: 60, height: 90),
+              ],
+            ),
+          ),
+        ),
+      ),
+    );
+    expect(tester.takeException(), isNull);
+    expect(tester.getSize(find.byType(AppNetworkImage)), const Size(60, 90));
+  });
 }

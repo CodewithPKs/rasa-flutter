@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/widgets/fire_tile.dart';
 import 'package:intl/intl.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/l10n/strings/reviews_strings.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/theme/app_theme.dart';
-import 'package:rasa/core/widgets/mela/art_image.dart';
-import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/widgets/app_card.dart';
+import 'package:rasa/core/widgets/chips/info_chip.dart';
+import 'package:rasa/core/widgets/name_plate.dart';
+import 'package:rasa/core/widgets/photo_card.dart';
 
 import '../../domain/entities/review_entities.dart';
-import 'stars.dart';
 
 /// The words for a tag [slug] from [target]'s list (null: any list), in the
 /// app language; the slug itself when that list doesn't have it.
@@ -18,15 +19,19 @@ String reviewTagWords(
   ReviewTarget? target,
 ) => isKnownReviewTag(slug, target: target) ? words.tag(slug) : slug;
 
-/// One review: who, when, stars, tags, words, and the spa's reply.
+/// One review: who, when, stars, words, tags, and the spa's reply.
 class ReviewTile extends StatelessWidget {
   const ReviewTile({
     super.key,
     required this.review,
     this.target,
     this.replyLabel,
+    this.framed = false,
   });
   final Review review;
+
+  /// On a card of its own, for a list of them.
+  final bool framed;
 
   /// Picks the tag words; null searches every list.
   final ReviewTarget? target;
@@ -38,84 +43,92 @@ class ReviewTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final words = context.l10n.reviews;
+    final theme = Theme.of(context);
+    final muted = theme.textTheme.bodySmall?.copyWith(
+      color: theme.colorScheme.onSurfaceVariant,
+    );
     final when = review.publishedAt ?? review.createdAt;
     final name = review.authorName.isEmpty
         ? words.unnamedAuthor
         : review.authorName;
-    return Column(
+    final body = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           children: [
-            MelaAvatar(
-              initial: name[0].toUpperCase(),
-              size: 34,
-              seed: name.length,
+            ClipOval(
+              child: SizedBox.square(
+                dimension: 44,
+                child: NamePlate(name: name, scale: 0.55),
+              ),
             ),
-            const SizedBox(width: 10),
+            const SizedBox(width: AppSpace.md),
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
-                    name,
-                    style: const TextStyle(
-                      color: AppColors.fg,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
+                  Text(name, style: theme.textTheme.titleMedium),
                   if (when != null)
-                    Text(
-                      DateFormat('d MMM yyyy').format(when),
-                      style: MelaText.muted(context, size: 11),
-                    ),
+                    Text(DateFormat('d MMM yyyy').format(when), style: muted),
                 ],
               ),
             ),
-            StarRating(value: review.rating.toDouble()),
+            const SizedBox(width: AppSpace.sm),
+            Semantics(
+              label: words.ratingOutOfFive(review.rating.toDouble()),
+              excludeSemantics: true,
+              child: PhotoTag(
+                label: '${review.rating}',
+                icon: Icons.star_rounded,
+                hot: true,
+              ),
+            ),
           ],
         ),
+        if (review.comment.isNotEmpty) ...[
+          const SizedBox(height: AppSpace.md),
+          Text(review.comment, style: theme.textTheme.bodyLarge),
+        ],
         if (review.tags.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: AppSpace.md),
           Wrap(
             spacing: 6,
             runSpacing: 6,
             children: [
               for (final t in review.tags)
-                MelaPill(
+                InfoChip(
                   label: reviewTagWords(words, t, target),
-                  tone: PillTone.leaf,
+                  tone: InfoChipTone.accent,
                 ),
             ],
           ),
         ],
-        if (review.comment.isNotEmpty) ...[
-          const SizedBox(height: 8),
-          Text(
-            review.comment,
-            style: const TextStyle(color: AppColors.fg, height: 1.4),
-          ),
-        ],
         if (review.ownerReply.isNotEmpty) ...[
-          const SizedBox(height: 8),
+          const SizedBox(height: 14),
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.all(10),
+            padding: const EdgeInsets.all(AppSpace.md),
             decoration: BoxDecoration(
-              color: AppColors.surface2,
-              borderRadius: BorderRadius.circular(12),
+              color: theme.colorScheme.surfaceContainerHigh,
+              borderRadius: AppRadius.mdAll,
             ),
-            child: Column(
+            child: Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  replyLabel ?? words.replyFromSpa,
-                  style: MelaText.muted(context, size: 11),
-                ),
-                const SizedBox(height: 2),
-                Text(
-                  review.ownerReply,
-                  style: const TextStyle(color: AppColors.fg, height: 1.35),
+                const FireTile(icon: Icons.reply_rounded, size: 30),
+                const SizedBox(width: AppSpace.md),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        replyLabel ?? words.replyFromSpa,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                      const SizedBox(height: 2),
+                      Text(review.ownerReply, style: muted),
+                    ],
+                  ),
                 ),
               ],
             ),
@@ -123,105 +136,8 @@ class ReviewTile extends StatelessWidget {
         ],
       ],
     );
-  }
-}
-
-/// The big number, stars, count, star bars and what people mention most.
-class ReviewSummaryCard extends StatelessWidget {
-  const ReviewSummaryCard({
-    super.key,
-    required this.summary,
-    this.target,
-    this.showBars = true,
-  });
-  final ReviewSummary summary;
-  final ReviewTarget? target;
-  final bool showBars;
-
-  @override
-  Widget build(BuildContext context) {
-    final words = context.l10n.reviews;
-    final most = summary.stars.fold<int>(0, (a, b) => a > b ? a : b);
-    return MelaCard(
-      key: const Key('reviews_summary'),
-      padding: const EdgeInsets.all(14),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Column(
-                children: [
-                  Text(
-                    summary.avg.toStringAsFixed(1),
-                    style: MelaText.h1(context),
-                  ),
-                  StarRating(value: summary.avg),
-                  const SizedBox(height: 2),
-                  Text(
-                    words.reviewCount(summary.count),
-                    style: MelaText.muted(context, size: 11),
-                  ),
-                ],
-              ),
-              if (showBars) ...[
-                const SizedBox(width: 18),
-                Expanded(
-                  child: Column(
-                    children: [
-                      for (var n = 5; n >= 1; n--)
-                        Padding(
-                          padding: const EdgeInsets.symmetric(vertical: 2),
-                          child: Row(
-                            children: [
-                              SizedBox(
-                                width: 14,
-                                child: Text(
-                                  '$n',
-                                  style: MelaText.muted(context, size: 11),
-                                ),
-                              ),
-                              const SizedBox(width: 6),
-                              Expanded(
-                                child: ClipRRect(
-                                  borderRadius: BorderRadius.circular(4),
-                                  child: LinearProgressIndicator(
-                                    value: most == 0
-                                        ? 0
-                                        : summary.stars[n - 1] / most,
-                                    minHeight: 6,
-                                    backgroundColor: AppColors.surface2,
-                                    color: AppColors.star,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          ),
-          if (summary.topTags.isNotEmpty) ...[
-            const SizedBox(height: 10),
-            Wrap(
-              spacing: 6,
-              runSpacing: 6,
-              children: [
-                for (final t in summary.topTags)
-                  MelaPill(
-                    label:
-                        '${reviewTagWords(words, t.tag, target)} · ${t.count}',
-                    tone: PillTone.gold,
-                  ),
-              ],
-            ),
-          ],
-        ],
-      ),
-    );
+    return framed
+        ? AppCard(padding: const EdgeInsets.all(AppSpace.lg), child: body)
+        : body;
   }
 }

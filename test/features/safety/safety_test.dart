@@ -1,5 +1,7 @@
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:rasa/core/widgets/buttons/primary_button.dart';
 import 'package:rasa/core/app/failure.dart';
 import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/l10n/app_strings.dart';
@@ -21,6 +23,7 @@ import 'package:rasa/features/safety/presentation/trusted_contacts/pages/trusted
 import 'package:rasa/features/safety/presentation/utils/safety_failure_message.dart';
 
 import '../../helpers/fake_safety.dart';
+import '../profile/look.dart';
 
 void main() {
   group('models round-trip', () {
@@ -77,7 +80,7 @@ void main() {
     test('the SOS text carries the map link, or asks for a call without', () {
       final words = AppStrings.english.safety;
       const url = 'https://maps.google.com/?q=23.259900,77.412600';
-      expect(words.sosMessage(url), startsWith('SOS from Rasa'));
+      expect(words.sosMessage(url), startsWith('SOS from Relaxxify'));
       expect(words.sosMessage(url), contains(url));
       expect(words.sosMessage(null), contains('could not share my location'));
       expect(AppStrings.hinglish.safety.sosMessage(url), contains(url));
@@ -164,7 +167,10 @@ void main() {
         bloc.add(const SosCallTapped('112'));
         await Future<void>.delayed(Duration.zero);
         expect(actions.texts.single, '919876543210|$message');
-        expect(actions.texts.single, startsWith('919876543210|SOS from Rasa'));
+        expect(
+          actions.texts.single,
+          startsWith('919876543210|SOS from Relaxxify'),
+        );
         expect(actions.calls.single, '112');
 
         bloc.add(SosWhatsAppTapped(s.receipt!.contacts.single, message));
@@ -350,6 +356,46 @@ void main() {
       );
     });
 
+    testWidgets('SOS opens once held for 2 seconds, never on a tap', (
+      tester,
+    ) async {
+      await pump(tester, const SafetyCenterPage());
+      final center = tester.getCenter(
+        find.byKey(const Key('safety_sosButton')),
+      );
+
+      var gesture = await tester.startGesture(center);
+      await tester.pump(const Duration(milliseconds: 1900));
+      await gesture.up();
+      await tester.pump(const Duration(seconds: 2));
+      expect(find.byKey(const Key('sos_panel')), findsNothing);
+      expect(repo.sosSent, isEmpty);
+
+      gesture = await tester.startGesture(center);
+      // A press inside a list counts from 100 ms (`kPressTimeout`).
+      await tester.pump(kPressTimeout);
+      await tester.pump(const Duration(seconds: 2));
+      await tester.pump(const Duration(milliseconds: 1));
+      await tester.pump(const Duration(milliseconds: 1));
+      // Open while the finger is still down.
+      expect(find.byKey(const Key('sos_panel')), findsOneWidget);
+      await gesture.up();
+    });
+
+    testWidgets('calling 112 is one tap, before and after holding SOS', (
+      tester,
+    ) async {
+      await pump(tester, const SafetyCenterPage());
+      await tester.tap(find.byKey(const Key('safety_call112')));
+      await tester.pump();
+      expect(actions.calls, ['112']);
+
+      await holdSos(tester);
+      await tester.tap(find.byKey(const Key('sos_call112')));
+      await tester.pump();
+      expect(actions.calls, ['112', '112']);
+    });
+
     testWidgets('safety center in Hinglish: words and the SOS text', (
       tester,
     ) async {
@@ -363,7 +409,11 @@ void main() {
       expect(find.text(words.centerTitle), findsOneWidget);
       expect(find.text(words.blockedPeople), findsOneWidget);
       expect(find.text(words.sosHowItWorks), findsOneWidget);
-      expect(find.text(words.tips.first), findsOneWidget);
+      final firstTip = find.text(words.tips.first);
+      await tester.scrollUntilVisible(firstTip, 200);
+      expect(firstTip, findsOneWidget);
+      await tester.drag(find.byType(ListView), const Offset(0, 2000));
+      await tester.pump();
 
       await holdSos(tester);
       expect(tester.takeException(), isNull);
@@ -389,6 +439,33 @@ void main() {
       expect(find.byKey(const Key('trusted_add')), findsOneWidget);
     });
 
+    testWidgets('a trusted contact needs a real number', (tester) async {
+      await pump(tester, const TrustedContactsPage());
+      final invalid = find.text(AppStrings.english.common.phoneInvalid);
+      final fields = find.byType(EditableText);
+      PrimaryButton save() =>
+          tester.widget(find.byKey(const Key('trusted_save')));
+
+      // The first person's name, then their number.
+      await tester.enterText(fields.at(1), '12345abc');
+      await tester.pump();
+      expect(save().onPressed, isNull);
+      await tester.showKeyboard(fields.at(0));
+      await tester.pump();
+      expect(invalid, findsOneWidget);
+
+      await tester.enterText(fields.at(1), '098765 43210');
+      await tester.pump();
+      expect(
+        tester.widget<EditableText>(fields.at(1)).controller.text,
+        '9876543210',
+      );
+      expect(save().onPressed, isNotNull);
+      await tester.showKeyboard(fields.at(0));
+      await tester.pump();
+      expect(invalid, findsNothing);
+    });
+
     testWidgets('blocked people lists who you blocked', (tester) async {
       await pump(tester, const BlockedUsersPage());
       expect(tester.takeException(), isNull);
@@ -397,7 +474,7 @@ void main() {
       expect(find.text(AppStrings.english.safety.unblock), findsOneWidget);
     });
 
-    testWidgets('blocked people: someone with no name is a "Rasa user"', (
+    testWidgets('blocked people: someone with no name is a "Relaxxify user"', (
       tester,
     ) async {
       repo.blockedPeople = const [BlockedUser(userId: 'u7', name: '')];
@@ -483,5 +560,52 @@ void main() {
       await tester.pump();
       expect(find.text(words.dangerCall112), findsOneWidget);
     });
+
+    testWidgets('blocked people: nobody blocked', (tester) async {
+      repo.blockedPeople = const [];
+      await pump(tester, const BlockedUsersPage());
+      expect(find.text(AppStrings.english.safety.noneBlocked), findsOneWidget);
+    });
+
+    lookTest('safety_center', SafetyCenterPage.new);
+    lookTest(
+      'safety_sos',
+      SafetyCenterPage.new,
+      act: (tester, _) => holdSos(tester),
+    );
+    lookTest(
+      'safety_holding',
+      SafetyCenterPage.new,
+      act: (tester, _) async {
+        await tester.startGesture(
+          tester.getCenter(find.byKey(const Key('safety_sosButton'))),
+        );
+        await tester.pump(const Duration(milliseconds: 200));
+        await tester.pump(const Duration(milliseconds: 1300));
+        expect(find.byKey(const Key('sos_panel')), findsNothing);
+      },
+    );
+    lookTest('safety_contacts', TrustedContactsPage.new);
+    lookTest('safety_blocked', BlockedUsersPage.new);
+    for (final step in ['menu', 'report', 'block']) {
+      lookTest(
+        'safety_$step',
+        () => sheetOpener((_) {}),
+        act: (tester, _) async {
+          await tester.tap(find.text('open'));
+          await settle(tester);
+          if (step == 'menu') return;
+          await tester.tap(
+            find.byKey(
+              Key(step == 'report' ? 'safety_menuReport' : 'safety_menuBlock'),
+            ),
+          );
+          await settle(tester);
+          if (step == 'block') return;
+          await tester.tap(find.byKey(const Key('report_reason_harassment')));
+          await settle(tester);
+        },
+      );
+    }
   });
 }

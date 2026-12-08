@@ -209,7 +209,7 @@ void main() {
     );
     expect(find.text(hi.callTeleManas), findsOneWidget);
     expect(find.text(hi.call112), findsOneWidget);
-    expect(find.text(hi.privacyNote), findsOneWidget);
+    expect(find.text(hi.aiLabel), findsOneWidget);
     expect(find.text(words.crisisBody), findsNothing);
 
     await tester.tap(find.byKey(const Key('dost_call_14416')));
@@ -217,6 +217,11 @@ void main() {
     await tester.tap(find.byKey(const Key('dost_call_112')));
     await tester.pump();
     expect(actions.calls, ['14416', '112']);
+
+    // The privacy line opens the chat, above the card.
+    await tester.drag(find.byType(ListView), const Offset(0, 400));
+    await tester.pumpAndSettle();
+    expect(find.text(hi.privacyNote), findsOneWidget);
   });
 
   testWidgets('the daily limit: banner, Plus line, input off, text kept', (

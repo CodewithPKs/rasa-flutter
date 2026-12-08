@@ -1,43 +1,133 @@
+import 'dart:math';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/widgets/art/heat_art.dart';
+import 'package:rasa/core/widgets/empty_state.dart';
+import 'package:rasa/core/widgets/motion/reveal.dart';
+import 'package:rasa/core/widgets/page_header.dart';
+import 'package:rasa/core/widgets/reload_widget.dart';
+import 'package:rasa/core/widgets/search/app_search_bar.dart';
 import 'package:rasa/core/widgets/secure_screen.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/theme/app_theme.dart';
-import 'package:rasa/core/widgets/mela/art_image.dart';
-import 'package:rasa/core/widgets/mela/mela_button.dart';
-import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
 
 import '../../domain/entities/dating_entities.dart';
 import '../bloc/chats_bloc.dart';
 import '../utils/dating_failure_message.dart';
+import '../widgets/chats_skeleton.dart';
+import '../widgets/conversation_tile.dart';
+import '../widgets/liker_sheet.dart';
+import '../widgets/portrait_strip.dart';
 import 'chat_page.dart';
 
+/// Messages: who likes me, new matches, then the conversations. A page of its
+/// own, or the Messages tab with [showBack] false.
 class DatingChatsPage extends StatelessWidget {
-  const DatingChatsPage({super.key});
+  const DatingChatsPage({
+    super.key,
+    this.showBack = true,
+    this.top,
+    this.active = true,
+    this.onDiscover,
+  });
+
+  final bool showBack;
+
+  /// Shown above the list in every state, e.g. the way in to Rasa Dost.
+  final Widget? top;
+
+  /// False while this is a tab that isn't showing: screenshots are then
+  /// allowed again. Turning true looks for new messages.
+  final bool active;
+
+  /// Offers Discover when there is nobody here yet.
+  final VoidCallback? onDiscover;
 
   @override
   Widget build(BuildContext context) {
     return BlocProvider(
       create: (_) => sl<ChatsBloc>()..add(const ChatsRequested()),
-      child: const SecureScreen(child: _ChatsView()),
+      child: SecureScreen(
+        active: active,
+        child: _ChatsView(
+          showBack: showBack,
+          top: top,
+          active: active,
+          onDiscover: onDiscover,
+        ),
+      ),
     );
   }
 }
 
-class _ChatsView extends StatelessWidget {
-  const _ChatsView();
+class _ChatsView extends StatefulWidget {
+  const _ChatsView({
+    required this.showBack,
+    required this.top,
+    required this.active,
+    required this.onDiscover,
+  });
 
-  void _openChat(BuildContext context, MatchSummary m) {
+  final bool showBack;
+  final Widget? top;
+  final bool active;
+  final VoidCallback? onDiscover;
+
+  @override
+  State<_ChatsView> createState() => _ChatsViewState();
+}
+
+class _ChatsViewState extends State<_ChatsView> {
+  /// From this many chats on, a search box is worth its space.
+  static const _searchFrom = 5;
+  static const _arriving = 6;
+
+  String _query = '';
+
+  @override
+  void didUpdateWidget(_ChatsView old) {
+    super.didUpdateWidget(old);
+    if (widget.active && !old.active) {
+      context.read<ChatsBloc>().add(const ChatsRequested(quiet: true));
+    }
+  }
+
+  Future<void> _openChat(MatchSummary m) async {
     final convo = m.conversationId;
     if (convo == null) return;
-    Navigator.of(context).push(
-      MaterialPageRoute(
+    final bloc = context.read<ChatsBloc>();
+    await Navigator.of(context).push(
+      MaterialPageRoute<void>(
         builder: (_) => DatingChatPage(
           conversationId: convo,
           title: m.name,
           otherUserId: m.otherUserId,
+          photo: m.photo,
+        ),
+      ),
+    );
+    // What was read or written there shows here.
+    if (!bloc.isClosed) bloc.add(const ChatsRequested(quiet: true));
+  }
+
+  Future<void> _refresh() async {
+    final bloc = context.read<ChatsBloc>()..add(const ChatsRequested());
+    await bloc.stream.firstWhere(
+      (s) => !s.refreshing,
+      orElse: () => bloc.state,
+    );
+  }
+
+  void _showFailure(BuildContext context, ChatsState state) {
+    final failure = state.failure;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          failure == null
+              ? context.l10n.dating.couldNotSend
+              : datingFailureMessage(failure, context.l10n),
         ),
       ),
     );
@@ -51,344 +141,241 @@ class _ChatsView extends StatelessWidget {
         BlocListener<ChatsBloc, ChatsState>(
           listenWhen: (a, b) =>
               a.openChatTick != b.openChatTick && b.openChat != null,
-          listener: (context, state) => _openChat(context, state.openChat!),
+          listener: (_, state) => _openChat(state.openChat!),
         ),
         BlocListener<ChatsBloc, ChatsState>(
           listenWhen: (a, b) => a.noticeTick != b.noticeTick,
-          listener: (context, state) {
-            final failure = state.failure;
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  failure == null
-                      ? words.couldNotSend
-                      : datingFailureMessage(failure, context.l10n),
-                ),
-              ),
-            );
-          },
+          listener: _showFailure,
         ),
       ],
       child: Scaffold(
-        backgroundColor: AppColors.bg,
-        appBar: AppBar(
-          backgroundColor: AppColors.surface,
-          iconTheme: const IconThemeData(color: AppColors.fg),
-          title: Text(
-            words.chatsTitle,
-            style: const TextStyle(
-              color: AppColors.fg,
-              fontWeight: FontWeight.w700,
+        // As a tab it lies on the shell's aura.
+        backgroundColor: widget.showBack
+            ? null
+            : Theme.of(context).colorScheme.surface.withValues(alpha: 0),
+        body: Column(
+          children: [
+            if (widget.showBack)
+              PageHeader(
+                title: words.chatsTitle,
+                onBack: () => Navigator.of(context).maybePop(),
+              ),
+            Expanded(
+              child: SafeArea(
+                top: !widget.showBack,
+                bottom: false,
+                child: RefreshIndicator(
+                  onRefresh: _refresh,
+                  child: BlocBuilder<ChatsBloc, ChatsState>(builder: _scroll),
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _scroll(BuildContext context, ChatsState state) {
+    final top = widget.top;
+    return CustomScrollView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      keyboardDismissBehavior: ScrollViewKeyboardDismissBehavior.onDrag,
+      slivers: [
+        if (!widget.showBack)
+          SliverPadding(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.page,
+              AppSpace.sm,
+              AppSpace.page,
+              AppSpace.md,
+            ),
+            sliver: SliverToBoxAdapter(
+              child: Semantics(
+                header: true,
+                child: Text(
+                  context.l10n.dating.chatsTitle,
+                  style: Theme.of(context).textTheme.displayMedium,
+                ),
+              ),
             ),
           ),
-        ),
-        body: MelaBackground(
-          child: BlocBuilder<ChatsBloc, ChatsState>(
-            builder: (context, state) {
-              if (state.status == ChatsStatus.loading ||
-                  state.status == ChatsStatus.initial) {
-                return const Center(
-                  child: CircularProgressIndicator(color: AppColors.accent),
-                );
-              }
-              if (state.status == ChatsStatus.failure) {
-                final failure = state.failure;
-                return Center(
-                  child: Text(
-                    failure == null
-                        ? words.chatsLoadFailed
-                        : datingFailureMessage(failure, context.l10n),
-                    style: MelaText.muted(context),
-                  ),
-                );
-              }
-              if (state.matches.isEmpty &&
-                  state.conversations.isEmpty &&
-                  state.likedMe.isEmpty) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      words.noMatchesYet,
-                      textAlign: TextAlign.center,
-                      style: MelaText.muted(context),
-                    ),
-                  ),
-                );
-              }
-              return RefreshIndicator(
-                color: AppColors.accent,
-                onRefresh: () async =>
-                    context.read<ChatsBloc>().add(const ChatsRequested()),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
-                  children: [
-                    if (state.likedMe.isNotEmpty) ...[
-                      _likesYou(context, state.likedMe),
-                      const SizedBox(height: 20),
-                    ],
-                    if (state.matches.isNotEmpty) ...[
-                      Text(
-                        words.newMatches,
-                        style: MelaText.muted(context, size: 12),
-                      ),
-                      const SizedBox(height: 10),
-                      SizedBox(
-                        height: 86,
-                        child: ListView.separated(
-                          scrollDirection: Axis.horizontal,
-                          itemCount: state.matches.length,
-                          separatorBuilder: (_, _) => const SizedBox(width: 14),
-                          itemBuilder: (_, i) {
-                            final m = state.matches[i];
-                            return GestureDetector(
-                              onTap: () => _openChat(context, m),
-                              child: Column(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  MelaAvatar(
-                                    url: m.photo,
-                                    initial: m.name.isEmpty ? '?' : m.name[0],
-                                    size: 60,
-                                    seed: i,
-                                  ),
-                                  const SizedBox(height: 4),
-                                  Text(
-                                    m.name,
-                                    style: const TextStyle(
-                                      color: AppColors.fg,
-                                      fontSize: 12,
-                                    ),
-                                  ),
-                                ],
-                              ),
-                            );
-                          },
-                        ),
-                      ),
-                      const SizedBox(height: 20),
-                    ],
-                    MelaCard(
-                      child: Column(
-                        children: [
-                          for (
-                            var i = 0;
-                            i < state.conversations.length;
-                            i++
-                          ) ...[
-                            if (i != 0)
-                              const Divider(height: 1, color: AppColors.line),
-                            _conversationRow(context, state, i),
-                          ],
-                          if (state.conversations.isEmpty)
-                            Padding(
-                              padding: const EdgeInsets.all(16),
-                              child: Text(
-                                words.noConversationsYet,
-                                style: MelaText.muted(context),
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              );
-            },
+        if (top != null)
+          SliverPadding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.page),
+            sliver: SliverToBoxAdapter(child: top),
           ),
-        ),
-      ),
-    );
-  }
-
-  Widget _conversationRow(BuildContext context, ChatsState state, int i) {
-    final c = state.conversations[i];
-    final m = state.matchFor(c.id);
-    final words = context.l10n.dating;
-    final name = m?.name ?? words.chatFallbackName;
-    return ListTile(
-      key: Key('chats_row_${c.id}'),
-      onTap: () => _openChat(
-        context,
-        m ?? MatchSummary(id: '', conversationId: c.id, name: name),
-      ),
-      leading: MelaAvatar(
-        url: m?.photo,
-        initial: name.isEmpty ? '?' : name[0],
-        size: 44,
-        seed: i,
-      ),
-      title: Text(
-        name,
-        style: const TextStyle(
-          color: AppColors.fg,
-          fontWeight: FontWeight.w700,
-        ),
-      ),
-      subtitle: Text(
-        c.lastText.isEmpty ? words.sayHi : c.lastText,
-        maxLines: 1,
-        overflow: TextOverflow.ellipsis,
-        style: MelaText.muted(context, size: 12),
-      ),
-      trailing: c.unread > 0
-          ? MelaPill(label: words.newBadge, tone: PillTone.rose)
-          : null,
-    );
-  }
-
-  Widget _likesYou(BuildContext context, List<DiscoverProfile> people) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          context.l10n.dating.likesYou(people.length),
-          style: MelaText.muted(context, size: 12),
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 96,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            itemCount: people.length,
-            separatorBuilder: (_, _) => const SizedBox(width: 14),
-            itemBuilder: (_, i) {
-              final p = people[i];
-              return GestureDetector(
-                key: Key('likesYou_${p.userId}'),
-                onTap: () => _LikerSheet.show(context, p),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Stack(
-                      children: [
-                        MelaAvatar(
-                          url: p.firstPhoto,
-                          initial: p.name.isEmpty ? '?' : p.name[0],
-                          size: 64,
-                          seed: i,
-                        ),
-                        if (p.superLike)
-                          const Positioned(
-                            right: 0,
-                            bottom: 0,
-                            child: Icon(
-                              Icons.star_rounded,
-                              color: AppColors.accent,
-                              size: 20,
-                            ),
-                          ),
-                      ],
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      p.name,
-                      style: const TextStyle(color: AppColors.fg, fontSize: 12),
-                    ),
-                  ],
-                ),
-              );
-            },
+        ..._content(context, state),
+        SliverToBoxAdapter(
+          child: SizedBox(
+            height: widget.showBack
+                ? AppSpace.xl + MediaQuery.viewPaddingOf(context).bottom
+                : AppSpace.tabBottom,
           ),
         ),
       ],
     );
   }
-}
 
-/// A person from "Likes you": like back (it's a match at once) or pass.
-class _LikerSheet extends StatelessWidget {
-  const _LikerSheet({required this.profile, required this.bloc});
-  final DiscoverProfile profile;
-  final ChatsBloc bloc;
-
-  static Future<void> show(BuildContext context, DiscoverProfile p) {
-    final bloc = context.read<ChatsBloc>();
-    return showModalBottomSheet<void>(
-      context: context,
-      useSafeArea: true,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: AppColors.surface,
-      builder: (_) => _LikerSheet(profile: p, bloc: bloc),
-    );
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    final p = profile;
+  List<Widget> _content(BuildContext context, ChatsState state) {
     final words = context.l10n.dating;
-    return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 24),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 280,
-            child: ClipRRect(
-              borderRadius: BorderRadius.circular(20),
-              child: ArtImage(
-                url: p.firstPhoto,
-                seed: p.name.length,
-                icon: Icons.person_rounded,
-                overlay: true,
+    switch (state.status) {
+      case ChatsStatus.initial || ChatsStatus.loading:
+        return const [SliverToBoxAdapter(child: ChatsSkeleton())];
+      case ChatsStatus.failure:
+        final failure = state.failure;
+        return [
+          SliverPadding(
+            padding: const EdgeInsets.only(top: AppSpace.section),
+            sliver: SliverToBoxAdapter(
+              child: ReloadWidget(
+                errorMessage: failure == null
+                    ? words.chatsLoadFailed
+                    : datingFailureMessage(failure, context.l10n),
+                onReload: () =>
+                    context.read<ChatsBloc>().add(const ChatsRequested()),
               ),
             ),
           ),
-          const SizedBox(height: 12),
-          Row(
-            children: [
-              Flexible(
-                child: Text(
-                  '${p.name}${p.age != null ? ', ${p.age}' : ''}',
-                  style: MelaText.h3(context),
-                ),
+        ];
+      case ChatsStatus.ready:
+        break;
+    }
+    if (state.matches.isEmpty &&
+        state.conversations.isEmpty &&
+        state.likedMe.isEmpty) {
+      return [
+        SliverToBoxAdapter(
+          child: EmptyState(
+            padding: const EdgeInsets.fromLTRB(
+              AppSpace.page,
+              AppSpace.sm,
+              AppSpace.page,
+              AppSpace.xl,
+            ),
+            art: HeatScene.kiss,
+            title: words.noMatchesYet,
+            message: words.noMatchesHint,
+            actionKey: const Key('chats_discover'),
+            actionLabel: widget.onDiscover == null ? null : words.openDiscover,
+            onAction: widget.onDiscover,
+          ),
+        ),
+      ];
+    }
+
+    String nameOf(DatingConversation c) =>
+        state.matchFor(c.id)?.name ?? words.chatFallbackName;
+    final canSearch = state.conversations.length >= _searchFrom;
+    final query = canSearch ? _query.trim().toLowerCase() : '';
+    final searching = query.isNotEmpty;
+    final rows = searching
+        ? [
+            for (final c in state.conversations)
+              if (nameOf(c).toLowerCase().contains(query)) c,
+          ]
+        : state.activeConversations;
+    final newMatches = state.newMatches;
+
+    Widget row(DatingConversation c) {
+      final name = nameOf(c);
+      final m = state.matchFor(c.id);
+      return ConversationTile(
+        key: Key('chats_row_${c.id}'),
+        name: name,
+        photo: m?.photo,
+        lastText: c.lastText,
+        unread: c.unread,
+        onTap: () => _openChat(
+          m ?? MatchSummary(id: '', conversationId: c.id, name: name),
+        ),
+      );
+    }
+
+    return [
+      if (canSearch)
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.page,
+            0,
+            AppSpace.page,
+            AppSpace.lg,
+          ),
+          sliver: SliverToBoxAdapter(
+            child: KeyedSubtree(
+              key: const Key('chats_search'),
+              child: AppSearchBar(
+                hintText: words.searchChats,
+                initialValue: _query,
+                onChanged: (q) => setState(() => _query = q),
               ),
-              if (p.verified) ...[
-                const SizedBox(width: 6),
-                const Icon(Icons.verified_rounded, color: AppColors.leaf),
-              ],
+            ),
+          ),
+        ),
+      if (!searching && state.likedMe.isNotEmpty)
+        SliverToBoxAdapter(
+          child: PortraitStrip(
+            title: words.likesYou(state.likedMe.length),
+            people: [
+              for (final p in state.likedMe)
+                Portrait(
+                  key: Key('likesYou_${p.userId}'),
+                  name: p.name,
+                  photo: p.firstPhoto,
+                  badge: p.superLike ? Icons.star_rounded : null,
+                  semanticsLabel: p.superLike
+                      ? words.superLikedYou(p.name)
+                      : null,
+                  onTap: () => LikerSheet.show(context, p),
+                ),
             ],
           ),
-          if (p.photosHidden)
-            Text(
-              words.photosOnlyAfterMatch(p.name),
-              style: MelaText.muted(context, size: 12),
+        ),
+      if (!searching && newMatches.isNotEmpty)
+        SliverToBoxAdapter(
+          child: PortraitStrip(
+            title: words.newMatches,
+            height: RingPortrait.heightFor(context),
+            people: [
+              for (final m in newMatches)
+                RingPortrait(
+                  key: Key('chats_match_${m.id}'),
+                  name: m.name,
+                  photo: m.photo,
+                  onTap: () => _openChat(m),
+                ),
+            ],
+          ),
+        ),
+      if (rows.isEmpty)
+        SliverPadding(
+          padding: const EdgeInsets.symmetric(
+            horizontal: AppSpace.page,
+            vertical: AppSpace.lg,
+          ),
+          sliver: SliverToBoxAdapter(
+            child: Text(
+              searching ? words.nobodyByThatName : words.noConversationsYet,
+              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                color: Theme.of(context).colorScheme.onSurfaceVariant,
+              ),
             ),
-          if (p.bio.isNotEmpty) ...[
-            const SizedBox(height: 6),
-            Text(p.bio, style: const TextStyle(color: AppColors.fg)),
+          ),
+        ),
+      // The first rows arrive one after the other and stay built, so they don't
+      // do it again on the way back up.
+      SliverToBoxAdapter(
+        child: Column(
+          children: [
+            for (final (i, c) in rows.take(_arriving).indexed)
+              Reveal(key: ValueKey(c.id), order: i, child: row(c)),
           ],
-          const SizedBox(height: 16),
-          Row(
-            children: [
-              Expanded(
-                child: MelaButton(
-                  key: const Key('liker_pass'),
-                  label: words.pass,
-                  style: MelaButtonStyle.line,
-                  onPressed: () {
-                    bloc.add(LikerPassed(p.userId));
-                    Navigator.of(context).pop();
-                  },
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: MelaButton(
-                  key: const Key('liker_like'),
-                  label: words.likeBack,
-                  onPressed: () {
-                    bloc.add(LikeBackPressed(p));
-                    Navigator.of(context).pop();
-                  },
-                ),
-              ),
-            ],
-          ),
-        ],
+        ),
       ),
-    );
+      SliverList.builder(
+        itemCount: max(0, rows.length - _arriving),
+        itemBuilder: (_, i) => row(rows[i + _arriving]),
+      ),
+    ];
   }
 }

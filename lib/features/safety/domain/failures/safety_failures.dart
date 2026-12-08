@@ -4,7 +4,7 @@ import 'package:rasa/core/app/failure.dart';
 class ContactsPermissionFailure extends Failure {
   ContactsPermissionFailure({
     super.message =
-        'Contacts permission is off. Allow it in Settings → Apps → Rasa → '
+        'Contacts permission is off. Allow it in Settings → Apps → Relaxxify → '
         'Permissions, then try again.',
   });
 }

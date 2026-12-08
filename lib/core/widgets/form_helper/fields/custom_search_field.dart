@@ -148,15 +148,6 @@ class _CustomSearchBarState extends State<CustomSearchBar> {
               : colorScheme.outline.withValues(alpha: 0.3),
           width: hasFocus ? 1.5 : 1,
         ),
-        boxShadow: hasFocus
-            ? [
-                BoxShadow(
-                  color: colorScheme.primary.withValues(alpha: 0.18),
-                  blurRadius: 14,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : null,
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(widget.borderRadius - 1),

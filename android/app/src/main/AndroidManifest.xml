@@ -6,7 +6,7 @@
     <!-- "Hide me from my contacts": numbers are sent once to be hashed, never stored. -->
     <uses-permission android:name="android.permission.READ_CONTACTS"/>
     <application
-        android:label="Rasa"
+        android:label="Relaxxify"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

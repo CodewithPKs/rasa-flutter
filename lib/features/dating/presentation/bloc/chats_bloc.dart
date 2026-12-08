@@ -70,19 +70,27 @@ class ChatsBloc extends Bloc<ChatsEvent, ChatsState> {
     await _swipe(SwipeParams(toUser: e.userId, type: 'pass'));
   }
 
+  /// The first load shows as loading; later ones keep the list on screen,
+  /// and a failed one leaves it as it was.
   Future<void> _onRequested(ChatsRequested e, Emitter<ChatsState> emit) async {
-    emit(state.copyWith(status: ChatsStatus.loading));
+    if (state.refreshing) return;
+    final first = state.status != ChatsStatus.ready;
+    emit(
+      state.copyWith(
+        status: first ? ChatsStatus.loading : null,
+        refreshing: true,
+      ),
+    );
     final matchesRes = await _getMatches(const NoParams());
     final convosRes = await _getConversations(const NoParams());
     final likedRes = await _getLikedMe(const NoParams());
-    final matches = matchesRes.getOrElse((_) => const []);
-    final convos = convosRes.getOrElse((_) => const []);
-    final liked = likedRes.getOrElse((_) => const []);
     if (matchesRes.isLeft() && convosRes.isLeft()) {
       emit(
         state.copyWith(
-          status: ChatsStatus.failure,
+          status: first ? ChatsStatus.failure : null,
           failure: () => matchesRes.getLeft().toNullable(),
+          noticeTick: first || e.quiet ? null : state.noticeTick + 1,
+          refreshing: false,
         ),
       );
       return;
@@ -90,9 +98,10 @@ class ChatsBloc extends Bloc<ChatsEvent, ChatsState> {
     emit(
       state.copyWith(
         status: ChatsStatus.ready,
-        matches: matches,
-        conversations: convos,
-        likedMe: liked,
+        matches: matchesRes.getOrElse((_) => state.matches),
+        conversations: convosRes.getOrElse((_) => state.conversations),
+        likedMe: likedRes.getOrElse((_) => state.likedMe),
+        refreshing: false,
       ),
     );
   }

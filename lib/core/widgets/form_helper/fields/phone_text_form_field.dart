@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:intl_phone_field/countries.dart' show countries;
 import 'package:intl_phone_field/intl_phone_field.dart';
+import 'package:rasa/core/utils/input_rules.dart';
 
 import '../decorator/field_decorator.dart';
 
@@ -24,7 +25,7 @@ class PhoneTextFormField extends StatefulWidget {
   /// Only used when [lockCountryCode] is true.
   final IconData? prefixIcon;
 
-  /// Only used when [lockCountryCode] is true; defaults to digits only.
+  /// Defaults to digits only.
   final List<TextInputFormatter>? inputFormatters;
 
   /// Only used when [lockCountryCode] is true.
@@ -55,6 +56,17 @@ class PhoneTextFormField extends StatefulWidget {
 
 class _PhoneTextFormFieldState extends State<PhoneTextFormField> {
   late final TextEditingController _controller;
+
+  /// Set by the country picker; null is still the initial country.
+  String? _dialCode;
+
+  /// Only digits, and an Indian number pasted with +91 or 0 loses it.
+  List<TextInputFormatter> get _formatters => [
+    (_dialCode ?? ((widget.initialCountryCode ?? 'IN') == 'IN' ? '91' : '')) ==
+            '91'
+        ? InputRules.indianPhone
+        : InputRules.digits,
+  ];
 
   @override
   void initState() {
@@ -115,6 +127,7 @@ class _PhoneTextFormFieldState extends State<PhoneTextFormField> {
               initialCountryCode: widget.initialCountryCode,
               autovalidateMode: AutovalidateMode.disabled,
               enabled: !widget.readOnly,
+              inputFormatters: widget.inputFormatters ?? _formatters,
               dropdownTextStyle: TextStyle(
                 fontSize: 16,
                 fontWeight: FontWeight.w600,
@@ -133,6 +146,7 @@ class _PhoneTextFormFieldState extends State<PhoneTextFormField> {
                 field.didChange(phone.number);
               },
               onCountryChanged: (value) {
+                setState(() => _dialCode = value.dialCode);
                 if (widget.onCountryChanged != null) {
                   widget.onCountryChanged!(value.dialCode);
                 }
@@ -184,8 +198,7 @@ class _PhoneTextFormFieldState extends State<PhoneTextFormField> {
       keyboardType: TextInputType.phone,
       maxLength: country.maxLength,
       autofillHints: widget.autofillHints,
-      inputFormatters:
-          widget.inputFormatters ?? [FilteringTextInputFormatter.digitsOnly],
+      inputFormatters: widget.inputFormatters ?? _formatters,
       cursorColor: Theme.of(context).colorScheme.primary,
       style: TextStyle(fontSize: 16, color: colors.onSurface),
       decoration:

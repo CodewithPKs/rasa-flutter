@@ -1,5 +1,10 @@
 import 'package:cached_network_image/cached_network_image.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/rendering.dart';
+
+import '../theme/app_tones.dart';
+import 'art/heat_pattern.dart';
 
 /// The app's only way to show an image from a URL.
 ///
@@ -16,6 +21,8 @@ class AppNetworkImage extends StatelessWidget {
     this.placeholderIcon = Icons.image_outlined,
     this.width,
     this.height,
+    this.placeholder,
+    this.alignment = Alignment.center,
   });
 
   final String? url;
@@ -24,33 +31,64 @@ class AppNetworkImage extends StatelessWidget {
   final double? width;
   final double? height;
 
+  /// Replaces the icon placeholder, e.g. with a person's initial.
+  final Widget? placeholder;
+
+  /// Which part of the photo stays in view when it is cropped.
+  final Alignment alignment;
+
+  /// Lets tests and design previews show a bundled photo for every URL.
+  @visibleForTesting
+  static ImageProvider Function(String url)? debugProvider;
+
   static const Duration _fadeIn = Duration(milliseconds: 200);
   static const Duration _fadeOut = Duration(milliseconds: 100);
 
   @override
   Widget build(BuildContext context) {
     final url = this.url;
-    if (url == null || url.isEmpty) {
-      return _Placeholder(icon: placeholderIcon, width: width, height: height);
+    final empty =
+        placeholder ??
+        _Placeholder(icon: placeholderIcon, width: width, height: height);
+    if (url == null || url.trim().isEmpty) {
+      return empty;
     }
 
-    return LayoutBuilder(
-      builder: (context, constraints) => CachedNetworkImage(
-        imageUrl: url,
-        fit: fit,
+    final debugProvider = AppNetworkImage.debugProvider;
+    if (kDebugMode && debugProvider != null) {
+      return _Box(
         width: width,
         height: height,
-        memCacheWidth: _decodeWidth(
-          context,
-          width ?? constraints.maxWidth,
-          height ?? constraints.maxHeight,
+        child: Image(
+          image: debugProvider(url),
+          fit: fit,
+          width: width,
+          height: height,
+          alignment: alignment,
         ),
-        fadeInDuration: _fadeIn,
-        fadeOutDuration: _fadeOut,
-        placeholder: (context, _) =>
-            _Placeholder(icon: placeholderIcon, width: width, height: height),
-        errorWidget: (context, _, _) =>
-            _Placeholder(icon: placeholderIcon, width: width, height: height),
+      );
+    }
+
+    return _Box(
+      width: width,
+      height: height,
+      child: LayoutBuilder(
+        builder: (context, constraints) => CachedNetworkImage(
+          imageUrl: url,
+          fit: fit,
+          width: width,
+          height: height,
+          memCacheWidth: _decodeWidth(
+            context,
+            width ?? constraints.maxWidth,
+            height ?? constraints.maxHeight,
+          ),
+          fadeInDuration: _fadeIn,
+          fadeOutDuration: _fadeOut,
+          alignment: alignment,
+          placeholder: (_, _) => empty,
+          errorWidget: (_, _, _) => empty,
+        ),
       ),
     );
   }
@@ -66,6 +104,48 @@ class AppNetworkImage extends StatelessWidget {
   }
 }
 
+/// Answers for the photo when a parent such as `IntrinsicHeight` asks how
+/// large it wants to be: a `LayoutBuilder` cannot, and fails. A photo fills
+/// the box the words beside it make.
+class _Box extends SingleChildRenderObjectWidget {
+  const _Box({this.width, this.height, required super.child});
+
+  final double? width;
+  final double? height;
+
+  @override
+  _RenderBox createRenderObject(BuildContext context) =>
+      _RenderBox(width ?? 0, height ?? 0);
+
+  @override
+  void updateRenderObject(BuildContext context, _RenderBox box) {
+    if (box.wide == (width ?? 0) && box.high == (height ?? 0)) return;
+    box
+      ..wide = width ?? 0
+      ..high = height ?? 0
+      ..markNeedsLayout();
+  }
+}
+
+class _RenderBox extends RenderProxyBox {
+  _RenderBox(this.wide, this.high);
+
+  double wide;
+  double high;
+
+  @override
+  double computeMinIntrinsicWidth(double height) => wide;
+
+  @override
+  double computeMaxIntrinsicWidth(double height) => wide;
+
+  @override
+  double computeMinIntrinsicHeight(double width) => high;
+
+  @override
+  double computeMaxIntrinsicHeight(double width) => high;
+}
+
 class _Placeholder extends StatelessWidget {
   const _Placeholder({required this.icon, this.width, this.height});
 
@@ -75,19 +155,36 @@ class _Placeholder extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
+    final art = AppTones.of(context).art;
 
     return SizedBox(
       width: width,
       height: height,
-      child: ColoredBox(
-        color: colors.surfaceContainerHigh,
-        child: Center(
-          child: Icon(
-            icon,
-            size: 36,
-            color: colors.onSurfaceVariant.withValues(alpha: 0.5),
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+            colors: [art.wine, art.night],
           ),
+        ),
+        child: Stack(
+          fit: StackFit.passthrough,
+          children: [
+            Positioned.fill(
+              child: HeatPattern(
+                color: art.pink.withValues(alpha: 0.22),
+                focus: Alignment.center,
+              ),
+            ),
+            Center(
+              child: Icon(
+                icon,
+                size: 28,
+                color: art.champagne.withValues(alpha: 0.8),
+              ),
+            ),
+          ],
         ),
       ),
     );

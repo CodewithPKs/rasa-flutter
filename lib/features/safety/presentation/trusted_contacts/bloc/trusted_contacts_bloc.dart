@@ -2,6 +2,7 @@ import 'package:equatable/equatable.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/app/failure.dart';
 import 'package:rasa/core/usecases/usecase.dart';
+import 'package:rasa/core/utils/input_rules.dart';
 
 import '../../../domain/entities/safety_entities.dart';
 import '../../../domain/usecases/safety_usecases.dart';

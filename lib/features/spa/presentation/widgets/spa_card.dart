@@ -1,160 +1,165 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/widgets/art/deco_pattern.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/widgets/mela/art_image.dart';
-import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/theme/app_tones.dart';
+import 'package:rasa/core/widgets/photo_card.dart';
+import 'package:rasa/features/saved/presentation/widgets/save_button.dart';
 
 import '../../domain/entities/spa.dart';
+import '../utils/spa_format.dart';
 
 String _km(Spa s) =>
     s.distanceKm == null ? '' : ' · ${s.distanceKm!.toStringAsFixed(1)} km';
 
-Widget _rating(BuildContext context, Spa s) => Row(
-  mainAxisSize: MainAxisSize.min,
-  children: [
-    const Icon(Icons.star_rounded, size: 15, color: AppColors.star),
-    const SizedBox(width: 3),
-    Text(
-      s.ratingAvg > 0
-          ? s.ratingAvg.toStringAsFixed(1)
-          : context.l10n.spa.ratingNew,
-      style: const TextStyle(
-        fontWeight: FontWeight.w700,
-        fontSize: 13,
-        color: AppColors.fg,
-      ),
-    ),
-  ],
-);
-
-/// Horizontal "spa near you" card (prototype `.spa-c`).
+/// A spa in a horizontal rail: a tall photo with its words on it. Fills the
+/// height its parent gives it.
 class SpaMiniCard extends StatelessWidget {
-  const SpaMiniCard({super.key, required this.spa, this.onTap, this.seed = 0});
+  const SpaMiniCard({
+    super.key,
+    required this.spa,
+    this.onTap,
+    this.width = 184,
+    this.seed = 0,
+  });
+
   final Spa spa;
   final VoidCallback? onTap;
+  final double width;
+
+  /// No longer used: the placeholder looks the same for every spa.
   final int seed;
 
   @override
-  Widget build(BuildContext context) {
-    return SizedBox(
-      width: 230,
-      child: MelaCard(
-        onTap: onTap,
-        clip: true,
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            ArtImage(
-              url: spa.firstPhoto,
-              seed: seed,
-              icon: Icons.spa_rounded,
-              height: 128,
-            ),
-            Padding(
-              padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    spa.name,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontWeight: FontWeight.w700,
-                      color: AppColors.fg,
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
-                    '${spa.area}${_km(spa)}',
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      fontSize: 12,
-                      color: AppColors.muted,
-                    ),
-                  ),
-                  const SizedBox(height: 6),
-                  _rating(context, spa),
-                ],
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
+  Widget build(BuildContext context) => SizedBox(
+    width: width,
+    child: PhotoCard(
+      url: spa.firstPhoto,
+      title: spa.name,
+      caption: '${spa.area}${_km(spa)}',
+      placeholder: const _NoPhoto(),
+      topLeft: _RatingTag(spa: spa),
+      topRight: SaveButton(place: savedSpa(spa)),
+      onTap: onTap,
+    ),
+  );
 }
 
-/// Full-width spa row (prototype spa list item).
+/// A spa in the list: a wide photo with its name, where it is, its rating and
+/// what Rasa checked, all on it.
 class SpaListCard extends StatelessWidget {
-  const SpaListCard({super.key, required this.spa, this.onTap, this.seed = 0});
+  const SpaListCard({
+    super.key,
+    required this.spa,
+    this.onTap,
+    this.aspectRatio = 1.4,
+    this.seed = 0,
+  });
+
   final Spa spa;
   final VoidCallback? onTap;
+
+  /// Of the card.
+  final double aspectRatio;
+
+  /// No longer used: the placeholder looks the same for every spa.
   final int seed;
 
   @override
   Widget build(BuildContext context) {
     final words = context.l10n.spa;
-    return MelaCard(
-      onTap: onTap,
-      padding: const EdgeInsets.all(12),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
+    return AspectRatio(
+      aspectRatio: aspectRatio,
+      child: PhotoCard(
+        large: true,
+        url: spa.firstPhoto,
+        title: spa.name,
+        caption:
+            '${spa.area}${_km(spa)} · ${words.reviewCount(spa.ratingCount)}',
+        placeholder: const _NoPhoto(),
+        topLeft: _RatingTag(spa: spa),
+        topRight: SaveButton(place: savedSpa(spa)),
+        onTap: onTap,
+        footer: spa.licenceVerified || spa.homeVisitAvailable
+            ? Wrap(
+                spacing: AppSpace.lg,
+                runSpacing: AppSpace.xs,
+                children: [
+                  // Only once a person at Rasa checked the licence document.
+                  if (spa.licenceVerified)
+                    _Fact(
+                      icon: Icons.verified_user_outlined,
+                      label: words.licensed,
+                    ),
+                  if (spa.homeVisitAvailable)
+                    _Fact(icon: Icons.home_outlined, label: words.homeVisit),
+                ],
+              )
+            : null,
+      ),
+    );
+  }
+}
+
+class _RatingTag extends StatelessWidget {
+  const _RatingTag({required this.spa});
+
+  final Spa spa;
+
+  @override
+  Widget build(BuildContext context) => spa.ratingAvg <= 0
+      ? PhotoTag(label: context.l10n.spa.ratingNew, hot: true)
+      : PhotoTag(
+          label: spa.ratingAvg.toStringAsFixed(1),
+          icon: Icons.star_rounded,
+        );
+}
+
+/// In place of a spa's missing photo. The lotus stands above the name.
+class _NoPhoto extends StatelessWidget {
+  const _NoPhoto();
+
+  @override
+  Widget build(BuildContext context) {
+    final art = AppTones.of(context).art;
+    return ColoredBox(
+      color: art.wine,
+      child: Stack(
+        fit: StackFit.expand,
         children: [
-          ArtImage(
-            url: spa.firstPhoto,
-            seed: seed,
-            icon: Icons.spa_rounded,
-            width: 84,
-            height: 84,
-            radius: 12,
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  spa.name,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontWeight: FontWeight.w700,
-                    color: AppColors.fg,
-                    fontSize: 15,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  '${spa.area}${_km(spa)} · ${words.reviewCount(spa.ratingCount)}',
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 12, color: AppColors.muted),
-                ),
-                const SizedBox(height: 8),
-                Wrap(
-                  spacing: 6,
-                  runSpacing: 6,
-                  children: [
-                    // Only once a person at Rasa checked the licence document.
-                    if (spa.licenceVerified)
-                      MelaPill(
-                        label: words.licensed,
-                        icon: Icons.verified_user_rounded,
-                        tone: PillTone.leaf,
-                      ),
-                    if (spa.homeVisitAvailable)
-                      MelaPill(label: words.homeVisit, tone: PillTone.gold),
-                  ],
-                ),
-                const SizedBox(height: 8),
-                _rating(context, spa),
-              ],
-            ),
+          DecoPattern(color: art.champagne.withValues(alpha: 0.16)),
+          Align(
+            alignment: const Alignment(0, -0.62),
+            child: Icon(Icons.spa_rounded, size: 44, color: art.champagne),
           ),
         ],
       ),
+    );
+  }
+}
+
+class _Fact extends StatelessWidget {
+  const _Fact({required this.icon, required this.label});
+
+  final IconData icon;
+  final String label;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final tint = AppTones.of(context).art.champagne;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Icon(icon, size: 15, color: tint),
+        const SizedBox(width: 5),
+        Flexible(
+          child: Text(
+            label,
+            style: theme.textTheme.labelMedium?.copyWith(color: tint),
+          ),
+        ),
+      ],
     );
   }
 }

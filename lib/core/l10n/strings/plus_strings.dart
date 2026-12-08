@@ -1,6 +1,6 @@
 import '../localized_strings.dart';
 
-/// Words on the Rasa Plus screens, in English and Hinglish.
+/// Words on the Relaxxify Plus screens, in English and Hinglish.
 ///
 /// Prices and what Plus includes are plain in both languages, with no slang.
 /// Plan names and prices come from the API and are never translated.
@@ -8,7 +8,7 @@ class PlusStrings extends LocalizedStrings {
   const PlusStrings(super.language);
 
   /// The brand, the same in both languages.
-  String get title => 'Rasa Plus';
+  String get title => 'Relaxxify Plus';
 
   String get fromPrice => pick(
     en: 'Plus from ₹49 a month',
@@ -38,6 +38,23 @@ class PlusStrings extends LocalizedStrings {
     ),
   ];
 
+  /// The number each of [perks] is about, shown large above it; empty when
+  /// the perk is shown by an icon.
+  List<String> get perkFigures => const ['', '5', '', '10%'];
+
+  /// Under the number of months on a plan.
+  String monthsUnit(int n) => pick(
+    en: n == 1 ? 'month' : 'months',
+    hinglish: n == 1 ? 'mahina' : 'mahine',
+  );
+
+  /// Under the number of days on a plan shorter than a month.
+  String daysUnit(int n) => pick(en: n == 1 ? 'day' : 'days', hinglish: 'din');
+
+  /// On a plan that costs less per month than the dearest one.
+  String saving(int percent) =>
+      pick(en: 'Save $percent%', hinglish: '$percent% bachao');
+
   /// A plan's price per month, e.g. "≈ ₹33/mo".
   String perMonth(String amount) =>
       pick(en: '≈ $amount/mo', hinglish: '≈ $amount/mahina');
@@ -50,8 +67,8 @@ class PlusStrings extends LocalizedStrings {
 
   /// After paying for Plus.
   String get activated => pick(
-    en: 'Plus is active 👑 Unlimited likes unlocked.',
-    hinglish: 'Plus active ho gaya 👑 Unlimited likes unlock ho gaye.',
+    en: 'Plus is active. Unlimited likes unlocked.',
+    hinglish: 'Plus active ho gaya. Unlimited likes unlock ho gaye.',
   );
 
   /// Subscribing failed and the failure has no words of its own.
@@ -61,5 +78,5 @@ class PlusStrings extends LocalizedStrings {
   /// What the payment sheet says this payment is for; [plan] is the API's
   /// plan id (monthly, quarterly, yearly).
   String paymentDescription(String plan) =>
-      pick(en: 'Rasa Plus $plan', hinglish: 'Rasa Plus $plan');
+      pick(en: 'Relaxxify Plus $plan', hinglish: 'Relaxxify Plus $plan');
 }

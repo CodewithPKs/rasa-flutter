@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/theme/app_colors.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
 import 'package:rasa/core/widgets/search/app_search_bar.dart';
+import 'package:rasa/core/widgets/sheets/app_picker_sheet.dart';
 
 import '../../domain/entities/user_location.dart';
+import 'city_tiles.dart';
 
 /// Every Indian city Rasa covers: a search box, the big cities first, then
 /// whatever matches what's typed (city or state).
@@ -49,6 +51,8 @@ class _CityListState extends State<CityList> {
   Widget build(BuildContext context) {
     final shown = _shown;
     final words = context.l10n.location;
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -59,36 +63,28 @@ class _CityListState extends State<CityList> {
             onChanged: (v) => setState(() => _query = v),
           ),
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: AppSpace.lg),
         if (_query.trim().isEmpty)
           Padding(
-            padding: const EdgeInsets.only(bottom: 8),
+            padding: const EdgeInsets.only(bottom: AppSpace.sm),
             child: Text(
               words.popularCities,
-              style: const TextStyle(
-                color: AppColors.muted,
-                fontSize: 11,
-                fontWeight: FontWeight.w800,
-                letterSpacing: 0.8,
-              ),
+              style: theme.textTheme.titleSmall?.copyWith(color: muted),
             ),
           ),
-        for (final c in shown)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 10),
-            child: _CityRow(
-              city: c,
-              selected: widget.current == c.name,
-              onTap: () => widget.onPick(c),
-            ),
-          ),
+        CityTiles(
+          cities: shown,
+          current: widget.current,
+          onPick: widget.onPick,
+          even: _query.trim().isNotEmpty,
+        ),
         if (shown.isEmpty)
           Padding(
-            padding: const EdgeInsets.all(12),
+            padding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
             child: Text(
               words.noCityMatch,
               textAlign: TextAlign.center,
-              style: const TextStyle(color: AppColors.muted),
+              style: theme.textTheme.bodyMedium?.copyWith(color: muted),
             ),
           ),
       ],
@@ -96,86 +92,33 @@ class _CityListState extends State<CityList> {
   }
 }
 
-class _CityRow extends StatelessWidget {
-  const _CityRow({
-    required this.city,
-    required this.selected,
-    required this.onTap,
-  });
-  final RasaCity city;
-  final bool selected;
-  final VoidCallback onTap;
-
-  @override
-  Widget build(BuildContext context) {
-    return GestureDetector(
-      key: Key('city_${city.name}'),
-      onTap: onTap,
-      child: Container(
-        padding: const EdgeInsets.all(16),
-        decoration: BoxDecoration(
-          color: selected ? AppColors.accentSoft : AppColors.surface,
-          borderRadius: BorderRadius.circular(18),
-          border: Border.all(
-            color: selected ? AppColors.accent : AppColors.line,
-            width: selected ? 2 : 1,
-          ),
-        ),
-        child: Row(
-          children: [
-            const Icon(Icons.location_city_rounded, color: AppColors.accent),
-            const SizedBox(width: 12),
-            Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    city.name,
-                    style: const TextStyle(
-                      color: AppColors.fg,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
-                    ),
-                  ),
-                  if (city.state.isNotEmpty && city.state != city.name)
-                    Text(
-                      city.state,
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 12,
-                      ),
-                    ),
-                ],
-              ),
-            ),
-            if (selected)
-              const Icon(Icons.check_circle_rounded, color: AppColors.accent),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
 /// A sheet to pick one city (e.g. where an event happens). Null if dismissed.
 Future<RasaCity?> showCityPicker(BuildContext context, {String? current}) {
-  return showModalBottomSheet<RasaCity>(
-    context: context,
-    useSafeArea: true,
-    isScrollControlled: true,
-    showDragHandle: true,
-    backgroundColor: AppColors.bg,
-    builder: (sheet) => DraggableScrollableSheet(
-      expand: false,
-      initialChildSize: 0.85,
-      maxChildSize: 0.95,
-      builder: (_, controller) => ListView(
-        controller: controller,
-        padding: const EdgeInsets.fromLTRB(18, 0, 18, 24),
-        children: [
-          CityList(current: current, onPick: (c) => Navigator.of(sheet).pop(c)),
-        ],
+  return AppPickerSheet.show<RasaCity>(
+    context,
+    builder: (sheet) => AppPickerSheet(
+      title: sheet.l10n.location.chooseCity,
+      child: CityListFrame(
+        child: CityList(
+          current: current,
+          onPick: (c) => Navigator.of(sheet).pop(c),
+        ),
       ),
     ),
+  );
+}
+
+/// Keeps a sheet with a [CityList] tall, so it does not jump while a search
+/// shortens the list.
+class CityListFrame extends StatelessWidget {
+  const CityListFrame({super.key, required this.child});
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) => ConstrainedBox(
+    constraints: BoxConstraints(
+      minHeight: MediaQuery.sizeOf(context).height * 0.6,
+    ),
+    child: child,
   );
 }

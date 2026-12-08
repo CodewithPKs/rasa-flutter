@@ -19,6 +19,7 @@ import 'package:rasa/features/notifications/presentation/bloc/notifications_bloc
 import 'package:rasa/features/notifications/presentation/pages/notifications_page.dart';
 import 'package:rasa/features/reviews/domain/repositories/reviews_repository.dart';
 import '../helpers/fake_reviews.dart';
+import '../helpers/preview.dart';
 
 class _FakeInbox implements NotificationsRepository {
   final items = <AppNotification>[
@@ -213,17 +214,19 @@ void main() {
       expect(find.byKey(const Key('notifications_readAll')), findsOneWidget);
     });
 
-    testWidgets('my bookings shows spa, events and stays tabs', (tester) async {
+    testWidgets('my bookings shows spa visits, tickets and the way to stays', (
+      tester,
+    ) async {
+      usePhone(tester);
       await tester.pumpWidget(
         MaterialApp(theme: AppTheme.dark, home: const MyBookingsPage()),
       );
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(tester.takeException(), isNull);
+      expect(find.byKey(const Key('bookings_trips')), findsOneWidget);
       expect(find.text('Swedish Massage'), findsOneWidget);
       expect(find.byKey(const Key('spaBooking_cancel_sb1')), findsOneWidget);
-      await tester.tap(find.text(AppStrings.english.bookings.tabEvents));
-      await tester.pumpAndSettle();
       expect(find.text('Garba night'), findsOneWidget);
     });
 
@@ -241,6 +244,10 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
       expect(find.byKey(const Key('spaBooking_rate_sb1')), findsNothing);
+      await tester.ensureVisible(
+        find.byKey(const Key('spaBooking_rate_sb2'), skipOffstage: false),
+      );
+      await tester.pump();
       await tester.tap(find.byKey(const Key('spaBooking_rate_sb2')));
       await tester.pumpAndSettle();
       await tester.tap(find.byKey(const Key('rate_star_4')));

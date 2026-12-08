@@ -61,15 +61,29 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
     createdAt: x.createdAt,
   );
 
+  /// The first load shows as loading; a refresh keeps the list on screen,
+  /// and a failed one leaves it as it was.
   Future<void> _onOpened(
     NotificationsOpened e,
     Emitter<NotificationsState> emit,
   ) async {
-    emit(state.copyWith(status: NotificationsStatus.loading));
+    if (state.refreshing) return;
+    final first = state.status != NotificationsStatus.ready;
+    emit(
+      state.copyWith(
+        status: first ? NotificationsStatus.loading : null,
+        refreshing: true,
+      ),
+    );
     final res = await _inbox(const NoParams());
     res.match(
       (f) => emit(
-        state.copyWith(status: NotificationsStatus.failure, failure: () => f),
+        state.copyWith(
+          status: first ? NotificationsStatus.failure : null,
+          failure: () => f,
+          noticeTick: first ? null : state.noticeTick + 1,
+          refreshing: false,
+        ),
       ),
       (inbox) => emit(
         state.copyWith(
@@ -77,6 +91,7 @@ class NotificationsBloc extends Bloc<NotificationsEvent, NotificationsState> {
           items: inbox.items,
           unread: inbox.unread,
           failure: () => null,
+          refreshing: false,
         ),
       ),
     );

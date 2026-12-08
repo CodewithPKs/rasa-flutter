@@ -1,6 +1,6 @@
 import '../localized_strings.dart';
 
-/// Words on the Rasa Dost screens: home card, consent, persona picker and
+/// Words on the Relaxxify Dost screens: home card, consent, persona picker and
 /// chat, in English and Hinglish.
 ///
 /// Not here, because they are data: persona names, vibes and greetings (the
@@ -11,11 +11,18 @@ import '../localized_strings.dart';
 class DostStrings extends LocalizedStrings {
   const DostStrings(super.language);
 
+  /// The feature's name; a brand, the same in both languages.
+  String get name => 'Relaxxify Dost';
+
+  /// Under the persona's name for as long as a chat is open.
+  String get aiLabel =>
+      pick(en: 'AI, not a person', hinglish: 'AI hai, insaan nahi');
+
   // Home card
 
   String get homeTitle => pick(
-    en: 'Feeling lonely? Talk it out 💬',
-    hinglish: 'Akela feel ho raha hai? 💬',
+    en: 'Feeling lonely? Talk it out',
+    hinglish: 'Akela feel ho raha hai?',
   );
 
   String get homeSubtitle => pick(
@@ -25,8 +32,7 @@ class DostStrings extends LocalizedStrings {
 
   // Consent, before the first chat
 
-  String get consentTitle =>
-      pick(en: 'Meet Dost 👋', hinglish: 'Dost se milo 👋');
+  String get consentTitle => pick(en: 'Meet Dost', hinglish: 'Dost se milo');
 
   String get consentIntro => pick(
     en: 'Before you start, here’s what to know:',
@@ -62,7 +68,7 @@ class DostStrings extends LocalizedStrings {
   /// The button that accepts; the person says it, so the Hinglish doesn't
   /// assume their gender ("samajh liya", not "samajh gaya").
   String get consentAccept =>
-      pick(en: 'Got it, let’s go 🙌', hinglish: 'Samajh liya, chalo 🙌');
+      pick(en: 'Got it, let’s go', hinglish: 'Samajh liya, chalo');
 
   // Persona picker
 
@@ -72,18 +78,19 @@ class DostStrings extends LocalizedStrings {
   );
 
   String get pickerNote => pick(
-    en: 'They’re all AI, not people · chats stay only on your phone 🔒',
-    hinglish: 'Sab AI dost hain, insaan nahi · chats sirf tumhare phone pe 🔒',
+    en: 'They’re all AI, not people · chats stay only on your phone',
+    hinglish: 'Sab AI dost hain, insaan nahi · chats sirf tumhare phone pe',
   );
 
-  String get noPersonas => pick(
-    en: 'No one’s free right now 😴 — come back in a bit',
-    hinglish: 'Abhi koi dost free nahi 😴 — thodi der baad aana',
-  );
+  String get noPersonas =>
+      pick(en: 'No one’s free right now', hinglish: 'Abhi koi dost free nahi');
+
+  String get noPersonasHint =>
+      pick(en: 'Come back in a bit.', hinglish: 'Thodi der baad aana.');
 
   // Chat
 
-  /// The tag next to the persona's name, the same in both languages.
+  /// The tag on every way in to Dost, the same in both languages.
   String get aiTag => 'AI';
 
   String get chatOptions =>
@@ -112,8 +119,8 @@ class DostStrings extends LocalizedStrings {
 
   /// Above the chat, every time it opens.
   String get privacyNote => pick(
-    en: '🔒 It’s an AI, not a person · Chat stays only on this phone, for 7 days',
-    hinglish: '🔒 AI hai, insaan nahi · Chat sirf is phone pe, 7 din tak',
+    en: 'It’s an AI, not a person · Chat stays only on this phone, for 7 days',
+    hinglish: 'AI hai, insaan nahi · Chat sirf is phone pe, 7 din tak',
   );
 
   /// While [name] (the persona) writes. The same in both languages, the way
@@ -174,8 +181,8 @@ class DostStrings extends LocalizedStrings {
 
   /// For free members at the daily limit.
   String get plusMoreMessages => pick(
-    en: 'Rasa Plus gets you 100 messages a day',
-    hinglish: 'Rasa Plus me 100 messages/day',
+    en: 'Relaxxify Plus gets you 100 messages a day',
+    hinglish: 'Relaxxify Plus me 100 messages/day',
   );
 
   /// Help is never limited.
@@ -195,10 +202,10 @@ class DostStrings extends LocalizedStrings {
   /// What leaves the phone: the reply and up to [count] messages before it.
   String reportNote(int count) => pick(
     en:
-        'This reply and up to $count messages before it go to Rasa’s team. '
+        'This reply and up to $count messages before it go to Relaxxify’s team. '
         'Nothing else from your chats leaves your phone.',
     hinglish:
-        'Ye reply aur usse pehle ke $count tak messages Rasa ki team ko jaate '
+        'Ye reply aur usse pehle ke $count tak messages Relaxxify ki team ko jaate '
         'hain. Tumhari chats ka aur kuch bhi phone se bahar nahi jaata.',
   );
 

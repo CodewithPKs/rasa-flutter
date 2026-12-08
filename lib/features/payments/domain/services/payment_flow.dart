@@ -45,7 +45,7 @@ class PaymentFlow {
             keyId: info.keyId,
             orderId: info.razorpayOrderId,
             amountPaise: info.amountMinor,
-            merchantName: 'Rasa',
+            merchantName: 'Relaxxify',
             description: description,
             contact: contact,
           ),

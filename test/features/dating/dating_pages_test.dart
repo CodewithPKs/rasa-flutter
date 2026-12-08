@@ -224,15 +224,14 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Discover 💘'), findsOneWidget);
-      expect(find.text('Is city ke log pehle dikhenge'), findsOneWidget);
+      expect(find.text('Discover'), findsOneWidget);
       expect(find.text('Pehle apna profile complete kar'), findsOneWidget);
       expect(find.text('Tera profile'), findsOneWidget);
       expect(find.text('40% done'), findsOneWidget);
-      expect(find.text('BAS YE BAAKI HAI'), findsOneWidget);
-      expect(find.text('📸 Kam se kam 1 pic'), findsOneWidget);
-      expect(find.text('✍️ Chhota sa bio'), findsOneWidget);
-      expect(find.text('2 min lagenge, promise 🤞'), findsOneWidget);
+      expect(find.text('Bas ye baaki hai'), findsOneWidget);
+      expect(find.text('Kam se kam 1 pic'), findsOneWidget);
+      expect(find.text('Chhota sa bio'), findsOneWidget);
+      expect(find.text('2 min lagenge, promise'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('discover_completeProfile')));
       expect(opened, isTrue);
@@ -257,7 +256,7 @@ void main() {
 
       expect(find.text('Isha, 24'), findsOneWidget);
       expect(find.text(words.photosAfterMatch('Isha')), findsOneWidget);
-      expect(find.text('MY PERFECT SUNDAY…'), findsOneWidget);
+      expect(find.text('My perfect Sunday…'), findsOneWidget);
       expect(find.text('Poha aur long drive'), findsOneWidget);
       expect(find.text('Chai'), findsOneWidget);
       expect(find.text('Books'), findsOneWidget);
@@ -275,7 +274,7 @@ void main() {
         me: _complete,
       );
 
-      expect(find.text('MERA PERFECT SUNDAY…'), findsOneWidget);
+      expect(find.text('Mera perfect Sunday…'), findsOneWidget);
       expect(find.text('Isha ki photos match ke baad'), findsOneWidget);
       expect(find.byTooltip('Report ya block karo'), findsOneWidget);
     });
@@ -364,11 +363,11 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Chats'), findsOneWidget);
-      expect(find.text('TUJHE LIKE KIYA 💌  1'), findsOneWidget);
-      expect(find.text('NAYE MATCHES'), findsOneWidget);
-      expect(find.text('Hi bolo 👋'), findsOneWidget);
-      expect(find.text('Naya'), findsOneWidget);
+      expect(find.text('Messages'), findsOneWidget);
+      expect(find.text('Tujhe like kiya · 1'), findsOneWidget);
+      expect(find.text('Naye matches'), findsOneWidget);
+      expect(find.text('Hi bolo'), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
 
       await tester.tap(find.byKey(const Key('likesYou_z')));
       await tester.pumpAndSettle();
@@ -378,7 +377,7 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Pass'), findsOneWidget);
-      expect(find.text('Wapas like karo 💘'), findsOneWidget);
+      expect(find.text('Wapas like karo'), findsOneWidget);
     });
 
     testWidgets('the same list in English', (tester) async {
@@ -389,7 +388,7 @@ void main() {
       expect(find.text(words.likesYou(1)), findsOneWidget);
       expect(find.text(words.newMatches), findsOneWidget);
       expect(find.text(words.sayHi), findsOneWidget);
-      expect(find.text(words.newBadge), findsOneWidget);
+      expect(find.text('2'), findsOneWidget);
     });
 
     testWidgets('nothing yet: the empty line', (tester) async {
@@ -421,7 +420,7 @@ void main() {
 
       expect(tester.takeException(), isNull);
       expect(
-        find.text('Aaj match hua · Pehli baar public place pe milo'),
+        find.text('Match ho gaya · Pehli baar public place pe milo'),
         findsOneWidget,
       );
       expect(find.text('Message likho'), findsOneWidget);
@@ -456,12 +455,12 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Jodi ban gayi! 💛'), findsOneWidget);
+      expect(find.text('Jodi ban gayi'), findsOneWidget);
       expect(
-        find.text('Isha ko bhi aap pasand ho. Pehla message aap bhejo!'),
+        find.text('Aag dono taraf hai. Isha ko bhi tum pasand ho.'),
         findsOneWidget,
       );
-      expect(find.text('Message bhejo'), findsOneWidget);
+      expect(find.text('Pehla message bhejo'), findsOneWidget);
       expect(find.text('Aur dekho'), findsOneWidget);
     });
 
@@ -474,7 +473,7 @@ void main() {
 
       expect(find.text(words.matchTitle), findsOneWidget);
       expect(find.text(words.matchBody('Isha')), findsOneWidget);
-      expect(find.text(words.sendMessage), findsOneWidget);
+      expect(find.text(words.sayHello), findsOneWidget);
     });
   });
 

@@ -37,7 +37,7 @@ class SectionLabel extends StatelessWidget {
           const SizedBox(width: 8),
           Expanded(
             child: Text(
-              title.toUpperCase(),
+              title,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: theme.textTheme.labelLarge?.copyWith(

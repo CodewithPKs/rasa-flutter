@@ -79,11 +79,11 @@ void main() {
   group('words', () {
     test('Hinglish keeps the app’s words', () {
       final dost = hi.dost;
-      expect(dost.homeTitle, 'Akela feel ho raha hai? 💬');
+      expect(dost.homeTitle, 'Akela feel ho raha hai?');
       expect(dost.pickerTitle, 'Kisse baat karni hai?');
       expect(
         dost.privacyNote,
-        '🔒 AI hai, insaan nahi · Chat sirf is phone pe, 7 din tak',
+        'AI hai, insaan nahi · Chat sirf is phone pe, 7 din tak',
       );
       expect(
         dost.limitReached,

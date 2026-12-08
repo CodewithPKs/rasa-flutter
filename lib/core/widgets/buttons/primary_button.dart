@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:loading_animation_widget/loading_animation_widget.dart';
 
-/// Pill-shaped call-to-action button in the brand style. Full width by
+import '../../theme/app_tokens.dart';
+import '../../theme/app_tones.dart';
+import '../motion/press_scale.dart';
+
+/// Call-to-action button in the brand style. Full width by
 /// default; set [expand] to false to make it only as wide as its label.
 ///
 /// Pass [icon] to show it in an accent-coloured badge at the trailing
@@ -15,7 +19,7 @@ class PrimaryButton extends StatelessWidget {
     this.icon,
     this.leadingIcon,
     this.isLoading = false,
-    this.height = 56,
+    this.height = 52,
     this.expand = true,
     this.warm = false,
   });
@@ -41,23 +45,28 @@ class PrimaryButton extends StatelessWidget {
     final colors = Theme.of(context).colorScheme;
     final enabled = onPressed != null && !isLoading;
     final fill = warm ? colors.tertiaryContainer : colors.primary;
-    final foreground = warm ? colors.onTertiaryContainer : colors.onPrimary;
-    final background = enabled ? fill : fill.withValues(alpha: 0.55);
+    // A button that cannot be used yet is grey, not a paler brand colour.
+    final disabled = onPressed == null && !isLoading;
+    final foreground = disabled
+        ? colors.onSurfaceVariant
+        : warm
+        ? colors.onTertiaryContainer
+        : colors.onPrimary;
+    final background = disabled ? colors.surfaceContainerHighest : fill;
 
     final Widget text = Text(
       label,
       maxLines: 1,
       overflow: TextOverflow.ellipsis,
-      style: TextStyle(
-        color: foreground,
-        fontSize: 16,
-        fontWeight: FontWeight.w600,
-        letterSpacing: 0.2,
-      ),
+      style: Theme.of(
+        context,
+      ).textTheme.titleMedium?.copyWith(color: foreground),
     );
     final Widget content = Padding(
       // A full-width button keeps its label clear of the trailing badge.
-      padding: EdgeInsets.symmetric(horizontal: expand ? height : height / 2),
+      padding: EdgeInsets.symmetric(
+        horizontal: expand ? (icon == null ? AppSpace.lg : height) : 24,
+      ),
       child: leadingIcon == null
           ? text
           : Row(
@@ -75,46 +84,58 @@ class PrimaryButton extends StatelessWidget {
       enabled: enabled,
       label: label,
       excludeSemantics: true,
-      child: Material(
-        color: background,
-        shape: const StadiumBorder(),
-        clipBehavior: Clip.antiAlias,
-        child: InkWell(
-          onTap: enabled ? onPressed : null,
-          child: SizedBox(
-            height: height,
-            width: expand ? double.infinity : null,
-            child: Stack(
-              alignment: Alignment.center,
-              children: [
-                if (isLoading)
-                  LoadingAnimationWidget.staggeredDotsWave(
-                    color: foreground,
-                    size: 28,
-                  ),
-                if (!isLoading)
-                  content
-                // A content-width button keeps its width while loading.
-                else if (!expand)
-                  Visibility.maintain(visible: false, child: content),
-                if (icon != null && !isLoading)
-                  Positioned(
-                    right: 6,
-                    child: Container(
-                      width: height - 12,
-                      height: height - 12,
-                      decoration: BoxDecoration(
-                        color: colors.secondaryContainer,
-                        shape: BoxShape.circle,
+      child: PressScale(
+        enabled: enabled,
+        child: DecoratedBox(
+          decoration: ShapeDecoration(
+            shape: const StadiumBorder(),
+            shadows: disabled || warm ? null : AppTones.of(context).glow,
+          ),
+          child: Material(
+            color: background,
+            shape: const StadiumBorder(),
+            clipBehavior: Clip.antiAlias,
+            child: InkWell(
+              onTap: enabled ? onPressed : null,
+              child: Ink(
+                height: height,
+                width: expand ? double.infinity : null,
+                decoration: disabled || warm
+                    ? null
+                    : BoxDecoration(gradient: AppTones.of(context).art.fire),
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    if (isLoading)
+                      LoadingAnimationWidget.staggeredDotsWave(
+                        color: foreground,
+                        size: 28,
                       ),
-                      child: Icon(
-                        icon,
-                        size: 20,
-                        color: colors.onSecondaryContainer,
+                    if (!isLoading)
+                      content
+                    // A content-width button keeps its width while loading.
+                    else if (!expand)
+                      Visibility.maintain(visible: false, child: content),
+                    if (icon != null && !isLoading)
+                      Positioned(
+                        right: 6,
+                        child: Container(
+                          width: height - 12,
+                          height: height - 12,
+                          decoration: BoxDecoration(
+                            color: colors.secondaryContainer,
+                            shape: BoxShape.circle,
+                          ),
+                          child: Icon(
+                            icon,
+                            size: 20,
+                            color: colors.onSecondaryContainer,
+                          ),
+                        ),
                       ),
-                    ),
-                  ),
-              ],
+                  ],
+                ),
+              ),
             ),
           ),
         ),

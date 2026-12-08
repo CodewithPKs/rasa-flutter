@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/widgets/icon_list_tile.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/widgets/buttons/secondary_button.dart';
 import 'package:rasa/core/widgets/sheets/app_picker_sheet.dart';
 
 import '../../../domain/utils/dost_chat_rules.dart';
@@ -23,24 +24,22 @@ class DostReportSheet extends StatelessWidget {
     final words = context.l10n.dost;
     return AppPickerSheet(
       title: words.reportTitle,
-      icon: Icons.flag_rounded,
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         mainAxisSize: MainAxisSize.min,
         children: [
-          IconListTile(
-            key: const Key('dost_report'),
-            icon: Icons.flag_rounded,
-            title: words.reportThisReply,
-            showChevron: true,
-            onTap: () => Navigator.of(context).pop(true),
-          ),
-          const SizedBox(height: 8),
           Text(
             words.reportNote(kDostReportContext),
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
               color: Theme.of(context).colorScheme.onSurfaceVariant,
             ),
+          ),
+          const SizedBox(height: AppSpace.xl),
+          SecondaryButton(
+            key: const Key('dost_report'),
+            label: words.reportThisReply,
+            destructive: true,
+            onPressed: () => Navigator.of(context).pop(true),
           ),
         ],
       ),

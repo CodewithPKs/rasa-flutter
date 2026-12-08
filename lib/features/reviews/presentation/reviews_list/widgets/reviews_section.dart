@@ -2,14 +2,15 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/theme/app_theme.dart';
-import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/widgets/buttons/secondary_button.dart';
 
 import '../../../domain/entities/review_entities.dart';
+import '../../widgets/review_summary_card.dart';
 import '../../widgets/review_tile.dart';
 import '../bloc/reviews_bloc.dart';
 import '../pages/reviews_page.dart';
+import 'reviews_skeleton.dart';
 
 /// A place's reviews on its detail page: the summary, the latest few and a
 /// way to see them all. Every review comes from someone who booked on Rasa.
@@ -42,101 +43,70 @@ class _ReviewsSectionView extends StatelessWidget {
     return BlocBuilder<ReviewsBloc, ReviewsState>(
       builder: (context, s) {
         final words = context.l10n.reviews;
-        final target = s.place == ReviewPlace.spa
-            ? ReviewTarget.spaVisit
-            : ReviewTarget.stay;
+        final theme = Theme.of(context);
+        final muted = theme.textTheme.bodyMedium?.copyWith(
+          color: theme.colorScheme.onSurfaceVariant,
+        );
         switch (s.status) {
           case ReviewsStatus.initial:
           case ReviewsStatus.loading:
-            return const SizedBox(
-              height: 60,
-              child: Center(
-                child: SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    color: AppColors.accent,
-                  ),
-                ),
-              ),
-            );
+            return const ReviewsSkeleton();
           case ReviewsStatus.failure:
             return Row(
               children: [
-                Expanded(
-                  child: Text(words.loadFailed, style: MelaText.muted(context)),
-                ),
+                Expanded(child: Text(words.loadFailed, style: muted)),
                 TextButton(
                   key: const Key('reviews_retry'),
                   onPressed: () => context.read<ReviewsBloc>().add(
                     ReviewsRequested(s.place, s.id),
                   ),
-                  child: Text(
-                    context.l10n.common.retry,
-                    style: const TextStyle(color: AppColors.accent),
-                  ),
+                  child: Text(context.l10n.common.retry),
                 ),
               ],
             );
           case ReviewsStatus.ready:
             if (s.summary.count == 0) {
-              return MelaCard(
+              return Text(
+                s.place == ReviewPlace.spa
+                    ? words.noneYetSpa
+                    : words.noneYetStay,
                 key: const Key('reviews_empty'),
-                padding: const EdgeInsets.all(14),
-                child: Text(
-                  s.place == ReviewPlace.spa
-                      ? words.noneYetSpa
-                      : words.noneYetStay,
-                  style: MelaText.muted(context),
-                ),
+                style: muted,
               );
             }
-            final shown = s.items.take(preview).toList();
-            return Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                ReviewSummaryCard(
-                  summary: s.summary,
-                  target: target,
-                  showBars: false,
-                ),
-                const SizedBox(height: 10),
-                MelaCard(
-                  padding: const EdgeInsets.all(14),
-                  child: Column(
-                    children: [
-                      for (var i = 0; i < shown.length; i++) ...[
-                        if (i != 0)
-                          const Padding(
-                            padding: EdgeInsets.symmetric(vertical: 12),
-                            child: Divider(height: 1, color: AppColors.line),
-                          ),
-                        ReviewTile(review: shown[i], target: target),
-                      ],
-                    ],
-                  ),
-                ),
-                if (s.summary.count > shown.length)
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: TextButton(
-                      key: const Key('reviews_seeAll'),
-                      onPressed: () => Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (_) => ReviewsPage(place: s.place, id: s.id),
-                        ),
-                      ),
-                      child: Text(
-                        words.seeAll(s.summary.count),
-                        style: const TextStyle(color: AppColors.accent),
-                      ),
-                    ),
-                  ),
-              ],
-            );
+            return _reviews(context, s);
         }
       },
+    );
+  }
+
+  Widget _reviews(BuildContext context, ReviewsState s) {
+    final target = s.place == ReviewPlace.spa
+        ? ReviewTarget.spaVisit
+        : ReviewTarget.stay;
+    final shown = s.items.take(preview).toList();
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        ReviewSummaryCard(summary: s.summary, target: target, showBars: false),
+        for (final review in shown) ...[
+          const SizedBox(height: AppSpace.md),
+          ReviewTile(review: review, target: target, framed: true),
+        ],
+        if (s.summary.count > shown.length) ...[
+          const SizedBox(height: AppSpace.lg),
+          SecondaryButton(
+            key: const Key('reviews_seeAll'),
+            label: context.l10n.reviews.seeAll(s.summary.count),
+            height: 48,
+            onPressed: () => Navigator.of(context).push(
+              MaterialPageRoute<void>(
+                builder: (_) => ReviewsPage(place: s.place, id: s.id),
+              ),
+            ),
+          ),
+        ],
+      ],
     );
   }
 }

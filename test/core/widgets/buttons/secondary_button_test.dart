@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:rasa/core/theme/app_theme.dart';
+import 'package:rasa/core/theme/app_tones.dart';
 import 'package:rasa/core/widgets/buttons/secondary_button.dart';
 
 void main() {
@@ -31,7 +32,7 @@ void main() {
     );
 
     expect(tester.getSize(find.byType(SecondaryButton)).width, 800);
-    expect(tester.getSize(find.byType(SecondaryButton)).height, 56);
+    expect(tester.getSize(find.byType(SecondaryButton)).height, 52);
     await tester.tap(find.byType(SecondaryButton));
     expect(taps, 1);
   });
@@ -82,7 +83,7 @@ void main() {
       SecondaryButton(label: 'Clear', warm: true, onPressed: () {}),
     );
 
-    expect(outlineOf(tester), AppTheme.light.colorScheme.tertiaryContainer);
+    expect(outlineOf(tester), AppTheme.light.extension<AppTones>()!.accentText);
   });
 
   testWidgets('destructive uses the alert colour, even when warm', (

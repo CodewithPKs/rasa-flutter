@@ -1,17 +1,20 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/widgets/choice_grid.dart';
+import 'package:rasa/features/safety/presentation/widgets/wine_intro.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/l10n/strings/safety_strings.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/theme/app_theme.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/widgets/app_card.dart';
 import 'package:rasa/core/widgets/form_helper/field_config.dart';
 import 'package:rasa/core/widgets/form_helper/universal_form_field.dart';
-import 'package:rasa/core/widgets/mela/mela_button.dart';
-import 'package:rasa/core/widgets/sheets/option_tile.dart';
+import 'package:rasa/core/widgets/sheets/app_picker_sheet.dart';
 
 import '../../../domain/entities/safety_entities.dart';
 import '../../utils/safety_failure_message.dart';
+import '../../widgets/danger_button.dart';
+import '../../widgets/safety_row.dart';
 import '../bloc/safety_actions_bloc.dart';
 
 /// "⋮ → Report / Block" for a person, from any screen that shows one.
@@ -45,13 +48,8 @@ class SafetyActionsSheet extends StatelessWidget {
     String? contextId,
     SafetyStep startAt = SafetyStep.menu,
   }) {
-    return showModalBottomSheet<SafetyOutcome>(
-      context: context,
-      useRootNavigator: true,
-      useSafeArea: true,
-      isScrollControlled: true,
-      showDragHandle: true,
-      backgroundColor: AppColors.surface,
+    return AppPickerSheet.show<SafetyOutcome>(
+      context,
       builder: (_) => SafetyActionsSheet(
         targetUserId: targetUserId,
         targetName: targetName,
@@ -73,22 +71,12 @@ class SafetyActionsSheet extends StatelessWidget {
       child: BlocListener<SafetyActionsBloc, SafetyActionsState>(
         listenWhen: (a, b) => a.outcome == null && b.outcome != null,
         listener: (context, state) => Navigator.of(context).pop(state.outcome),
-        child: Padding(
-          padding: EdgeInsets.fromLTRB(
-            20,
-            0,
-            20,
-            20 + MediaQuery.of(context).viewInsets.bottom,
-          ),
-          child: BlocBuilder<SafetyActionsBloc, SafetyActionsState>(
-            builder: (context, state) => SingleChildScrollView(
-              child: switch (state.step) {
-                SafetyStep.menu => _menu(context),
-                SafetyStep.report => _report(context, state),
-                SafetyStep.block => _block(context, state),
-              },
-            ),
-          ),
+        child: BlocBuilder<SafetyActionsBloc, SafetyActionsState>(
+          builder: (context, state) => switch (state.step) {
+            SafetyStep.menu => _menu(context),
+            SafetyStep.report => _report(context, state),
+            SafetyStep.block => _block(context, state),
+          },
         ),
       ),
     );
@@ -97,144 +85,177 @@ class SafetyActionsSheet extends StatelessWidget {
   Widget _menu(BuildContext context) {
     final bloc = context.read<SafetyActionsBloc>();
     final words = context.l10n.safety;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(targetName, style: MelaText.h3(context)),
-        const SizedBox(height: 12),
-        OptionTile(
-          key: const Key('safety_menuReport'),
-          label: words.reportPerson(targetName),
-          subtitle: words.reportPersonHint,
-          icon: Icons.flag_rounded,
-          selected: false,
-          onTap: () => bloc.add(const SafetyStepChosen(SafetyStep.report)),
+    return AppPickerSheet(
+      title: targetName,
+      child: AppCard(
+        padding: EdgeInsets.zero,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            SafetyRow(
+              key: const Key('safety_menuReport'),
+              icon: Icons.flag_outlined,
+              title: words.reportPerson(targetName),
+              hint: words.reportPersonHint,
+              onTap: () => bloc.add(const SafetyStepChosen(SafetyStep.report)),
+            ),
+            AppCard.divider(context),
+            SafetyRow(
+              key: const Key('safety_menuBlock'),
+              icon: Icons.block_rounded,
+              title: words.blockPerson(targetName),
+              hint: words.blockPersonHint,
+              onTap: () => bloc.add(const SafetyStepChosen(SafetyStep.block)),
+            ),
+          ],
         ),
-        OptionTile(
-          key: const Key('safety_menuBlock'),
-          label: words.blockPerson(targetName),
-          subtitle: words.blockPersonHint,
-          icon: Icons.block_rounded,
-          selected: false,
-          onTap: () => bloc.add(const SafetyStepChosen(SafetyStep.block)),
-        ),
-      ],
+      ),
     );
   }
 
   Widget _report(BuildContext context, SafetyActionsState state) {
+    final theme = Theme.of(context);
     final bloc = context.read<SafetyActionsBloc>();
     final words = context.l10n.safety;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(words.reportPerson(targetName), style: MelaText.h3(context)),
-        const SizedBox(height: 4),
-        Text(words.reportIntro, style: MelaText.muted(context, size: 12)),
-        const SizedBox(height: 10),
-        for (final r in ReportReason.values)
-          OptionTile(
-            key: Key('report_reason_${r.apiValue}'),
-            label: _reasonLabel(words, r),
-            selected: state.reason == r,
-            onTap: () => bloc.add(ReportReasonPicked(r)),
-          ),
-        const SizedBox(height: 8),
-        KeyedSubtree(
-          key: const Key('report_detailsField'),
-          child:
-              UniversalFormField(
-                fieldType: UFFType.text,
-                label: words.reportDetailsLabel,
-                initialValue: state.details,
-                onChanged: (v) =>
-                    bloc.add(ReportDetailsChanged((v ?? '').toString())),
-              ).build(
-                textInputConfig: TextInputConfig(
-                  hintText: words.reportDetailsHint,
-                  maxLines: 3,
-                  maxLength: 1000,
-                ),
+    final urgent =
+        state.reason == ReportReason.underage ||
+        state.reason == ReportReason.harassment;
+    return AppPickerSheet(
+      title: words.reportPerson(targetName),
+      footer: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ..._failure(context, state),
+          if (urgent)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
+              child: Text(
+                words.dangerCall112,
+                style: theme.textTheme.titleSmall,
               ),
-        ),
-        SwitchListTile(
-          key: const Key('report_alsoBlock'),
-          contentPadding: EdgeInsets.zero,
-          value: state.alsoBlock,
-          activeThumbColor: AppColors.accentInk,
-          activeTrackColor: AppColors.accent,
-          onChanged: (v) => bloc.add(ReportAlsoBlockToggled(v)),
-          title: Text(
-            words.alsoBlock(targetName),
-            style: const TextStyle(color: AppColors.fg),
-          ),
-        ),
-        if (state.failure != null)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              safetyFailureMessage(state.failure!, context.l10n),
-              style: const TextStyle(color: AppColors.danger),
             ),
+          DangerButton(
+            key: const Key('report_submit'),
+            label: words.sendReport,
+            isLoading: state.busy,
+            onPressed: state.canReport
+                ? () => bloc.add(
+                    ReportSubmitted(
+                      targetUserId: targetUserId,
+                      context: reportContext,
+                      contextId: contextId,
+                    ),
+                  )
+                : null,
           ),
-        if (state.reason == ReportReason.underage ||
-            state.reason == ReportReason.harassment)
-          Padding(
-            padding: const EdgeInsets.only(bottom: 8),
-            child: Text(
-              words.dangerCall112,
-              style: MelaText.muted(context, size: 12),
-            ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text(words.reportIntro, style: theme.textTheme.bodyMedium),
+          const SizedBox(height: AppSpace.lg),
+          ChoiceGrid(
+            children: [
+              for (final r in ReportReason.values)
+                ChoiceTile(
+                  key: Key('report_reason_${r.apiValue}'),
+                  icon: _reasonIcon(r),
+                  label: _reasonLabel(words, r),
+                  selected: state.reason == r,
+                  onTap: () => bloc.add(ReportReasonPicked(r)),
+                ),
+            ],
           ),
-        MelaButton(
-          key: const Key('report_submit'),
-          label: words.sendReport,
-          style: MelaButtonStyle.pink,
-          isLoading: state.busy,
-          onPressed: state.canReport
-              ? () => bloc.add(
-                  ReportSubmitted(
-                    targetUserId: targetUserId,
-                    context: reportContext,
-                    contextId: contextId,
+          const SizedBox(height: AppSpace.sm),
+          const SizedBox(height: AppSpace.md),
+          Text(words.reportDetailsLabel, style: theme.textTheme.labelLarge),
+          const SizedBox(height: AppSpace.sm),
+          KeyedSubtree(
+            key: const Key('report_detailsField'),
+            child:
+                UniversalFormField(
+                  fieldType: UFFType.text,
+                  label: '',
+                  initialValue: state.details,
+                  onChanged: (v) =>
+                      bloc.add(ReportDetailsChanged((v ?? '').toString())),
+                ).build(
+                  textInputConfig: TextInputConfig(
+                    hintText: words.reportDetailsHint,
+                    maxLines: 3,
+                    maxLength: 1000,
                   ),
-                )
-              : null,
-        ),
-      ],
+                ),
+          ),
+          SwitchListTile(
+            key: const Key('report_alsoBlock'),
+            contentPadding: EdgeInsets.zero,
+            value: state.alsoBlock,
+            onChanged: (v) => bloc.add(ReportAlsoBlockToggled(v)),
+            title: Text(
+              words.alsoBlock(targetName),
+              style: theme.textTheme.titleMedium,
+            ),
+          ),
+        ],
+      ),
     );
   }
 
   Widget _block(BuildContext context, SafetyActionsState state) {
-    final bloc = context.read<SafetyActionsBloc>();
     final words = context.l10n.safety;
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Text(words.blockQuestion(targetName), style: MelaText.h3(context)),
-        const SizedBox(height: 8),
-        Text(words.blockExplainer, style: MelaText.muted(context)),
-        if (state.failure != null) ...[
-          const SizedBox(height: 8),
-          Text(
-            safetyFailureMessage(state.failure!, context.l10n),
-            style: const TextStyle(color: AppColors.danger),
+    return AppPickerSheet(
+      title: words.block,
+      footer: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ..._failure(context, state),
+          DangerButton(
+            key: const Key('block_confirm'),
+            label: words.block,
+            isLoading: state.busy,
+            onPressed: () => context.read<SafetyActionsBloc>().add(
+              BlockConfirmed(targetUserId),
+            ),
           ),
         ],
-        const SizedBox(height: 16),
-        MelaButton(
-          key: const Key('block_confirm'),
-          label: words.block,
-          style: MelaButtonStyle.pink,
-          isLoading: state.busy,
-          onPressed: () => bloc.add(BlockConfirmed(targetUserId)),
-        ),
-      ],
+      ),
+      // The question is in the body, where a long name wraps.
+      child: WineIntro(
+        title: words.blockQuestion(targetName),
+        body: words.blockExplainer,
+      ),
     );
   }
+
+  static List<Widget> _failure(BuildContext context, SafetyActionsState state) {
+    final theme = Theme.of(context);
+    final failure = state.failure;
+    return [
+      if (failure != null)
+        Padding(
+          padding: const EdgeInsets.only(bottom: AppSpace.md),
+          child: Text(
+            safetyFailureMessage(failure, context.l10n),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.error,
+            ),
+          ),
+        ),
+    ];
+  }
+
+  static IconData _reasonIcon(ReportReason reason) => switch (reason) {
+    ReportReason.harassment => Icons.warning_amber_rounded,
+    ReportReason.scam => Icons.currency_rupee_rounded,
+    ReportReason.fakeProfile => Icons.person_off_outlined,
+    ReportReason.solicitation => Icons.speaker_notes_off_outlined,
+    ReportReason.paidCompanionship => Icons.sell_outlined,
+    ReportReason.nudity => Icons.no_photography_outlined,
+    ReportReason.underage => Icons.no_adult_content_rounded,
+    ReportReason.other => Icons.more_horiz_rounded,
+  };
 
   /// The words for each report reason, in the app language.
   static String _reasonLabel(SafetyStrings words, ReportReason reason) =>

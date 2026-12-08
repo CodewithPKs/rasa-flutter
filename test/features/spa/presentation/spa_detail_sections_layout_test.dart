@@ -5,7 +5,6 @@ import 'package:rasa/core/theme/app_theme.dart';
 import 'package:rasa/features/spa/domain/entities/spa.dart';
 import 'package:rasa/features/spa/domain/entities/spa_detail.dart';
 import 'package:rasa/features/spa/presentation/widgets/spa_info_card.dart';
-import 'package:rasa/features/spa/presentation/widgets/spa_photo_gallery.dart';
 import 'package:rasa/features/spa/presentation/widgets/therapist_card.dart';
 
 /// The new spa-page sections on a small phone with large text: nothing may
@@ -63,7 +62,6 @@ void main() {
           child: Scaffold(
             body: ListView(
               children: [
-                const SpaPhotoGallery(photos: []),
                 Padding(
                   padding: const EdgeInsets.all(18),
                   child: Column(

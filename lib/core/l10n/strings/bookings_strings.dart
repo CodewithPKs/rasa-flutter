@@ -10,10 +10,23 @@ class BookingsStrings extends LocalizedStrings {
 
   String get title => pick(en: 'My bookings', hinglish: 'Meri bookings');
 
-  // The page's tabs.
-  String get tabSpa => pick(en: 'Spa', hinglish: 'Spa');
-  String get tabEvents => pick(en: 'Events', hinglish: 'Events');
-  String get tabStays => pick(en: 'Stays', hinglish: 'Stays');
+  // The page's sections.
+  String get nextUp => pick(en: 'Next up', hinglish: 'Sabse pehle');
+  String get later => pick(en: 'Coming up', hinglish: 'Aage ke plans');
+  String get past =>
+      pick(en: 'Past and cancelled', hinglish: 'Purani aur cancelled');
+
+  /// How long till the next booking, on its photo.
+  String daysAway(int days) => switch (days) {
+    0 => pick(en: 'Today', hinglish: 'Aaj'),
+    1 => pick(en: 'Tomorrow', hinglish: 'Kal'),
+    _ => pick(en: 'In $days days', hinglish: '$days din baad'),
+  };
+
+  /// Beside the booking's code, e.g. "RS-12345".
+  String get code => pick(en: 'Code', hinglish: 'Code');
+
+  String get stays => pick(en: 'Stays', hinglish: 'Stays');
 
   /// The bookings didn't load and the failure has no words of its own.
   String get loadFailed => pick(
@@ -21,17 +34,20 @@ class BookingsStrings extends LocalizedStrings {
     hinglish: 'Bookings load nahi ho paayi',
   );
 
-  String get noSpaBookings => pick(
-    en: 'No spa bookings yet. Self-care era unlocked? 🧖',
-    hinglish: 'Abhi tak koi spa booking nahi. Self-care era unlock karein? 🧖',
+  String get emptyTitle =>
+      pick(en: 'Nothing booked yet', hinglish: 'Abhi kuch book nahi hai');
+  String get emptyBody => pick(
+    en: 'Spa visits and event tickets show up here once you book.',
+    hinglish: 'Spa visits aur event tickets book karte hi yahan dikhenge.',
   );
 
-  String get noTickets => pick(
-    en: 'No tickets yet — find a party in Events 🎉',
-    hinglish: 'Abhi tak koi ticket nahi — Events mein party dhoondo 🎉',
+  /// No visit or ticket ahead, but there are past ones.
+  String get noneUpcoming => pick(
+    en: 'Nothing coming up. Time for a plan?',
+    hinglish: 'Aage kuch nahi hai. Koi plan banayein?',
   );
 
-  /// The Stays tab's door to My trips.
+  /// Under [stays]: the row that opens My trips.
   String get openMyTrips =>
       pick(en: 'Open My trips', hinglish: 'Mere trips kholo');
 
@@ -68,22 +84,20 @@ class BookingsStrings extends LocalizedStrings {
   // ── Rating a visit ─────────────────────────────────────────────────────
 
   String get rateVisit =>
-      pick(en: 'Rate your visit ⭐', hinglish: 'Visit ko rate karo ⭐');
+      pick(en: 'Rate your visit', hinglish: 'Visit ko rate karo');
 
   /// The rating sheet's title.
   String howWas(String spaName) =>
       pick(en: 'How was $spaName?', hinglish: '$spaName kaisa laga?');
 
   String get thanksForRating => pick(
-    en: 'Thanks for rating! It helps others pick ⭐',
+    en: 'Thanks for rating! It helps others pick.',
     hinglish:
-        'Rating ke liye thanks! Isse doosron ko chunne mein madad milti hai ⭐',
+        'Rating ke liye thanks! Isse doosron ko chunne mein madad milti hai.',
   );
 
-  String get youRatedThis => pick(
-    en: 'You rated this visit ✓',
-    hinglish: 'Tumne ye visit rate kar di ✓',
-  );
+  String get youRatedThis =>
+      pick(en: 'You rated this visit', hinglish: 'Tumne ye visit rate kar di');
 
   // ── Cancelling a spa booking ───────────────────────────────────────────
 

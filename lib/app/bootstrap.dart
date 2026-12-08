@@ -9,9 +9,11 @@ import 'package:rasa/core/services/pref_utils.dart';
 import 'package:rasa/core/services/secure_storage/device_secure_storage.dart';
 import 'package:rasa/core/services/session_events.dart';
 import 'package:rasa/core/widgets/app_error_fallback.dart';
+import 'package:rasa/features/appearance/presentation/bloc/appearance_bloc.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rasa/features/language/presentation/bloc/language_bloc.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
+import 'package:rasa/features/saved/presentation/bloc/saved_bloc.dart';
 
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -26,6 +28,8 @@ Future<void> bootstrap() async {
   final authBloc = sl<AuthBloc>()..add(const AuthStatusRequested());
   final locationBloc = sl<LocationBloc>()..add(const LocationStarted());
   final languageBloc = sl<LanguageBloc>()..add(const LanguageStarted());
+  final appearanceBloc = sl<AppearanceBloc>()..add(const AppearanceStarted());
+  final savedBloc = sl<SavedBloc>()..add(const SavedStarted());
 
   // The networking layer refreshes expired access tokens on its own; only when
   // the refresh token itself is dead does the user have to sign in again.
@@ -38,6 +42,8 @@ Future<void> bootstrap() async {
       authBloc: authBloc,
       locationBloc: locationBloc,
       languageBloc: languageBloc,
+      appearanceBloc: appearanceBloc,
+      savedBloc: savedBloc,
       router: AppRouter(authBloc: authBloc, locationBloc: locationBloc).router,
     ),
   );

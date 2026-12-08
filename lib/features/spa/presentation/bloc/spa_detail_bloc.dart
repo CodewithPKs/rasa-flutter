@@ -47,12 +47,7 @@ class SpaDetailBloc extends Bloc<SpaDetailEvent, SpaDetailState> {
     );
   }
 
-  SpaService? get _service {
-    final d = state.detail;
-    if (d == null || d.services.isEmpty) return null;
-    final i = state.serviceIndex.clamp(0, d.services.length - 1);
-    return d.services[i];
-  }
+  SpaService? get _service => state.service;
 
   Future<void> _onRequested(
     SpaDetailRequested e,
@@ -81,7 +76,17 @@ class SpaDetailBloc extends Bloc<SpaDetailEvent, SpaDetailState> {
     SpaServiceSelected e,
     Emitter<SpaDetailState> emit,
   ) async {
-    emit(state.copyWith(serviceIndex: e.index, slot: () => null));
+    if (e.index == state.serviceIndex) return;
+    final atHome = state.detail?.services[e.index].homeVisitAvailable ?? false;
+    emit(
+      state.copyWith(
+        serviceIndex: e.index,
+        // Not every service can be done at home.
+        mode: atHome ? state.mode : 'at_spa',
+        slot: () => null,
+        quoteLoading: true,
+      ),
+    );
     await _refresh(emit);
   }
 
@@ -110,10 +115,13 @@ class SpaDetailBloc extends Bloc<SpaDetailEvent, SpaDetailState> {
     final svc = _service, d = state.detail;
     if (svc == null || d == null) return;
     emit(state.copyWith(slotsLoading: true));
-    final iso = state.days[state.dayIndex].toUtc().toIso8601String();
+    final day = state.dayIndex;
+    final iso = state.days[day].toUtc().toIso8601String();
     final res = await _getAvailability(
       AvailabilityParams(spaId: d.spa.id, dateIso: iso, serviceId: svc.id),
     );
+    // The service or day changed meanwhile; its own answer is on the way.
+    if (_service != svc || state.dayIndex != day) return;
     res.match(
       (f) => emit(state.copyWith(slotsLoading: false, slots: const [])),
       (slots) => emit(state.copyWith(slotsLoading: false, slots: slots)),
@@ -123,12 +131,15 @@ class SpaDetailBloc extends Bloc<SpaDetailEvent, SpaDetailState> {
   Future<void> _refreshQuote(Emitter<SpaDetailState> emit) async {
     final svc = _service, d = state.detail;
     if (svc == null || d == null) return;
+    final mode = state.mode;
     emit(state.copyWith(quoteLoading: true));
     final res = await _quoteBooking(
-      QuoteParams(spaId: d.spa.id, serviceId: svc.id, mode: state.mode),
+      QuoteParams(spaId: d.spa.id, serviceId: svc.id, mode: mode),
     );
+    if (_service != svc || state.mode != mode) return;
     res.match(
-      (f) => emit(state.copyWith(quoteLoading: false)),
+      // Never leave another choice's price on screen.
+      (f) => emit(state.copyWith(quoteLoading: false, quote: () => null)),
       (q) => emit(state.copyWith(quoteLoading: false, quote: () => q)),
     );
   }

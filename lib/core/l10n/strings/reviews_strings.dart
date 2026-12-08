@@ -17,19 +17,19 @@ class ReviewsStrings extends LocalizedStrings {
   /// A spa with no reviews, on its detail page.
   String get noneYetSpa => pick(
     en:
-        'No reviews yet. Only people who booked here on Rasa can review — so '
+        'No reviews yet. Only people who booked here on Relaxxify can review — so '
         'every review is a real visit.',
     hinglish:
         'Abhi tak koi review nahi. Sirf wahi log review kar sakte hain jinhone '
-        'yahan Rasa se booking ki — matlab har review ek asli visit hai.',
+        'yahan Relaxxify se booking ki — matlab har review ek asli visit hai.',
   );
 
   /// A home with no reviews, on its detail page.
   String get noneYetStay => pick(
-    en: 'No reviews yet. Only guests who stayed here through Rasa can review.',
+    en: 'No reviews yet. Only guests who stayed here through Relaxxify can review.',
     hinglish:
         'Abhi tak koi review nahi. Sirf wahi guests review kar sakte hain '
-        'jinhone Rasa se yahan stay kiya.',
+        'jinhone Relaxxify se yahan stay kiya.',
   );
 
   String get showMore => pick(en: 'Show more', hinglish: 'Aur dikhao');
@@ -49,7 +49,8 @@ class ReviewsStrings extends LocalizedStrings {
       pick(en: 'Reply from the spa', hinglish: 'Spa ka jawab');
 
   /// A reviewer whose name the server didn't send.
-  String get unnamedAuthor => pick(en: 'Rasa user', hinglish: 'Rasa user');
+  String get unnamedAuthor =>
+      pick(en: 'Relaxxify user', hinglish: 'Relaxxify user');
 
   /// What a screen reader says for a row of stars showing [value].
   String ratingOutOfFive(double value) => pick(
@@ -94,7 +95,7 @@ class ReviewsStrings extends LocalizedStrings {
     2 => pick(en: 'Not great', hinglish: 'Kuch khaas nahi'),
     3 => pick(en: 'Okay', hinglish: 'Theek-thaak'),
     4 => pick(en: 'Good', hinglish: 'Achha tha'),
-    5 => pick(en: 'Loved it 😍', hinglish: 'Ekdum mast 😍'),
+    5 => pick(en: 'Loved it', hinglish: 'Ekdum mast'),
     _ => pick(en: 'Tap a star', hinglish: 'Star pe tap karo'),
   };
 

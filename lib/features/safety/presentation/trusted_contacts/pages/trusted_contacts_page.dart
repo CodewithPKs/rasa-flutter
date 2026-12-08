@@ -1,18 +1,21 @@
 import 'package:flutter/material.dart';
-import 'package:flutter/services.dart';
+import 'package:rasa/core/widgets/wine_panel.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/theme/app_theme.dart';
-import 'package:rasa/core/widgets/form_helper/field_config.dart';
-import 'package:rasa/core/widgets/form_helper/universal_form_field.dart';
-import 'package:rasa/core/widgets/mela/mela_button.dart';
-import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/theme/app_tones.dart';
+import 'package:rasa/core/widgets/app_skeleton.dart';
+import 'package:rasa/core/widgets/buttons/primary_button.dart';
+import 'package:rasa/core/widgets/buttons/secondary_button.dart';
+import 'package:rasa/core/widgets/page_header.dart';
 import 'package:rasa/core/widgets/reload_widget.dart';
+import 'package:rasa/core/widgets/sticky_action_bar.dart';
 
 import '../../utils/safety_failure_message.dart';
 import '../bloc/trusted_contacts_bloc.dart';
+import '../widgets/circle_of_three.dart';
+import '../widgets/trusted_contact_fields.dart';
 
 /// Up to 3 people the SOS texts. Pops with the saved list.
 class TrustedContactsPage extends StatelessWidget {
@@ -42,162 +45,122 @@ class _TrustedContactsView extends StatelessWidget {
         Navigator.of(context).pop(state.saved);
       },
       child: Scaffold(
-        backgroundColor: AppColors.bg,
-        appBar: AppBar(
-          backgroundColor: AppColors.surface,
-          iconTheme: const IconThemeData(color: AppColors.fg),
-          title: Text(
-            context.l10n.safety.trustedContacts,
-            style: const TextStyle(
-              color: AppColors.fg,
-              fontWeight: FontWeight.w700,
+        body: Column(
+          children: [
+            PageHeader(
+              title: context.l10n.safety.trustedContacts,
+              onBack: () => Navigator.of(context).maybePop(),
             ),
-          ),
-        ),
-        body: MelaBackground(
-          child: BlocBuilder<TrustedContactsBloc, TrustedContactsState>(
-            builder: (context, state) {
-              final bloc = context.read<TrustedContactsBloc>();
-              final words = context.l10n.safety;
-              final failure = state.failure;
-              if (state.status == TrustedContactsStatus.loading ||
-                  state.status == TrustedContactsStatus.initial) {
-                return const Center(
-                  child: CircularProgressIndicator(color: AppColors.accent),
-                );
-              }
-              if (state.status == TrustedContactsStatus.failure) {
-                return ReloadWidget(
-                  errorMessage: failure == null
-                      ? words.contactsLoadFailed
-                      : safetyFailureMessage(failure, context.l10n),
-                  onReload: () => bloc.add(const TrustedContactsOpened()),
-                );
-              }
-              return ListView(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
-                children: [
-                  Text(
-                    words.trustedContactsExplainer,
-                    style: MelaText.muted(context),
-                  ),
-                  const SizedBox(height: 16),
-                  for (final r in state.rows) ...[
-                    _row(context, r),
-                    const SizedBox(height: 12),
-                  ],
-                  if (state.rows.isEmpty)
-                    MelaCard(
-                      padding: const EdgeInsets.all(16),
-                      child: Text(
-                        words.noTrustedContacts,
-                        style: MelaText.muted(context),
-                      ),
-                    ),
-                  const SizedBox(height: 8),
-                  if (state.canAdd)
-                    MelaButton(
-                      key: const Key('trusted_add'),
-                      label: words.addPerson,
-                      icon: Icons.person_add_alt_1_rounded,
-                      style: MelaButtonStyle.line,
-                      onPressed: () => bloc.add(const TrustedContactAdded()),
-                    ),
-                  if (failure != null) ...[
-                    const SizedBox(height: 12),
-                    Text(
-                      safetyFailureMessage(failure, context.l10n),
-                      key: const Key('trusted_error'),
-                      style: const TextStyle(color: AppColors.danger),
-                    ),
-                  ],
-                  const SizedBox(height: 20),
-                  MelaButton(
-                    key: const Key('trusted_save'),
-                    label: context.l10n.common.save,
-                    isLoading: state.saving,
-                    onPressed: state.canSave
-                        ? () => bloc.add(const TrustedContactsSaved())
-                        : null,
-                  ),
-                ],
-              );
-            },
-          ),
+            Expanded(
+              child: BlocBuilder<TrustedContactsBloc, TrustedContactsState>(
+                builder: _content,
+              ),
+            ),
+          ],
         ),
       ),
     );
   }
 
-  Widget _row(BuildContext context, ContactDraft r) {
+  Widget _content(BuildContext context, TrustedContactsState state) {
     final bloc = context.read<TrustedContactsBloc>();
     final words = context.l10n.safety;
-    return MelaCard(
-      key: ValueKey('trusted_row_${r.id}'),
-      padding: const EdgeInsets.fromLTRB(14, 10, 6, 14),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Expanded(
-            child: Column(
-              children: [
-                KeyedSubtree(
-                  key: Key('trusted_name_${r.id}'),
-                  child:
-                      UniversalFormField(
-                        fieldType: UFFType.text,
-                        label: words.contactName,
-                        initialValue: r.name,
-                        onChanged: (v) => bloc.add(
-                          TrustedContactEdited(
-                            r.id,
-                            name: (v ?? '').toString(),
-                          ),
-                        ),
-                      ).build(
-                        textInputConfig: TextInputConfig(
-                          hintText: words.contactNameHint,
-                          maxLength: 40,
-                        ),
-                      ),
+    final failure = state.failure;
+    final loading =
+        state.status == TrustedContactsStatus.loading ||
+        state.status == TrustedContactsStatus.initial;
+    if (state.status == TrustedContactsStatus.failure) {
+      return ReloadWidget(
+        errorMessage: failure == null
+            ? words.contactsLoadFailed
+            : safetyFailureMessage(failure, context.l10n),
+        onReload: () => bloc.add(const TrustedContactsOpened()),
+      );
+    }
+    if (loading) {
+      return AppSkeleton(child: IgnorePointer(child: _people(context, state)));
+    }
+    return Column(
+      children: [
+        Expanded(child: _people(context, state)),
+        StickyActionBar(
+          action: PrimaryButton(
+            key: const Key('trusted_save'),
+            label: context.l10n.common.save,
+            isLoading: state.saving,
+            onPressed: state.canSave
+                ? () => bloc.add(const TrustedContactsSaved())
+                : null,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _people(BuildContext context, TrustedContactsState state) {
+    final theme = Theme.of(context);
+    final bloc = context.read<TrustedContactsBloc>();
+    final words = context.l10n.safety;
+    final failure = state.failure;
+    return ListView(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.page,
+        AppSpace.sm,
+        AppSpace.page,
+        AppSpace.xxl,
+      ),
+      children: [
+        WinePanel.rings(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              CircleOfThree(
+                names: [for (final r in state.rows) r.name],
+                places: kMaxTrustedContacts,
+              ),
+              const SizedBox(height: AppSpace.md),
+              Text(
+                words.trustedContactsExplainer,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: AppTones.of(context).onPhoto,
                 ),
-                const SizedBox(height: 8),
-                KeyedSubtree(
-                  key: Key('trusted_phone_${r.id}'),
-                  child:
-                      UniversalFormField(
-                        fieldType: UFFType.text,
-                        label: words.contactPhone,
-                        initialValue: r.phone,
-                        onChanged: (v) => bloc.add(
-                          TrustedContactEdited(
-                            r.id,
-                            phone: (v ?? '').toString(),
-                          ),
-                        ),
-                      ).build(
-                        textInputConfig: TextInputConfig(
-                          hintText: '98765 43210',
-                          textInputType: TextInputType.phone,
-                          inputFormatters: [
-                            FilteringTextInputFormatter.allow(
-                              RegExp(r'[0-9+ ]'),
-                            ),
-                          ],
-                        ),
-                      ),
-                ),
-              ],
+              ),
+            ],
+          ),
+        ),
+        const SizedBox(height: AppSpace.lg),
+        for (final r in state.rows)
+          Padding(
+            key: ValueKey('trusted_row_${r.id}'),
+            padding: const EdgeInsets.only(bottom: AppSpace.md),
+            child: TrustedContactFields(contact: r),
+          ),
+        if (state.rows.isEmpty)
+          Padding(
+            padding: const EdgeInsets.only(bottom: AppSpace.xl),
+            child: Text(
+              words.noTrustedContacts,
+              style: theme.textTheme.titleMedium,
             ),
           ),
-          IconButton(
-            key: Key('trusted_remove_${r.id}'),
-            tooltip: words.removeContact,
-            icon: const Icon(Icons.close_rounded, color: AppColors.muted),
-            onPressed: () => bloc.add(TrustedContactRemoved(r.id)),
+        if (state.canAdd)
+          SecondaryButton(
+            key: const Key('trusted_add'),
+            label: words.addPerson,
+            leadingIcon: Icons.add_rounded,
+            onPressed: () => bloc.add(const TrustedContactAdded()),
+          ),
+        if (failure != null) ...[
+          const SizedBox(height: AppSpace.lg),
+          Text(
+            safetyFailureMessage(failure, context.l10n),
+            key: const Key('trusted_error'),
+            style: theme.textTheme.bodyMedium?.copyWith(
+              color: theme.colorScheme.error,
+            ),
           ),
         ],
-      ),
+      ],
     );
   }
 }

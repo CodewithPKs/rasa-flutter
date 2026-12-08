@@ -11,7 +11,7 @@ class StaysStrings extends LocalizedStrings {
 
   // ── Shared by every stays screen ───────────────────────────────────────
 
-  String get pageTitle => pick(en: 'Stays 🏡', hinglish: 'Stays 🏡');
+  String get pageTitle => pick(en: 'Stays', hinglish: 'Stays');
   String get myTrips => pick(en: 'My trips', hinglish: 'Mere trips');
   String get hostYourHome =>
       pick(en: 'Host your home', hinglish: 'Apna ghar host karo');
@@ -67,8 +67,8 @@ class StaysStrings extends LocalizedStrings {
   String get dialerFailed =>
       pick(en: 'Couldn’t open the dialer', hinglish: 'Dialer nahi khul paya');
   String get reviewsPublic => pick(
-    en: 'Thanks! Both reviews are public now ⭐',
-    hinglish: 'Thanks! Dono reviews ab public hain ⭐',
+    en: 'Thanks! Both reviews are public now',
+    hinglish: 'Thanks! Dono reviews ab public hain',
   );
 
   /// "Check-in from 2 pm · check-out by 11 am".
@@ -111,33 +111,33 @@ class StaysStrings extends LocalizedStrings {
   // ── Browse ─────────────────────────────────────────────────────────────
 
   String get whenIsTheTrip =>
-      pick(en: 'When’s the trip? 🗓️', hinglish: 'Kab ka plan hai? 🗓️');
+      pick(en: 'When’s the trip?', hinglish: 'Kab ka plan hai?');
+  String get datesLabel => pick(en: 'Dates', hinglish: 'Dates');
+  String get clearDates => pick(en: 'Clear the dates', hinglish: 'Dates hatao');
   String get anyDates => pick(en: 'Any dates', hinglish: 'Koi bhi date');
   String get loadStaysFailed =>
       pick(en: 'Couldn’t load stays', hinglish: 'Stays load nahi hue');
   String get emptyNearby => pick(
-    en: 'No homes listed around here yet 👀',
-    hinglish: 'Yahan abhi koi ghar listed nahi hai 👀',
+    en: 'No homes listed around here yet',
+    hinglish: 'Yahan abhi koi ghar listed nahi hai',
   );
   String get emptyForDates => pick(
     en: 'Nothing free on those dates',
     hinglish: 'Un dates pe kuch khaali nahi hai',
   );
   String get emptyHint => pick(
-    en: 'Try other dates or another city — or list your own place 😉',
+    en: 'Try other dates or another city — or list your own place',
     hinglish:
-        'Doosri dates ya koi aur city try karo — ya apni jagah list kar do 😉',
+        'Doosri dates ya koi aur city try karo — ya apni jagah list kar do',
   );
   String get hostCtaBody => pick(
-    en: 'Spare room or a whole flat? List it and earn — verified guests only 💸',
+    en: 'Spare room or a whole flat? List it and earn — verified guests only',
     hinglish:
-        'Khaali kamra ya poora flat? List karo aur kamao — sirf verified guests 💸',
+        'Khaali kamra ya poora flat? List karo aur kamao — sirf verified guests',
   );
 
   // ── One home ───────────────────────────────────────────────────────────
 
-  String get detailTitle =>
-      pick(en: 'Stay details', hinglish: 'Stay ki details');
   String get loadStayFailed =>
       pick(en: 'Couldn’t load this home', hinglish: 'Ye ghar load nahi hua');
 
@@ -148,9 +148,36 @@ class StaysStrings extends LocalizedStrings {
   String hostedBy(String name) =>
       pick(en: 'Hosted by $name', hinglish: 'Host: $name');
   String get selfieIdVerified =>
-      pick(en: 'Selfie + ID verified ✓', hinglish: 'Selfie aur ID verified ✓');
+      pick(en: 'Selfie + ID verified', hinglish: 'Selfie aur ID verified');
   String onRasaSince(int year) =>
-      pick(en: 'On Rasa since $year', hinglish: '$year se Rasa pe');
+      pick(en: 'On Relaxxify since $year', hinglish: '$year se Relaxxify pe');
+
+  String get share =>
+      pick(en: 'Share this home', hinglish: 'Ye ghar share karo');
+
+  /// What the share sheet sends. Never the address: only the area.
+  String shareText(String title, String place, String price) => pick(
+    en: '$title in $place, $price a night. I found it on Relaxxify.',
+    hinglish: '$title, $place — $price ek raat ka. Relaxxify pe mila.',
+  );
+
+  String get yourStayTitle =>
+      pick(en: 'Dates and price', hinglish: 'Dates aur price');
+
+  /// Under the total in the bottom bar: "Total, 2 nights".
+  String totalFor(int nights) => pick(
+    en: 'Total, ${nightCount(nights)}',
+    hinglish: 'Total, ${nightCount(nights)}',
+  );
+  String get total => pick(en: 'Total', hinglish: 'Total');
+  String get aNight => pick(en: 'a night', hinglish: 'ek raat');
+  String get request => pick(en: 'Request', hinglish: 'Request bhejo');
+  String get howBookingWorks => pick(
+    en: 'The host has 24 hours to accept. If they don’t, you get a full refund.',
+    hinglish:
+        'Host ke paas accept karne ke liye 24 ghante hain. Accept nahi hua to '
+        'poora refund milega.',
+  );
 
   String get askAboutCouples => pick(
     en: 'Ask the host about couples',
@@ -186,28 +213,24 @@ class StaysStrings extends LocalizedStrings {
 
   String get pickYourNights =>
       pick(en: 'Pick your nights', hinglish: 'Apni dates chuno');
-  String get pickDates => pick(en: 'Pick dates 📅', hinglish: 'Dates chuno 📅');
+  String get pickDates => pick(en: 'Pick dates', hinglish: 'Dates chuno');
   String get datesTaken => pick(
     en: 'Those dates are taken — try other dates',
     hinglish: 'Ye dates booked hain — doosri dates try karo',
   );
-  String priceTotal(String price) =>
-      pick(en: '$price total', hinglish: 'Total $price');
   String get yourListing =>
       pick(en: 'Your listing', hinglish: 'Tumhari listing');
   String get reserve => pick(en: 'Reserve', hinglish: 'Reserve karo');
-  String get requestToBook =>
-      pick(en: 'Request to book', hinglish: 'Request bhejo');
 
   String get verifyFirstTitle =>
       pick(en: 'One quick check first', hinglish: 'Pehle ek chhota sa check');
   String get verifyFirstBody => pick(
     en:
         'Hosts are letting you into their home, so guests need a verified '
-        'selfie. It takes 30 seconds and a person at Rasa checks it.',
+        'selfie. It takes 30 seconds and a person at Relaxxify checks it.',
     hinglish:
         'Host tumhe apne ghar mein rehne de rahe hain, isliye guests ka selfie '
-        'verified hona zaroori hai. Bas 30 second lagte hain, aur Rasa ki team '
+        'verified hona zaroori hai. Bas 30 second lagte hain, aur Relaxxify ki team '
         'ise khud check karti hai.',
   );
   String get verifySelfie =>
@@ -241,10 +264,13 @@ class StaysStrings extends LocalizedStrings {
 
   String get loadTripsFailed =>
       pick(en: 'Couldn’t load your trips', hinglish: 'Trips load nahi hue');
-  String get noTrips => pick(
-    en: 'No trips yet. Your next getaway is in Stays 🏡',
-    hinglish: 'Abhi tak koi trip nahi. Stays mein ghar dhoondo 🏡',
+  String get noTrips =>
+      pick(en: 'No trips yet', hinglish: 'Abhi tak koi trip nahi');
+  String get noTripsHint => pick(
+    en: 'Your next getaway is in Stays.',
+    hinglish: 'Stays mein apna agla ghar dhoondo.',
   );
+  String get findStay => pick(en: 'Find a stay', hinglish: 'Stay dhoondo');
   String get upcoming => pick(en: 'Upcoming', hinglish: 'Aane wale');
   String get pastAndCancelled =>
       pick(en: 'Past & cancelled', hinglish: 'Purane aur cancelled');
@@ -265,6 +291,15 @@ class StaysStrings extends LocalizedStrings {
         'Payment ho gaya ✅ Host ke paas accept karne ke liye 24 ghante hain. '
         'Accept nahi hua to tumhe poora refund apne aap mil jaayega.',
   );
+  String get checkInDay => pick(en: 'Check-in', hinglish: 'Check-in');
+  String get checkOutDay => pick(en: 'Check-out', hinglish: 'Check-out');
+
+  /// Under a day: "from 2 pm", "by 11 am".
+  String fromTime(String time) => pick(en: 'from $time', hinglish: '$time se');
+  String byTime(String time) => pick(en: 'by $time', hinglish: '$time tak');
+  String get addressTitle => pick(en: 'Address', hinglish: 'Address');
+  String get paymentTitle => pick(en: 'Payment', hinglish: 'Payment');
+
   String get yourCheckInCode =>
       pick(en: 'Your check-in code', hinglish: 'Tumhara check-in code');
   String get showCodeOnArrival => pick(
@@ -312,7 +347,7 @@ class StaysStrings extends LocalizedStrings {
         'rahega — taaki koi badle mein review na likhe.',
   );
   String get rateYourStay =>
-      pick(en: 'Rate your stay ⭐', hinglish: 'Stay ko rate karo ⭐');
+      pick(en: 'Rate your stay', hinglish: 'Stay ko rate karo');
   String howWasPlace(String title) =>
       pick(en: 'How was “$title”?', hinglish: '“$title” kaisa raha?');
   String reviewShowsAfterHost(String date) => pick(
@@ -348,14 +383,14 @@ class StaysStrings extends LocalizedStrings {
     en: 'Couldn’t load your hosting page',
     hinglish: 'Hosting page load nahi hua',
   );
-  String get newRequests => pick(
-    en: 'New requests — answer within 24 hours',
-    hinglish: 'Naye requests — 24 ghante mein jawab do',
-  );
+  String get requestsTitle =>
+      pick(en: 'New requests', hinglish: 'Naye requests');
+  String get answerIn24Hours =>
+      pick(en: 'Answer within 24 hours', hinglish: '24 ghante mein jawab do');
   String get upcomingGuests =>
       pick(en: 'Upcoming guests', hinglish: 'Aane wale guests');
   String get pastGuestsReviews =>
-      pick(en: 'Past guests — reviews', hinglish: 'Purane guests — reviews');
+      pick(en: 'Past guests', hinglish: 'Purane guests');
   String get yourListings =>
       pick(en: 'Your listings', hinglish: 'Tumhari listings');
   String get noListingsYet => pick(
@@ -369,15 +404,15 @@ class StaysStrings extends LocalizedStrings {
   String get addListing =>
       pick(en: 'Add a listing', hinglish: 'Listing add karo');
 
-  /// Rasa's cut, payouts and the homestay rules (Form C).
+  /// Relaxxify's cut, payouts and the homestay rules (Form C).
   String hostTerms(int percent) => pick(
     en:
-        'Rasa keeps $percent% of each stay. Your share is paid after the guest '
+        'Relaxxify keeps $percent% of each stay. Your share is paid after the guest '
         'checks out. Some states ask homestays to register and to report '
         'guests (foreign guests need Form C within 24 hours) — check your '
         'local rules.',
     hinglish:
-        'Rasa har stay ka $percent% rakhta hai. Tumhara hissa guest ke '
+        'Relaxxify har stay ka $percent% rakhta hai. Tumhara hissa guest ke '
         'check-out ke baad diya jaata hai. Kuch states mein homestays ko '
         'registration karwana aur guests ki reporting karni padti hai (foreign '
         'guests ke liye 24 ghante mein Form C) — apne local rules check kar lo.',
@@ -390,9 +425,9 @@ class StaysStrings extends LocalizedStrings {
   String get verifyWhy => pick(
     en:
         'Guests are trusting your home and you’re trusting them. A person at '
-        'Rasa checks both — it’s free.',
+        'Relaxxify checks both — it’s free.',
     hinglish:
-        'Guests tumhare ghar pe bharosa kar rahe hain, aur tum unpe. Rasa ki '
+        'Guests tumhare ghar pe bharosa kar rahe hain, aur tum unpe. Relaxxify ki '
         'team dono ko check karti hai — bilkul free.',
   );
   String get stepSelfie =>
@@ -407,11 +442,12 @@ class StaysStrings extends LocalizedStrings {
     hinglish: 'Check ke baad photo delete ho jaati hai',
   );
   String get verifyThenPublish => pick(
-    en: 'You can fill in your listing now and publish once both are ✓.',
-    hinglish: 'Listing abhi bhar lo — dono ✓ hote hi ye publish ho sakegi.',
+    en: 'You can fill in your listing now and publish once both are done.',
+    hinglish: 'Listing abhi bhar lo — dono check hote hi ye publish ho sakegi.',
   );
 
   // Earnings.
+  String get earningsTitle => pick(en: 'Earnings', hinglish: 'Kamai');
   String get earningsUpcoming => pick(en: 'Upcoming', hinglish: 'Aane wala');
   String get earningsDue => pick(en: 'Due to you', hinglish: 'Tumhe milna hai');
   String get earningsPaid => pick(en: 'Paid', hinglish: 'Mil gaya');
@@ -501,8 +537,9 @@ class StaysStrings extends LocalizedStrings {
     en: 'New guest — no host reviews yet',
     hinglish: 'New guest — abhi koi host review nahi',
   );
-  String youEarn(String amount) =>
-      pick(en: 'You earn $amount', hinglish: 'Tumhari kamai $amount');
+  String get youEarnLabel => pick(en: 'You earn', hinglish: 'Tumhari kamai');
+  String get guestVerified =>
+      pick(en: 'Verified guest', hinglish: 'Verified guest');
 
   String get decline => pick(en: 'Decline', hinglish: 'Mana karo');
   String get declineQuestion =>
@@ -554,8 +591,8 @@ class StaysStrings extends LocalizedStrings {
     hinglish: 'Live ✅ Ab guests book kar sakte hain',
   );
   String get inReview => pick(
-    en: 'A person at Rasa will check it before it goes live',
-    hinglish: 'Live hone se pehle Rasa ki team ise check karegi',
+    en: 'A person at Relaxxify will check it before it goes live',
+    hinglish: 'Live hone se pehle Relaxxify ki team ise check karegi',
   );
   String get bookingAccepted => pick(
     en: 'Accepted — the guest has your address now',
@@ -638,13 +675,12 @@ class StaysStrings extends LocalizedStrings {
       pick(en: 'House no., street', hinglish: 'Ghar no., gali');
   String get landmarkLabel =>
       pick(en: 'Landmark (private)', hinglish: 'Landmark (private)');
-  String get pinnedWithGps => pick(
-    en: 'Pinned with GPS ✓ — tap to re-pin',
-    hinglish: 'GPS se pin ho gaya ✓ — dobara pin karne ke liye tap karo',
-  );
+  String get pinnedWithGps =>
+      pick(en: 'Pinned with GPS.', hinglish: 'GPS se pin ho gaya.');
+  String get pinAgain => pick(en: 'Pin it again', hinglish: 'Dobara pin karo');
   String get pinWithGps => pick(
-    en: 'I’m at the place — pin it with GPS',
-    hinglish: 'Main yahin hoon — GPS se pin karo',
+    en: 'I’m here, pin it with GPS',
+    hinglish: 'Yahin hoon, GPS se pin karo',
   );
   String get usingCityCentre => pick(
     en: 'Using the city centre for distance until you pin it.',
@@ -667,11 +703,11 @@ class StaysStrings extends LocalizedStrings {
     hinglish: 'Har stay ki cleaning fee (₹, optional)',
   );
 
-  /// The host's share of a night after Rasa's 15%.
+  /// The host's share of a night after Relaxxify's 15%.
   String youEarnAbout(String amount) => pick(
-    en: 'You earn about $amount a night after Rasa’s 15%. Guests also pay 5% GST.',
+    en: 'You earn about $amount a night after Relaxxify’s 15%. Guests also pay 5% GST.',
     hinglish:
-        'Rasa ke 15% ke baad tumhe ek raat ke lagbhag $amount milenge. Guests '
+        'Relaxxify ke 15% ke baad tumhe ek raat ke lagbhag $amount milenge. Guests '
         '5% GST alag se dete hain.',
   );
 
@@ -761,6 +797,11 @@ class StaysStrings extends LocalizedStrings {
     en: 'Nights you’re not hosting (guests can’t book them).',
     hinglish: 'Jin raaton hosting band hai (guests unhe book nahi kar sakte).',
   );
+  String get removePhoto => pick(en: 'Remove photo', hinglish: 'Photo hatao');
+  String get addPhotos => pick(en: 'Add photos', hinglish: 'Photos add karo');
+  String get kindTitle =>
+      pick(en: 'What guests get', hinglish: 'Guests ko kya milega');
+  String get cityLabel => pick(en: 'City', hinglish: 'City');
   String get unblock => pick(en: 'Unblock', hinglish: 'Unblock karo');
   String get blockNights =>
       pick(en: 'Block nights', hinglish: 'Raatein block karo');
@@ -793,8 +834,9 @@ class StaysStrings extends LocalizedStrings {
       pick(en: 'Calendar updated', hinglish: 'Calendar update ho gaya');
   String get saved => pick(en: 'Saved ✅', hinglish: 'Save ho gaya ✅');
   String get savedInReview => pick(
-    en: 'Saved — a person at Rasa will check it before it goes live',
-    hinglish: 'Save ho gaya — live hone se pehle Rasa ki team ise check karegi',
+    en: 'Saved — a person at Relaxxify will check it before it goes live',
+    hinglish:
+        'Save ho gaya — live hone se pehle Relaxxify ki team ise check karegi',
   );
 
   /// [missing] lists what to fill in: "Add a title, the city first".

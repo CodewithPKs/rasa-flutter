@@ -1,13 +1,18 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/widgets/buttons/circle_icon_button.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/utils/input_rules.dart';
+import 'package:rasa/core/widgets/app_card.dart';
 import 'package:rasa/core/widgets/buttons/primary_button.dart';
 import 'package:rasa/core/widgets/form_helper/field_config.dart';
 import 'package:rasa/core/widgets/form_helper/universal_form_field.dart';
 
 import '../../bloc/auth_bloc.dart';
 import '../utils/auth_failure_message.dart';
+import '../widgets/code_header.dart';
+import '../widgets/welcome_photo.dart';
 
 /// The OTP sign-in screen. One page, two stages (phone → code), driven by
 /// [AuthBloc]. Navigation away on success is the router's job (redirect).
@@ -24,18 +29,41 @@ class _LoginPageState extends State<LoginPage> {
   String _code = '';
   bool _ageConfirmed = false;
 
+  /// Shown from the first try with a wrong value until it is changed.
+  bool _phoneError = false;
+  bool _codeError = false;
+
   String get _e164 => '$_dialCode$_nationalNumber';
 
   void _sendOtp() {
-    if (_nationalNumber.length < 6) return;
+    if (!InputRules.isNationalNumber(_dialCode, _nationalNumber)) {
+      setState(() => _phoneError = true);
+      return;
+    }
+    _nationalNumber = _dialCode == '91'
+        ? InputRules.indianDigits(_nationalNumber)
+        : _nationalNumber;
     context.read<AuthBloc>().add(AuthOtpRequested(_e164));
   }
 
   void _verify() {
-    if (_code.length < 4 || !_ageConfirmed) return;
+    if (_code.length < 6) {
+      setState(() => _codeError = true);
+      return;
+    }
+    if (!_ageConfirmed) return;
     context.read<AuthBloc>().add(
       AuthOtpSubmitted(code: _code, ageConfirmed: _ageConfirmed),
     );
+  }
+
+  /// Back to an empty phone field, on the country it starts with.
+  void _changePhone() {
+    _nationalNumber = '';
+    _dialCode = '91';
+    _code = '';
+    _codeError = false;
+    context.read<AuthBloc>().add(const AuthCodeBackPressed());
   }
 
   @override
@@ -54,50 +82,27 @@ class _LoginPageState extends State<LoginPage> {
       },
       child: BlocBuilder<AuthBloc, AuthState>(
         builder: (context, state) {
-          final isCode = state.stage == OtpStage.code;
-          final words = context.l10n.auth;
-          return Scaffold(
-            body: SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.fromLTRB(24, 16, 24, 24),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    if (isCode)
-                      Align(
-                        alignment: Alignment.centerLeft,
-                        child: CircleIconButton(
-                          key: const Key('login_backButton'),
-                          icon: Icons.arrow_back,
-                          tooltip: context.l10n.common.back,
-                          onPressed: () => context.read<AuthBloc>().add(
-                            const AuthCodeBackPressed(),
-                          ),
-                        ),
-                      ),
-                    const SizedBox(height: 24),
-                    Text(
-                      'Rasa',
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.displaySmall?.copyWith(
-                        color: Theme.of(context).colorScheme.primary,
-                        fontWeight: FontWeight.bold,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      isCode ? words.codeSentTo('+$_e164') : words.tagline,
-                      textAlign: TextAlign.center,
-                      style: Theme.of(context).textTheme.bodyMedium,
-                    ),
-                    const SizedBox(height: 32),
-                    if (!isCode)
-                      _phoneStage(context, state)
-                    else
-                      _codeStage(context, state),
-                  ],
-                ),
+          // The code slides in over the drawing.
+          return AnimatedSwitcher(
+            duration: AppMotion.of(context, AppMotion.page),
+            switchInCurve: AppMotion.curve,
+            // The phone field leaves at once, so the code can take the focus.
+            layoutBuilder: (current, _) => current ?? const SizedBox.shrink(),
+            transitionBuilder: (child, t) => FadeTransition(
+              opacity: t,
+              child: SlideTransition(
+                position: Tween(
+                  begin: const Offset(0, 0.06),
+                  end: Offset.zero,
+                ).animate(t),
+                child: child,
               ),
+            ),
+            child: KeyedSubtree(
+              key: ValueKey(state.stage),
+              child: state.stage == OtpStage.code
+                  ? _codeStage(context, state)
+                  : _phoneStage(context, state),
             ),
           );
         },
@@ -107,96 +112,195 @@ class _LoginPageState extends State<LoginPage> {
 
   Widget _phoneStage(BuildContext context, AuthState state) {
     final words = context.l10n.auth;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        KeyedSubtree(
-          key: const Key('login_phoneField'),
-          child:
-              UniversalFormField(
-                fieldType: UFFType.phone,
-                label: words.phoneLabel,
-                withTitle: true,
-                onChanged: (val) => _nationalNumber = (val ?? '').toString(),
-              ).build(
-                textInputConfig: TextInputConfig(
-                  hintText: words.phoneHint,
-                  initialCountryCode: 'IN',
-                  onCountryChanged: (dial) =>
-                      _dialCode = dial.replaceAll('+', ''),
+    return AnnotatedRegion<SystemUiOverlayStyle>(
+      // The status bar sits on the photo.
+      value: SystemUiOverlayStyle.light,
+      child: Scaffold(
+        backgroundColor: Theme.of(context).colorScheme.surfaceContainer,
+        body: SingleChildScrollView(
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Stack(
+                children: [
+                  WelcomePhoto(
+                    compact: MediaQuery.viewInsetsOf(context).bottom > 0,
+                  ),
+                  // The form is a sheet laid over the foot of the drawing.
+                  Positioned(
+                    left: 0,
+                    right: 0,
+                    bottom: -1,
+                    height: AppRadius.lg,
+                    child: DecoratedBox(
+                      decoration: BoxDecoration(
+                        color: Theme.of(context).colorScheme.surfaceContainer,
+                        borderRadius: const BorderRadius.vertical(
+                          top: Radius.circular(AppRadius.lg),
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              SafeArea(
+                top: false,
+                minimum: const EdgeInsets.fromLTRB(
+                  AppSpace.page,
+                  0,
+                  AppSpace.page,
+                  AppSpace.lg,
+                ),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    Text(
+                      words.phoneLabel,
+                      style: Theme.of(context).textTheme.labelLarge,
+                    ),
+                    const SizedBox(height: AppSpace.sm),
+                    KeyedSubtree(
+                      key: const Key('login_phoneField'),
+                      child:
+                          UniversalFormField(
+                            fieldType: UFFType.phone,
+                            label: '',
+                            onChanged: (val) => setState(() {
+                              _nationalNumber = (val ?? '').toString();
+                              _phoneError = false;
+                            }),
+                          ).build(
+                            textInputConfig: TextInputConfig(
+                              hintText: words.phoneHint,
+                              showCounter: false,
+                              initialCountryCode: 'IN',
+                              errorText: _phoneError
+                                  ? context.l10n.common.phoneInvalid
+                                  : null,
+                              onCountryChanged: (dial) => setState(() {
+                                _dialCode = dial.replaceAll('+', '');
+                                _phoneError = false;
+                              }),
+                            ),
+                          ),
+                    ),
+                    const SizedBox(height: AppSpace.lg),
+                    PrimaryButton(
+                      key: const Key('login_sendOtpButton'),
+                      label: words.sendOtp,
+                      isLoading: state.submitting,
+                      onPressed: _sendOtp,
+                    ),
+                  ],
                 ),
               ),
+            ],
+          ),
         ),
-        const SizedBox(height: 24),
-        PrimaryButton(
-          key: const Key('login_sendOtpButton'),
-          label: words.sendOtp,
-          isLoading: state.submitting,
-          onPressed: _sendOtp,
-        ),
-      ],
+      ),
     );
   }
 
   Widget _codeStage(BuildContext context, AuthState state) {
     final words = context.l10n.auth;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        KeyedSubtree(
-          key: const Key('login_otpField'),
-          child:
-              UniversalFormField(
-                fieldType: UFFType.otp,
-                label: words.codeLabel,
-                withTitle: true,
-                onChanged: (val) => _code = (val ?? '').toString(),
-              ).build(
-                otpConfig: OtpConfig(
-                  length: 6,
-                  autofocus: true,
-                  onCompleted: (value) {
-                    _code = value;
-                    _verify();
-                  },
-                ),
+    final theme = Theme.of(context);
+    final muted = theme.colorScheme.onSurfaceVariant;
+    return Scaffold(
+      body: SingleChildScrollView(
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            CodeHeader(
+              title: words.codeLabel,
+              caption: words.codeSentTo('+$_e164'),
+              typed: _code.length,
+              length: 6,
+              onBack: _changePhone,
+            ),
+            SafeArea(
+              top: false,
+              minimum: const EdgeInsets.fromLTRB(
+                AppSpace.page,
+                AppSpace.lg,
+                AppSpace.page,
+                AppSpace.lg,
               ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  KeyedSubtree(
+                    key: const Key('login_otpField'),
+                    child:
+                        UniversalFormField(
+                          fieldType: UFFType.otp,
+                          label: words.codeLabel,
+                          onChanged: (val) => setState(() {
+                            _code = (val ?? '').toString();
+                            _codeError = false;
+                          }),
+                        ).build(
+                          otpConfig: OtpConfig(
+                            length: 6,
+                            autofocus: true,
+                            errorText: _codeError ? words.codeIncomplete : null,
+                            onCompleted: (value) {
+                              _code = value;
+                              _verify();
+                            },
+                          ),
+                        ),
+                  ),
+                  if (state.devCode != null) ...[
+                    const SizedBox(height: AppSpace.sm),
+                    Text(
+                      words.devCode(state.devCode!),
+                      textAlign: TextAlign.center,
+                      style: theme.textTheme.bodySmall?.copyWith(color: muted),
+                    ),
+                  ],
+                  const SizedBox(height: AppSpace.lg),
+                  AppCard(
+                    padding: EdgeInsets.zero,
+                    child: CheckboxListTile(
+                      key: const Key('login_ageCheckbox'),
+                      value: _ageConfirmed,
+                      onChanged: (v) =>
+                          setState(() => _ageConfirmed = v ?? false),
+                      controlAffinity: ListTileControlAffinity.leading,
+                      contentPadding: const EdgeInsets.symmetric(
+                        horizontal: AppSpace.md,
+                        vertical: AppSpace.xs,
+                      ),
+                      horizontalTitleGap: AppSpace.sm,
+                      title: Text(
+                        words.ageConfirm,
+                        style: theme.textTheme.titleSmall,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: AppSpace.lg),
+                  PrimaryButton(
+                    key: const Key('login_verifyButton'),
+                    label: words.verify,
+                    isLoading: state.submitting,
+                    onPressed: _ageConfirmed ? _verify : null,
+                  ),
+                  const SizedBox(height: AppSpace.xs),
+                  TextButton(
+                    key: const Key('login_resendButton'),
+                    onPressed: state.submitting
+                        ? null
+                        : () => context.read<AuthBloc>().add(
+                            const AuthOtpResendRequested(),
+                          ),
+                    child: Text(words.resend, textAlign: TextAlign.center),
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
-        if (state.devCode != null) ...[
-          const SizedBox(height: 12),
-          Text(
-            words.devCode(state.devCode!),
-            textAlign: TextAlign.center,
-            style: Theme.of(context).textTheme.bodySmall,
-          ),
-        ],
-        const SizedBox(height: 16),
-        CheckboxListTile(
-          key: const Key('login_ageCheckbox'),
-          value: _ageConfirmed,
-          onChanged: (v) => setState(() => _ageConfirmed = v ?? false),
-          controlAffinity: ListTileControlAffinity.leading,
-          contentPadding: EdgeInsets.zero,
-          title: Text(words.ageConfirm),
-        ),
-        const SizedBox(height: 16),
-        PrimaryButton(
-          key: const Key('login_verifyButton'),
-          label: words.verify,
-          isLoading: state.submitting,
-          onPressed: _ageConfirmed ? _verify : null,
-        ),
-        const SizedBox(height: 8),
-        TextButton(
-          key: const Key('login_resendButton'),
-          onPressed: state.submitting
-              ? null
-              : () => context.read<AuthBloc>().add(
-                  const AuthOtpResendRequested(),
-                ),
-          child: Text(words.resend),
-        ),
-      ],
+      ),
     );
   }
 }

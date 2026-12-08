@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../theme/app_tokens.dart';
+import '../theme/app_tones.dart';
+import 'motion/press_scale.dart';
+
 /// A rounded, softly outlined surface that groups one block of a page: the
 /// referral code, a row of stats, a form section, or a list of
 /// `IconListTile` rows (pass `padding: EdgeInsets.zero` and put
@@ -21,6 +25,7 @@ class AppCard extends StatelessWidget {
     this.onHeaderTap,
     this.headerKey,
     this.accent,
+    this.onTap,
   });
 
   final Widget child;
@@ -45,7 +50,10 @@ class AppCard extends StatelessWidget {
   /// plain outline.
   final Color? accent;
 
-  static const double radius = 22;
+  /// Makes the whole card tappable.
+  final VoidCallback? onTap;
+
+  static const double radius = AppRadius.md;
 
   static const double _accentWidth = 4;
 
@@ -53,7 +61,7 @@ class AppCard extends StatelessWidget {
   static Widget divider(BuildContext context) => Divider(
     height: 1,
     thickness: 1,
-    color: Theme.of(context).colorScheme.outlineVariant.withValues(alpha: 0.5),
+    color: Theme.of(context).colorScheme.outlineVariant,
   );
 
   @override
@@ -83,17 +91,19 @@ class AppCard extends StatelessWidget {
       );
     }
 
-    return Container(
+    if (plain) body = Padding(padding: padding, child: body);
+    if (onTap != null) body = InkWell(onTap: onTap, child: body);
+
+    // A Material, so rows and switches inside paint their ink on the card.
+    final card = Material(
+      color: colors.surfaceContainerLow,
       clipBehavior: Clip.antiAlias,
-      padding: plain ? padding : null,
-      decoration: BoxDecoration(
-        color: colors.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(radius),
-        border: Border.all(
+        side: BorderSide(
           color: accent != null
               ? accent.withValues(alpha: 0.4)
-              : colors.outlineVariant.withValues(alpha: 0.6),
-          width: accent != null ? 1.5 : 1,
+              : colors.outlineVariant,
         ),
       ),
       child: accent == null
@@ -113,6 +123,16 @@ class AppCard extends StatelessWidget {
                 ),
               ],
             ),
+    );
+    return PressScale(
+      enabled: onTap != null,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(radius),
+          boxShadow: AppTones.of(context).lifted,
+        ),
+        child: card,
+      ),
     );
   }
 }

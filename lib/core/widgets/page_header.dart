@@ -4,9 +4,10 @@ import 'package:flutter/material.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
 
 import '../theme/app_theme.dart';
+import 'art/page_aura.dart';
 import 'buttons/circle_icon_button.dart';
 
-/// The tinted, round-bottomed header of a full page: a back button, a
+/// The plain header of a full page, on the page's own background: a back button, a
 /// serif title with an optional line under it, and an optional widget at
 /// the end (a badge, a count…). It pads itself below the status bar.
 ///
@@ -46,7 +47,7 @@ class PageHeader extends StatelessWidget {
   final Widget? bottom;
 
   static const EdgeInsets _padding = EdgeInsets.fromLTRB(16, 2, 16, 8);
-  static const double _backButtonSize = 36;
+  static const double _backButtonSize = 44;
   static const double _subtitleGap = 2;
 
   /// Height of the header's row in the current theme and text scale: a
@@ -75,11 +76,7 @@ class PageHeader extends StatelessWidget {
     final trailing = this.trailing;
     final bottom = this.bottom;
 
-    return DecoratedBox(
-      decoration: BoxDecoration(
-        color: colors.primaryContainer,
-        borderRadius: const BorderRadius.vertical(bottom: Radius.circular(28)),
-      ),
+    return PageAura(
       child: SafeArea(
         bottom: false,
         child: Container(
@@ -109,9 +106,10 @@ class PageHeader extends StatelessWidget {
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.titleLarge?.copyWith(
-                          color: colors.onPrimaryContainer,
+                          color: theme.textTheme.headlineSmall?.color,
                           fontFamily: AppTheme.displayFontFamily,
-                          fontWeight: FontWeight.w400,
+                          fontWeight: FontWeight.w800,
+                          fontStyle: FontStyle.italic,
                         ),
                       ),
                       if (subtitle != null && subtitle.isNotEmpty) ...[
@@ -122,9 +120,7 @@ class PageHeader extends StatelessWidget {
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: theme.textTheme.bodyMedium?.copyWith(
-                            color: colors.onPrimaryContainer.withValues(
-                              alpha: 0.7,
-                            ),
+                            color: colors.onSurfaceVariant,
                           ),
                         ),
                       ],

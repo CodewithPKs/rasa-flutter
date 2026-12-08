@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 
-/// Small uppercase caption shown above a field when
+/// The name of a field, shown above a field when
 /// `UniversalFormField.withTitle` is true.
 class FieldTitle extends StatelessWidget {
   const FieldTitle(this.text, {super.key, this.style, this.textAlign});
@@ -16,15 +16,9 @@ class FieldTitle extends StatelessWidget {
     final theme = Theme.of(context);
 
     return Text(
-      text.toUpperCase(),
+      text,
       textAlign: textAlign,
-      style:
-          style ??
-          theme.textTheme.labelMedium?.copyWith(
-            color: theme.colorScheme.onSurfaceVariant,
-            fontWeight: FontWeight.w600,
-            letterSpacing: 1.1,
-          ),
+      style: style ?? theme.textTheme.titleSmall,
     );
   }
 }

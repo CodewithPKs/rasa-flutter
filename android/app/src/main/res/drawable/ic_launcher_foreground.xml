@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:fillColor="@color/brand_red"
+        android:pathData="M25.00,43.00 C32.00,39.00 39.00,28.00 47.00,28.00 C50.50,28.00 52.00,30.50 54.00,31.50 C56.00,30.50 57.50,28.00 61.00,28.00 C69.00,28.00 76.00,39.00 83.00,43.00 C75.00,43.00 66.00,41.00 61.00,41.00 C58.00,41.00 56.50,43.00 54.00,43.00 C51.50,43.00 50.00,41.00 47.00,41.00 C42.00,41.00 33.00,43.00 25.00,43.00 Z" />
+    <path
+        android:fillColor="@color/brand_pink"
+        android:pathData="M29.00,45.50 C37.00,46.00 44.00,48.00 54.00,48.00 C64.00,48.00 71.00,46.00 79.00,45.50 C74.00,55.00 65.00,63.00 54.00,63.00 C43.00,63.00 34.00,55.00 29.00,45.50 Z" />
+    <path
+        android:fillColor="@color/brand_champagne"
+        android:pathData="M63.00,64.00 C64.00,68.00 67.50,71.00 67.50,75.00 C67.50,77.50 65.50,79.50 63.00,79.50 C60.50,79.50 58.50,77.50 58.50,75.00 C58.50,71.00 62.00,68.00 63.00,64.00 Z" />
+</vector>

@@ -1,14 +1,26 @@
 import 'package:flutter/material.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/widgets/mela/art_image.dart';
-import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/theme/app_tones.dart';
+import 'package:rasa/core/widgets/photo_card.dart';
+import 'package:rasa/features/saved/domain/entities/saved_place.dart';
+import 'package:rasa/features/saved/presentation/widgets/save_button.dart';
 
 import '../../domain/entities/stay_entities.dart';
 import 'stay_format.dart';
 import 'stay_words.dart';
 
-/// A home in the list: photo, title, place, price a night, a few honest tags.
+/// What the heart on [stay] saves.
+SavedPlace savedStay(StayCard stay) => SavedPlace(
+  kind: PlaceKind.stay,
+  id: stay.id,
+  title: stay.title,
+  place: stay.place,
+  photo: stay.photos.isEmpty ? '' : stay.photos.first,
+);
+
+/// A home in a list: its photo, with the title, the place and the price a
+/// night on it. As wide as its parent.
 class StayCardTile extends StatelessWidget {
   const StayCardTile({super.key, required this.stay, required this.onTap});
   final StayCard stay;
@@ -17,137 +29,96 @@ class StayCardTile extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final words = context.l10n.stays;
-    return MelaCard(
-      key: Key('stayCard_${stay.id}'),
-      onTap: onTap,
-      clip: true,
-      padding: EdgeInsets.zero,
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 170,
-            child: Stack(
-              fit: StackFit.expand,
+    final text = Theme.of(context).textTheme;
+    final tones = AppTones.of(context);
+    return LayoutBuilder(
+      builder: (context, box) {
+        final wide = box.maxWidth > 300;
+        return SizedBox(
+          height: wide ? 270 : 230,
+          child: PhotoCard(
+            key: Key('stayCard_${stay.id}'),
+            large: wide,
+            url: stay.photos.isEmpty ? null : stay.photos.first,
+            title: stay.title,
+            caption: [
+              stay.place,
+              if (stay.distanceMeters != null)
+                words.distanceAway(stay.distanceMeters!),
+            ].where((s) => s.isNotEmpty).join(' · '),
+            placeholderIcon: Icons.cottage_outlined,
+            topLeft: stay.ratingCount > 0
+                ? PhotoTag(
+                    label: stay.ratingAvg.toStringAsFixed(1),
+                    icon: Icons.star_rounded,
+                  )
+                : null,
+            topRight: SaveButton(place: savedStay(stay)),
+            onTap: onTap,
+            footer: Row(
               children: [
-                ArtImage(
-                  url: stay.photos.isEmpty ? null : stay.photos.first,
-                  seed: stay.title.length,
-                  icon: Icons.house_rounded,
+                Flexible(
+                  flex: 3,
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text.rich(
+                      TextSpan(
+                        text: inr(stay.pricePerNightMinor),
+                        style: text.titleMedium?.copyWith(
+                          color: tones.art.champagne,
+                          fontWeight: FontWeight.w700,
+                        ),
+                        children: [
+                          TextSpan(
+                            text: ' ${words.perNight}',
+                            style: text.bodySmall?.copyWith(
+                              color: tones.onPhoto,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
                 ),
-                Positioned(
-                  left: 10,
-                  top: 10,
-                  child: MelaPill(
-                    label: words.kind(stay.kind),
-                    icon: stay.kind == StayKind.entireHome
-                        ? Icons.home_rounded
-                        : Icons.bed_rounded,
-                    tone: PillTone.glass,
+                const SizedBox(width: AppSpace.sm),
+                Expanded(
+                  flex: 4,
+                  child: Text(
+                    [
+                      words.kind(stay.kind),
+                      if (stay.coupleFriendly) words.coupleFriendly,
+                    ].join(' · '),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.end,
+                    style: text.labelMedium?.copyWith(color: tones.onPhoto),
                   ),
                 ),
               ],
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(14, 12, 14, 14),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Expanded(
-                      child: Text(
-                        stay.title,
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.fg,
-                          fontWeight: FontWeight.w800,
-                          fontSize: 16,
-                        ),
-                      ),
-                    ),
-                    if (stay.ratingCount > 0) ...[
-                      const SizedBox(width: 8),
-                      const Icon(
-                        Icons.star_rounded,
-                        color: AppColors.star,
-                        size: 16,
-                      ),
-                      Text(
-                        stay.ratingAvg.toStringAsFixed(1),
-                        style: const TextStyle(color: AppColors.fg),
-                      ),
-                    ],
-                  ],
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  [
-                    stay.place,
-                    if (stay.distanceMeters != null)
-                      words.distanceAway(stay.distanceMeters!),
-                  ].where((s) => s.isNotEmpty).join(' · '),
-                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  [
-                    words.guestCount(stay.maxGuests),
-                    words.bedroomCount(stay.bedrooms),
-                    words.bedCount(stay.beds),
-                  ].join(' · '),
-                  style: const TextStyle(color: AppColors.muted, fontSize: 12),
-                ),
-                const SizedBox(height: 10),
-                Row(
-                  crossAxisAlignment: CrossAxisAlignment.baseline,
-                  textBaseline: TextBaseline.alphabetic,
-                  children: [
-                    Text(
-                      inr(stay.pricePerNightMinor),
-                      style: const TextStyle(
-                        color: AppColors.fg,
-                        fontWeight: FontWeight.w800,
-                        fontSize: 18,
-                      ),
-                    ),
-                    Text(
-                      ' ${words.perNight}',
-                      style: const TextStyle(
-                        color: AppColors.muted,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ],
-                ),
-                if (stay.coupleFriendly || stay.instantBook) ...[
-                  const SizedBox(height: 8),
-                  Wrap(
-                    spacing: 6,
-                    runSpacing: 6,
-                    children: [
-                      if (stay.coupleFriendly)
-                        MelaPill(
-                          label: words.coupleFriendly,
-                          tone: PillTone.rose,
-                        ),
-                      if (stay.instantBook)
-                        MelaPill(
-                          label: words.instantBook,
-                          icon: Icons.bolt_rounded,
-                          tone: PillTone.gold,
-                        ),
-                    ],
-                  ),
-                ],
-              ],
-            ),
-          ),
-        ],
-      ),
+        );
+      },
     );
   }
+}
+
+/// "★ 4.8".
+class StayRating extends StatelessWidget {
+  const StayRating(this.average, {super.key});
+
+  final double average;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisSize: MainAxisSize.min,
+    children: [
+      Icon(Icons.star_rounded, size: 18, color: AppTones.of(context).rating),
+      const SizedBox(width: 2),
+      Text(
+        average.toStringAsFixed(1),
+        style: Theme.of(context).textTheme.titleSmall,
+      ),
+    ],
+  );
 }

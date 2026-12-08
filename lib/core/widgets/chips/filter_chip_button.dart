@@ -40,6 +40,8 @@ class FilterChipButton extends StatelessWidget {
     final onTint = colors.onPrimaryContainer;
     final Color base = onHeader
         ? (selected ? colors.primaryContainer : onTint.withValues(alpha: 0.85))
+        : selected && fillWhenSelected
+        ? colors.onPrimary
         : colors.onSurface;
     final foreground = enabled ? base : base.withValues(alpha: 0.4);
     final Color fill;
@@ -49,44 +51,52 @@ class FilterChipButton extends StatelessWidget {
       border = selected ? onTint : onTint.withValues(alpha: 0.22);
     } else {
       fill = selected && fillWhenSelected
-          ? colors.primaryContainer
-          : colors.surfaceContainerHigh;
+          ? colors.primary
+          : colors.surfaceContainerLow;
       border = selected ? colors.primary : colors.outlineVariant;
     }
 
-    return Material(
-      color: fill,
-      shape: StadiumBorder(
-        side: BorderSide(color: border, width: selected && !onHeader ? 1.4 : 1),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: onPressed,
-        child: Padding(
-          padding: EdgeInsets.symmetric(
-            horizontal: label == null ? 12 : 14,
-            vertical: 10,
+    return Semantics(
+      button: true,
+      selected: selected,
+      child: Material(
+        color: fill,
+        shape: StadiumBorder(
+          side: BorderSide(
+            color: border,
+            width: selected && !onHeader ? 1.4 : 1,
           ),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              if (icon != null) Icon(icon, size: 18, color: foreground),
-              if (icon != null && label != null) const SizedBox(width: 6),
-              if (label != null)
-                Text(
-                  label!,
-                  style: theme.textTheme.labelLarge?.copyWith(
-                    color: foreground,
-                    fontWeight: onHeader && selected
-                        ? FontWeight.w800
-                        : FontWeight.w600,
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: onPressed,
+          child: Padding(
+            padding: EdgeInsets.symmetric(
+              horizontal: label == null ? 12 : 14,
+              vertical: 12,
+            ),
+            child: Row(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                if (icon != null) Icon(icon, size: 18, color: foreground),
+                if (icon != null && label != null) const SizedBox(width: 6),
+                if (label != null)
+                  Flexible(
+                    child: Text(
+                      label!,
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: theme.textTheme.labelLarge?.copyWith(
+                        color: foreground,
+                      ),
+                    ),
                   ),
-                ),
-              if (label != null && showDropdownArrow) ...[
-                const SizedBox(width: 2),
-                Icon(Icons.expand_more_rounded, size: 18, color: foreground),
+                if (label != null && showDropdownArrow) ...[
+                  const SizedBox(width: 2),
+                  Icon(Icons.expand_more_rounded, size: 18, color: foreground),
+                ],
               ],
-            ],
+            ),
           ),
         ),
       ),

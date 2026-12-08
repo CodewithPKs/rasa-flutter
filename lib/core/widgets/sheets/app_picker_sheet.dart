@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
 
 import '../buttons/circle_icon_button.dart';
-import '../../theme/app_theme.dart';
 
 /// A bottom sheet that asks the user to choose something: an icon, a
 /// serif title, a close button, the choices ([child]) and an optional
@@ -91,13 +90,10 @@ class AppPickerSheet extends StatelessWidget {
                       header: true,
                       child: Text(
                         title,
-                        maxLines: 1,
+                        maxLines: 2,
                         overflow: TextOverflow.ellipsis,
                         style: theme.textTheme.headlineSmall?.copyWith(
                           color: colors.onSurface,
-                          fontFamily: AppTheme.displayFontFamily,
-                          fontWeight: FontWeight.w400,
-                          letterSpacing: -0.2,
                         ),
                       ),
                     ),
@@ -107,7 +103,7 @@ class AppPickerSheet extends StatelessWidget {
                     key: closeKey,
                     icon: Icons.close_rounded,
                     tooltip: context.l10n.common.close,
-                    size: 40,
+                    size: 48,
                     onPressed: onClose ?? () => Navigator.of(context).pop(),
                   ),
                 ],

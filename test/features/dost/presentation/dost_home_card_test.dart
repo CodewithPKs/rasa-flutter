@@ -27,13 +27,19 @@ import 'package:rasa/features/profile/domain/entities/my_profile.dart';
 import 'package:rasa/features/profile/domain/repositories/my_profile_repository.dart';
 import 'package:rasa/features/profile/domain/usecases/my_profile_usecases.dart';
 import 'package:rasa/features/profile/presentation/bloc/my_profile_bloc.dart';
+import 'package:rasa/features/saved/domain/entities/saved_place.dart';
+import 'package:rasa/features/saved/domain/repositories/saved_repository.dart';
+import 'package:rasa/features/saved/presentation/bloc/saved_bloc.dart';
 import 'package:rasa/features/spa/domain/entities/spa.dart';
 import 'package:rasa/features/spa/domain/repositories/spa_repository.dart';
 import 'package:rasa/features/spa/domain/usecases/browse_spas.dart';
 import 'package:rasa/features/spa/presentation/bloc/spa_list_bloc.dart';
+import 'package:rasa/features/stays/domain/entities/stay_entities.dart';
+import 'package:rasa/features/stays/domain/repositories/stays_repository.dart';
 
 import '../../../helpers/fake_dost.dart';
 import '../../../helpers/fake_safety.dart';
+import '../../../helpers/fake_stays.dart';
 
 void main() {
   late FakeDostRepository repo;
@@ -153,7 +159,7 @@ void main() {
       await pumpCard(tester, strings: AppStrings.hinglish);
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Akela feel ho raha hai? 💬'), findsOneWidget);
+      expect(find.text('Akela feel ho raha hai?'), findsOneWidget);
       expect(find.text('Dost se baat karo — private, 24×7'), findsOneWidget);
       expect(find.text(words.homeTitle), findsNothing);
 
@@ -230,8 +236,12 @@ void main() {
     setUp(() {
       sl
         ..registerSingleton<EventsRepository>(_NoEvents())
+        ..registerSingleton<StaysRepository>(_NoStays())
+        ..registerSingleton<SavedRepository>(_NoSaved())
         ..registerSingleton<NotificationsRepository>(_NoNotifications());
       registerEventsFeature();
+      registerStaysFeature();
+      registerSavedFeature();
       registerNotificationsFeature();
       final places = _NoPlace();
       location = LocationBloc(
@@ -259,8 +269,15 @@ void main() {
                 BlocProvider.value(value: location),
                 BlocProvider.value(value: profile),
                 BlocProvider.value(value: spas),
+                BlocProvider(
+                  create: (_) =>
+                      sl<DostStatusBloc>()..add(const DostStatusRequested()),
+                ),
+                BlocProvider(
+                  create: (_) => sl<SavedBloc>()..add(const SavedStarted()),
+                ),
               ],
-              child: HomeTab(onGoTab: (_) {}, onCompleteProfile: () {}),
+              child: HomeTab(onOpenDiscover: () {}, onCompleteProfile: () {}),
             ),
           ),
         ),
@@ -269,35 +286,59 @@ void main() {
       await tester.pump(const Duration(milliseconds: 300));
     }
 
-    testWidgets('the Dost card is the very first thing on Home', (
+    Future<void> scrollToEnd(WidgetTester tester) => tester.scrollUntilVisible(
+      find.byKey(const Key('home_hostBanner')),
+      200,
+      scrollable: find
+          .descendant(
+            of: find.byKey(const Key('home_forYou')),
+            matching: find.byType(Scrollable),
+          )
+          .first,
+    );
+
+    testWidgets('the Dost card is on Explore, above the host line', (
       tester,
     ) async {
       await pumpHome(tester);
+      expect(find.byKey(const Key('home_bell')), findsOneWidget);
+      await scrollToEnd(tester);
 
       expect(tester.takeException(), isNull);
-      final card = tester.getTopLeft(find.byKey(const Key('home_dost'))).dy;
       expect(
-        card,
-        lessThan(tester.getTopLeft(find.byKey(const Key('home_bell'))).dy),
-      );
-      // Home's own greeting (no profile name here), in English.
-      expect(
-        card,
+        tester.getTopLeft(find.byKey(const Key('home_dost'))).dy,
         lessThan(
-          tester.getTopLeft(find.text(AppStrings.english.home.greeting(''))).dy,
+          tester.getTopLeft(find.byKey(const Key('home_hostBanner'))).dy,
         ),
       );
     });
 
-    testWidgets('with Dost off, Home builds without it', (tester) async {
+    testWidgets('with Dost off, Explore builds without it', (tester) async {
       repo.statusAnswer = const DostStatus(enabled: false);
       await pumpHome(tester);
+      expect(find.byKey(const Key('home_bell')), findsOneWidget);
+      await scrollToEnd(tester);
 
       expect(tester.takeException(), isNull);
       expect(find.byKey(const Key('home_dost')), findsNothing);
-      expect(find.byKey(const Key('home_bell')), findsOneWidget);
     });
   });
+}
+
+class _NoStays extends FakeStaysRepository {
+  @override
+  Future<Either<Failure, List<StayCard>>> browse(StaySearch search) async =>
+      const Right([]);
+}
+
+class _NoSaved implements SavedRepository {
+  @override
+  Future<Either<Failure, PlaceShelf>> places() async =>
+      const Right(PlaceShelf());
+  @override
+  Future<Either<Failure, PlaceShelf>> toggle(SavedPlace place) => places();
+  @override
+  Future<Either<Failure, PlaceShelf>> remember(SavedPlace place) => places();
 }
 
 class _NoPlace implements LocationRepository {

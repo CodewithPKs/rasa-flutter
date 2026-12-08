@@ -38,16 +38,17 @@ class SafetyStrings extends LocalizedStrings {
       pick(en: 'Blocked people', hinglish: 'Block kiye hue log');
 
   String get blockedPeopleHint => pick(
-    en: 'They can’t see you or message you anywhere on Rasa',
-    hinglish: 'Ye log Rasa pe kahin bhi tumhe dekh ya message nahi kar sakte',
+    en: 'They can’t see you or message you anywhere on Relaxxify',
+    hinglish:
+        'Ye log Relaxxify pe kahin bhi tumhe dekh ya message nahi kar sakte',
   );
 
   String get reportSomeone =>
       pick(en: 'Report someone', hinglish: 'Kisi ko report karo');
 
   String get reportSomeoneHint => pick(
-    en: 'A person at Rasa reviews every report',
-    hinglish: 'Har report Rasa ki team ka ek insaan khud dekhta hai',
+    en: 'A person at Relaxxify reviews every report',
+    hinglish: 'Har report Relaxxify ki team ka ek insaan khud dekhta hai',
   );
 
   String get howToReportTitle =>
@@ -179,8 +180,8 @@ class SafetyStrings extends LocalizedStrings {
   };
 
   String get sosLogged => pick(
-    en: 'This SOS is also logged for Rasa’s safety team.',
-    hinglish: 'Ye SOS Rasa ki safety team ke paas bhi record ho gaya hai.',
+    en: 'This SOS is also logged for Relaxxify’s safety team.',
+    hinglish: 'Ye SOS Relaxxify ki safety team ke paas bhi record ho gaya hai.',
   );
 
   String get sosNotLogged => pick(
@@ -193,19 +194,19 @@ class SafetyStrings extends LocalizedStrings {
   String sosMessage(String? mapUrl) => mapUrl == null
       ? pick(
           en:
-              'SOS from Rasa: I need help. I could not share my location — '
+              'SOS from Relaxxify: I need help. I could not share my location — '
               "please call me now. If you can't reach me, call 112.",
           hinglish:
-              'Rasa se SOS: Mujhe madad chahiye. Meri location share nahi ho '
+              'Relaxxify se SOS: Mujhe madad chahiye. Meri location share nahi ho '
               'paayi — please mujhe abhi call karo. Agar mujhse baat na ho '
               'paaye, to 112 call karo.',
         )
       : pick(
           en:
-              'SOS from Rasa: I need help. My location right now: $mapUrl — '
+              'SOS from Relaxxify: I need help. My location right now: $mapUrl — '
               "please call me. If you can't reach me, call 112.",
           hinglish:
-              'Rasa se SOS: Mujhe madad chahiye. Meri abhi ki location: '
+              'Relaxxify se SOS: Mujhe madad chahiye. Meri abhi ki location: '
               '$mapUrl — please mujhe call karo. Agar mujhse baat na ho paaye, '
               'to 112 call karo.',
         );
@@ -216,9 +217,9 @@ class SafetyStrings extends LocalizedStrings {
       pick(en: 'Report $name', hinglish: '$name ko report karo');
 
   String get reportPersonHint => pick(
-    en: 'A person at Rasa reviews it. They aren’t told it was you.',
+    en: 'A person at Relaxxify reviews it. They aren’t told it was you.',
     hinglish:
-        'Rasa ki team ka ek insaan ise dekhega. Unhe nahi bataya jaayega ki '
+        'Relaxxify ki team ka ek insaan ise dekhega. Unhe nahi bataya jaayega ki '
         'report tumne kiya.',
   );
 
@@ -226,13 +227,14 @@ class SafetyStrings extends LocalizedStrings {
       pick(en: 'Block $name', hinglish: '$name ko block karo');
 
   String get blockPersonHint => pick(
-    en: 'You won’t see each other anywhere on Rasa.',
-    hinglish: 'Rasa pe kahin bhi ek-doosre ki profile nahi dikhegi.',
+    en: 'You won’t see each other anywhere on Relaxxify.',
+    hinglish: 'Relaxxify pe kahin bhi ek-doosre ki profile nahi dikhegi.',
   );
 
   String get reportIntro => pick(
-    en: 'What happened? A person at Rasa reviews every report.',
-    hinglish: 'Kya hua? Har report Rasa ki team ka ek insaan khud dekhta hai.',
+    en: 'What happened? A person at Relaxxify reviews every report.',
+    hinglish:
+        'Kya hua? Har report Relaxxify ki team ka ek insaan khud dekhta hai.',
   );
 
   String get reasonHarassment =>
@@ -312,7 +314,8 @@ class SafetyStrings extends LocalizedStrings {
   );
 
   /// A blocked person whose name the server didn't send.
-  String get unnamedPerson => pick(en: 'Rasa user', hinglish: 'Rasa user');
+  String get unnamedPerson =>
+      pick(en: 'Relaxxify user', hinglish: 'Relaxxify user');
 
   String unblockQuestion(String name) =>
       pick(en: 'Unblock $name?', hinglish: '$name ko unblock karna hai?');
@@ -406,10 +409,10 @@ class SafetyStrings extends LocalizedStrings {
   String get noDatingProfile => pick(
     en:
         'These switches work once your dating profile is made. '
-        'Me → Edit profile.',
+        'Profile → Edit profile.',
     hinglish:
         'Ye switches tabhi chalenge jab tumhari dating profile ban jaayegi. '
-        'Me → Profile edit karo.',
+        'Profile → Profile edit karo.',
   );
 
   String get hidePhotosTitle => pick(
@@ -474,12 +477,12 @@ class SafetyStrings extends LocalizedStrings {
 
   String get contactsDisclosure => pick(
     en:
-        'To do this, Rasa reads only the phone numbers in your contacts (never '
+        'To do this, Relaxxify reads only the phone numbers in your contacts (never '
         'names or anything else). Our server turns each number into a locked '
         'code and keeps only that code. Turn it off any time and the codes are '
         'deleted.',
     hinglish:
-        'Iske liye Rasa tumhare contacts se sirf phone numbers padhta hai (naam '
+        'Iske liye Relaxxify tumhare contacts se sirf phone numbers padhta hai (naam '
         'ya kuch aur kabhi nahi). Hamara server har number ko ek locked code '
         'mein badal deta hai aur sirf wahi code rakhta hai. Kabhi bhi band '
         'karo, codes delete ho jaayenge.',
@@ -492,7 +495,7 @@ class SafetyStrings extends LocalizedStrings {
 
   String get allowContactsAndHide => pick(
     en: 'Allow contacts & hide me',
-    hinglish: 'Contacts allow karo aur mujhe hide karo',
+    hinglish: 'Allow karo aur mujhe hide karo',
   );
 
   String get stopHiding => pick(
@@ -512,10 +515,10 @@ class SafetyStrings extends LocalizedStrings {
   /// The person said no to reading contacts (or turned it off in Settings).
   String get contactsPermissionOff => pick(
     en:
-        'Contacts permission is off. Allow it in Settings → Apps → Rasa → '
+        'Contacts permission is off. Allow it in Settings → Apps → Relaxxify → '
         'Permissions, then try again.',
     hinglish:
-        'Contacts ki permission band hai. Settings → Apps → Rasa → Permissions '
+        'Contacts ki permission band hai. Settings → Apps → Relaxxify → Permissions '
         'mein allow karo, phir dobara try karo.',
   );
 

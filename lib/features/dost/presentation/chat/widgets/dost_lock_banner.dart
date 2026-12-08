@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/theme/app_tones.dart';
 
 /// Above the input when nothing more can be sent today: why (the server's
 /// words, or the app's own), Plus for free members, and Tele-MANAS — help is
@@ -25,64 +25,58 @@ class DostLockBanner extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final words = context.l10n.dost;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
     return Padding(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 8),
-      child: MelaCard(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.md,
+        AppSpace.xs,
+        AppSpace.md,
+        AppSpace.xs,
+      ),
+      child: Material(
         key: const Key('dost_limit'),
-        padding: const EdgeInsets.fromLTRB(14, 12, 14, 4),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Row(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Icon(
-                  Icons.nights_stay_rounded,
-                  color: AppColors.accent,
-                  size: 20,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
+        color: colors.secondaryContainer,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.mdAll,
+          side: BorderSide(color: colors.secondary.withValues(alpha: 0.4)),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.lg,
+            AppSpace.lg,
+            AppSpace.lg,
+            AppSpace.xs,
+          ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Text(message, style: theme.textTheme.titleSmall),
+              if (offerPlus)
+                Padding(
+                  padding: const EdgeInsets.only(top: AppSpace.xs),
                   child: Text(
-                    message,
-                    style: const TextStyle(
-                      color: AppColors.fg,
-                      fontWeight: FontWeight.w700,
-                      height: 1.35,
+                    words.plusMoreMessages,
+                    key: const Key('dost_limit_plus'),
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: AppTones.of(context).accentText,
                     ),
                   ),
                 ),
-              ],
-            ),
-            if (offerPlus)
-              Padding(
-                padding: const EdgeInsets.only(left: 30, top: 4),
-                child: Text(
-                  words.plusMoreMessages,
-                  key: const Key('dost_limit_plus'),
-                  style: const TextStyle(
-                    color: AppColors.accent,
-                    fontWeight: FontWeight.w700,
-                    fontSize: 13,
-                  ),
+              TextButton.icon(
+                key: const Key('dost_limit_call'),
+                onPressed: () => onCall('14416'),
+                icon: const Icon(Icons.call_outlined, size: 18),
+                label: Text(words.limitHelpline),
+                style: TextButton.styleFrom(
+                  foregroundColor: colors.secondary,
+                  alignment: Alignment.centerLeft,
+                  padding: const EdgeInsets.symmetric(vertical: AppSpace.md),
                 ),
               ),
-            TextButton.icon(
-              key: const Key('dost_limit_call'),
-              onPressed: () => onCall('14416'),
-              icon: const Icon(Icons.call_rounded, size: 16),
-              label: Text(words.limitHelpline),
-              style: TextButton.styleFrom(
-                foregroundColor: AppColors.leaf,
-                padding: const EdgeInsets.symmetric(horizontal: 4),
-                textStyle: const TextStyle(
-                  fontWeight: FontWeight.w600,
-                  fontSize: 13,
-                ),
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

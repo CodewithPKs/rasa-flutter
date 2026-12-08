@@ -21,6 +21,7 @@ import 'package:rasa/features/safety/presentation/privacy/pages/privacy_page.dar
 
 import '../../helpers/fake_networking.dart';
 import '../../helpers/fake_safety.dart';
+import '../profile/look.dart';
 
 class _NoLocation implements DeviceLocationSource {
   @override
@@ -259,6 +260,11 @@ void main() {
       tester,
     ) async {
       await pump(tester);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('privacy_hideContacts')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       expect(
         find.byKey(const Key('privacy_contactsDisclosure')),
         findsOneWidget,
@@ -285,6 +291,11 @@ void main() {
     ) async {
       repo.contactsFailure = ContactsPermissionFailure();
       await pump(tester);
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('privacy_hideContacts')),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
       await tester.ensureVisible(find.byKey(const Key('privacy_hideContacts')));
       await tester.pump();
       await tester.tap(find.byKey(const Key('privacy_hideContacts')));
@@ -327,5 +338,7 @@ void main() {
       );
       expect(sw.onChanged, isNull);
     });
+
+    lookTest('safety_privacy', PrivacyPage.new);
   });
 }

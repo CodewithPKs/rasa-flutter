@@ -1,12 +1,16 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rasa/core/l10n/app_strings.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_theme.dart';
+import 'package:rasa/features/appearance/domain/entities/app_appearance.dart';
+import 'package:rasa/features/appearance/presentation/bloc/appearance_bloc.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rasa/features/language/presentation/bloc/language_bloc.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
+import 'package:rasa/features/saved/presentation/bloc/saved_bloc.dart';
 
 class App extends StatelessWidget {
   const App({
@@ -15,6 +19,8 @@ class App extends StatelessWidget {
     required this.authBloc,
     required this.locationBloc,
     required this.languageBloc,
+    required this.appearanceBloc,
+    required this.savedBloc,
   });
 
   final GoRouter router;
@@ -28,6 +34,12 @@ class App extends StatelessWidget {
   /// The one app-wide LanguageBloc — every screen's words follow it.
   final LanguageBloc languageBloc;
 
+  /// The one app-wide AppearanceBloc: light, dark or the phone's setting.
+  final AppearanceBloc appearanceBloc;
+
+  /// The one app-wide SavedBloc: places the user saved or opened.
+  final SavedBloc savedBloc;
+
   @override
   Widget build(BuildContext context) {
     return MultiBlocProvider(
@@ -35,20 +47,48 @@ class App extends StatelessWidget {
         BlocProvider<AuthBloc>.value(value: authBloc),
         BlocProvider<LocationBloc>.value(value: locationBloc),
         BlocProvider<LanguageBloc>.value(value: languageBloc),
+        BlocProvider<AppearanceBloc>.value(value: appearanceBloc),
+        BlocProvider<SavedBloc>.value(value: savedBloc),
       ],
-      child: BlocBuilder<LanguageBloc, LanguageState>(
-        builder: (context, language) => MaterialApp.router(
-          title: 'Rasa',
-          theme: AppTheme.dark,
-          darkTheme: AppTheme.dark,
-          themeMode: ThemeMode.dark,
-          debugShowCheckedModeBanner: false,
-          routerConfig: router,
-          // Every route, sheet and dialog sits under the chosen language.
-          builder: (context, child) => AppStringsScope(
-            strings: AppStrings.of(language.language),
-            child: child ?? const SizedBox.shrink(),
-          ),
+      // Sign-out deletes the user's places from the phone; read them again
+      // whenever the user changes.
+      child: BlocListener<AuthBloc, AuthState>(
+        listenWhen: (a, b) => a.user?.id != b.user?.id,
+        listener: (context, _) =>
+            context.read<SavedBloc>().add(const SavedStarted()),
+        child: Builder(
+          builder: (context) {
+            final language = context.select(
+              (LanguageBloc b) => b.state.language,
+            );
+            final appearance = context.select(
+              (AppearanceBloc b) => b.state.appearance,
+            );
+            return MaterialApp.router(
+              title: 'Relaxxify',
+              theme: AppTheme.light,
+              darkTheme: AppTheme.dark,
+              themeMode: switch (appearance) {
+                AppAppearance.system => ThemeMode.system,
+                AppAppearance.light => ThemeMode.light,
+                AppAppearance.dark => ThemeMode.dark,
+              },
+              debugShowCheckedModeBanner: false,
+              routerConfig: router,
+              // Every route, sheet and dialog sits under the chosen language.
+              builder: (context, child) => AppStringsScope(
+                strings: AppStrings.of(language),
+                // The status bar follows the theme; a page with a photo or a
+                // drawing under it sets its own.
+                child: AnnotatedRegion<SystemUiOverlayStyle>(
+                  value:
+                      Theme.of(context).appBarTheme.systemOverlayStyle ??
+                      SystemUiOverlayStyle.light,
+                  child: child ?? const SizedBox.shrink(),
+                ),
+              ),
+            );
+          },
         ),
       ),
     );

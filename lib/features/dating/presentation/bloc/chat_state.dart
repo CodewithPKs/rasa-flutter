@@ -46,8 +46,16 @@ class ChatState extends Equatable {
     status,
     messages,
     conversationId,
+    myUserId,
     sending,
     failure,
     failTick,
   ];
+}
+
+const String _localPrefix = 'local-';
+
+extension LocalMessage on DatingMessage {
+  /// Shown at once, and not confirmed by the server yet.
+  bool get isLocal => id.startsWith(_localPrefix);
 }

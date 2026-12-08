@@ -124,6 +124,17 @@ import 'package:rasa/features/language/domain/repositories/language_repository.d
 import 'package:rasa/features/language/domain/usecases/language_usecases.dart';
 import 'package:rasa/features/language/presentation/bloc/language_bloc.dart';
 
+import 'package:rasa/features/appearance/data/datasources/appearance_local_data_source.dart';
+import 'package:rasa/features/appearance/data/repositories/appearance_repository_impl.dart';
+import 'package:rasa/features/appearance/domain/repositories/appearance_repository.dart';
+import 'package:rasa/features/appearance/domain/usecases/appearance_usecases.dart';
+import 'package:rasa/features/appearance/presentation/bloc/appearance_bloc.dart';
+import 'package:rasa/features/saved/data/datasources/saved_local_data_source.dart';
+import 'package:rasa/features/saved/data/repositories/saved_repository_impl.dart';
+import 'package:rasa/features/saved/domain/repositories/saved_repository.dart';
+import 'package:rasa/features/saved/domain/usecases/saved_usecases.dart';
+import 'package:rasa/features/saved/presentation/bloc/saved_bloc.dart';
+
 final GetIt sl = GetIt.instance;
 
 /// Called once by `bootstrap()`, after `Env.load()` and the storage `init()`s.
@@ -131,6 +142,10 @@ void configureDependencies() {
   _registerCore();
   _registerLanguageData();
   registerLanguageFeature();
+  _registerAppearanceData();
+  registerAppearanceFeature();
+  _registerSavedData();
+  registerSavedFeature();
   _registerAuthData();
   registerAuthFeature();
   _registerLocationData();
@@ -614,6 +629,51 @@ void registerLanguageFeature() {
     ..registerLazySingleton(() => SetAppLanguage(sl()))
     ..registerLazySingleton(
       () => LanguageBloc(getLanguage: sl(), setLanguage: sl()),
+    );
+}
+
+void _registerAppearanceData() {
+  sl
+    ..registerLazySingleton<AppearanceLocalDataSource>(
+      () => AppearanceLocalDataSourceImpl(prefs: sl()),
+    )
+    ..registerLazySingleton<AppearanceRepository>(
+      () => AppearanceRepositoryImpl(local: sl()),
+    );
+}
+
+/// Light, dark or the phone's setting, and the one app-wide
+/// [AppearanceBloc]. Depends only on [AppearanceRepository].
+void registerAppearanceFeature() {
+  sl
+    ..registerLazySingleton(() => GetAppearance(sl()))
+    ..registerLazySingleton(() => SetAppearance(sl()))
+    ..registerLazySingleton(
+      () => AppearanceBloc(getAppearance: sl(), setAppearance: sl()),
+    );
+}
+
+void _registerSavedData() {
+  sl
+    ..registerLazySingleton<SavedLocalDataSource>(
+      () => SavedLocalDataSourceImpl(prefs: sl()),
+    )
+    ..registerLazySingleton<SavedRepository>(
+      () => SavedRepositoryImpl(local: sl()),
+    );
+  // What one person saved or opened is never shown to the next one.
+  sl<SignOutHooks>().add(() => sl<SavedLocalDataSource>().clearAll());
+}
+
+/// Saved and recently opened places, and the one app-wide [SavedBloc].
+/// Depends only on [SavedRepository].
+void registerSavedFeature() {
+  sl
+    ..registerLazySingleton(() => GetSavedPlaces(sl()))
+    ..registerLazySingleton(() => ToggleSavedPlace(sl()))
+    ..registerLazySingleton(() => RememberPlace(sl()))
+    ..registerLazySingleton(
+      () => SavedBloc(getPlaces: sl(), toggle: sl(), remember: sl()),
     );
 }
 

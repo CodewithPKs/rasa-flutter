@@ -7,6 +7,11 @@ import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/l10n/app_strings.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_theme.dart';
+import 'package:rasa/features/appearance/domain/entities/app_appearance.dart';
+import 'package:rasa/features/appearance/domain/repositories/appearance_repository.dart';
+import 'package:rasa/features/appearance/domain/usecases/appearance_usecases.dart';
+import 'package:rasa/features/appearance/presentation/bloc/appearance_bloc.dart';
+import 'package:rasa/features/appearance/presentation/widgets/appearance_sheet.dart';
 import 'package:rasa/features/auth/domain/usecases/request_otp.dart';
 import 'package:rasa/features/auth/domain/usecases/restore_session.dart';
 import 'package:rasa/features/auth/domain/usecases/sign_out.dart';
@@ -29,16 +34,21 @@ import 'package:rasa/features/profile/presentation/builder/pages/profile_builder
 import 'package:rasa/features/profile/presentation/builder/utils/profile_failure_message.dart';
 import 'package:rasa/features/profile/presentation/pages/me_tab.dart';
 import 'package:rasa/features/profile/presentation/widgets/profile_gaps.dart';
+import 'package:rasa/features/saved/presentation/pages/saved_page.dart';
 
 import '../../helpers/fake_auth_repository.dart';
+import '../../helpers/fake_saved.dart';
+import 'look.dart';
 
 class _Profiles implements MyProfileRepository {
   _Profiles(this.me);
   MyProfile? me;
+  Failure? failure;
   final List<MyProfile> saved = [];
 
   @override
-  Future<Either<Failure, MyProfile?>> mine() async => Right(me);
+  Future<Either<Failure, MyProfile?>> mine() async =>
+      failure == null ? Right(me) : Left(failure!);
 
   @override
   Future<Either<Failure, MyProfile>> save(MyProfile profile) async {
@@ -83,6 +93,35 @@ final _complete = MyProfile(
   interests: const ['Cafés', 'Music', 'Books'],
 );
 
+/// Everything filled in.
+final _finished = MyProfile(
+  name: 'Kavya',
+  dob: _adult,
+  gender: 'female',
+  photos: const [
+    'https://img.example.com/kavya.jpg',
+    'https://img.example.com/2.jpg',
+  ],
+  bio: 'Chai > coffee',
+  interests: const ['Cafés', 'Music', 'Books'],
+  prompts: const [
+    PromptAnswer(question: 'Mera perfect Sunday…', answer: 'Poha, then a nap'),
+  ],
+);
+
+class _Looks implements AppearanceRepository {
+  AppAppearance saved = AppAppearance.system;
+
+  @override
+  Future<Either<Failure, AppAppearance>> current() async => Right(saved);
+
+  @override
+  Future<Either<Failure, Unit>> save(AppAppearance a) async {
+    saved = a;
+    return const Right(unit);
+  }
+}
+
 void main() {
   late _Profiles profiles;
 
@@ -110,44 +149,62 @@ void main() {
   );
 
   group('Me tab', () {
-    /// The tab with its app-wide blocs, made inside the test so their work
+    /// The app-wide blocs the tab reads, made inside the test so their work
     /// runs on the test's clock.
+    Widget withBlocs(
+      Widget child, {
+      UserLocation? location,
+      bool signedIn = false,
+      AppearanceBloc? appearance,
+    }) {
+      final auth = FakeAuthRepository()
+        ..restoreResult = Right(
+          signedIn ? FakeAuthRepository.sampleUser : null,
+        );
+      final places = _Locations(location);
+      return MultiBlocProvider(
+        providers: [
+          BlocProvider(
+            create: (_) => AuthBloc(
+              requestOtp: RequestOtp(auth),
+              verifyOtp: VerifyOtp(auth),
+              restoreSession: RestoreSession(auth),
+              signOut: SignOut(auth),
+            )..add(const AuthStatusRequested()),
+          ),
+          BlocProvider(
+            create: (_) => LocationBloc(
+              getSaved: GetSavedLocation(places),
+              detect: DetectLocation(places),
+              save: SaveLocation(places),
+            )..add(const LocationStarted()),
+          ),
+          BlocProvider(
+            create: (_) =>
+                MyProfileBloc(getMyProfile: GetMyProfile(profiles))
+                  ..add(const MyProfileRequested()),
+          ),
+          if (appearance != null) BlocProvider.value(value: appearance),
+          BlocProvider(create: (_) => FakeSavedRepository().bloc()),
+        ],
+        child: child,
+      );
+    }
+
     Future<void> pumpMe(
       WidgetTester tester, {
       AppStrings? strings,
       UserLocation? location,
       bool signedIn = false,
+      AppearanceBloc? appearance,
     }) async {
       phoneSize(tester);
-      final auth = FakeAuthRepository()
-        ..restoreResult = Right(
-          signedIn ? FakeAuthRepository.sampleUser : null,
-        );
-      final authBloc = AuthBloc(
-        requestOtp: RequestOtp(auth),
-        verifyOtp: VerifyOtp(auth),
-        restoreSession: RestoreSession(auth),
-        signOut: SignOut(auth),
-      )..add(const AuthStatusRequested());
-      final places = _Locations(location);
-      final locationBloc = LocationBloc(
-        getSaved: GetSavedLocation(places),
-        detect: DetectLocation(places),
-        save: SaveLocation(places),
-      )..add(const LocationStarted());
-      final profileBloc = MyProfileBloc(getMyProfile: GetMyProfile(profiles))
-        ..add(const MyProfileRequested());
-      addTearDown(authBloc.close);
-      addTearDown(locationBloc.close);
-      addTearDown(profileBloc.close);
       await tester.pumpWidget(
-        MultiBlocProvider(
-          providers: [
-            BlocProvider.value(value: authBloc),
-            BlocProvider.value(value: locationBloc),
-            BlocProvider.value(value: profileBloc),
-          ],
-          child: app(Scaffold(body: MeTab(onEditProfile: () {})), strings),
+        withBlocs(
+          app(Scaffold(body: MeTab(onEditProfile: () {})), strings),
+          location: location,
+          signedIn: signedIn,
+          appearance: appearance,
         ),
       );
       await tester.pumpAndSettle();
@@ -161,22 +218,36 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
+      // The title, as there is no name yet.
       expect(find.text('Tera profile'), findsOneWidget);
-      // The header and the Location row both say where you browse from.
-      expect(find.text('Tere paas · Indore'), findsNWidgets(2));
+      expect(find.text('Tere paas · Indore'), findsOneWidget);
       expect(find.text('Phone verified hai'), findsOneWidget);
       expect(find.text('Profile 0% done'), findsOneWidget);
       expect(
         find.text(
-          'Discover unlock karne ke liye: 👤 Naam, birthday, gender · '
-          '📸 Kam se kam 1 pic · ✍️ Chhota sa bio · ✨ 3 vibes',
+          'Discover unlock karne ke liye: Naam, birthday, gender · '
+          'Kam se kam 1 pic · Chhota sa bio · 3 vibes',
         ),
         findsOneWidget,
       );
-      expect(find.text('Complete kar ✨'), findsOneWidget);
-      expect(find.text('Plus le, sirf ₹49 👑'), findsOneWidget);
+      expect(find.text('Complete kar'), findsOneWidget);
       expect(find.text('Profile edit karo'), findsOneWidget);
-      expect(find.text('Bhasha'), findsOneWidget);
+
+      await tester.scrollUntilVisible(find.text('Plus le, sirf ₹49'), 200);
+
+      // The Location row says where you browse from, like the header.
+      await tester.scrollUntilVisible(
+        find.byKey(const Key('me_location')),
+        200,
+      );
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('me_location')),
+          matching: find.text('Tere paas · Indore'),
+        ),
+        findsOneWidget,
+      );
+      await tester.scrollUntilVisible(find.text('Bhasha'), 200);
 
       await tester.scrollUntilVisible(find.text('Log out karo'), 200);
       expect(find.text('Log out karo'), findsOneWidget);
@@ -192,15 +263,23 @@ void main() {
       final words = AppStrings.english.profile;
 
       expect(find.text('Kavya, 24'), findsOneWidget);
-      expect(find.text('Bhopal'), findsNWidgets(2));
+      expect(find.text('Bhopal'), findsOneWidget);
       expect(find.text(words.profileLive), findsOneWidget);
       expect(find.text(words.liveAddPrompt), findsOneWidget);
       expect(find.text(words.polishProfile), findsOneWidget);
       expect(find.text(words.editProfile), findsOneWidget);
-      expect(find.text(words.location), findsOneWidget);
+
+      await tester.scrollUntilVisible(find.text(words.safetyCenter), 200);
+      await tester.scrollUntilVisible(find.text(words.location), 200);
+      expect(
+        find.descendant(
+          of: find.byKey(const Key('me_location')),
+          matching: find.text('Bhopal'),
+        ),
+        findsOneWidget,
+      );
 
       await tester.scrollUntilVisible(find.text(words.logOut), 200);
-      expect(find.text(words.safetyCenter), findsOneWidget);
     });
 
     testWidgets('no name yet: the phone number is the title', (tester) async {
@@ -211,6 +290,111 @@ void main() {
         find.text(AppStrings.english.profile.profilePercentDone(0)),
         findsOneWidget,
       );
+    });
+
+    testWidgets('a finished profile has nothing left to complete', (
+      tester,
+    ) async {
+      profiles.me = _finished;
+      await pumpMe(tester);
+      expect(profiles.me!.completion, 100);
+      expect(find.text('Kavya, 24'), findsOneWidget);
+      expect(find.byKey(const Key('me_completion')), findsNothing);
+    });
+
+    testWidgets('the profile did not load: says so, and retry loads it', (
+      tester,
+    ) async {
+      profiles
+        ..me = _complete
+        ..failure = NetworkFailure();
+      await pumpMe(tester);
+      expect(find.text(AppStrings.english.common.noInternet), findsOneWidget);
+      expect(find.byKey(const Key('me_completion')), findsNothing);
+
+      profiles.failure = null;
+      await tester.tap(find.byKey(const Key('me_retry')));
+      await tester.pumpAndSettle();
+      expect(find.text('Kavya, 24'), findsOneWidget);
+      expect(find.byKey(const Key('me_retry')), findsNothing);
+    });
+
+    testWidgets('the Appearance row shows the look and opens the sheet', (
+      tester,
+    ) async {
+      final looks = _Looks();
+      final bloc = AppearanceBloc(
+        getAppearance: GetAppearance(looks),
+        setAppearance: SetAppearance(looks),
+      );
+      addTearDown(bloc.close);
+      await pumpMe(tester, appearance: bloc);
+      final words = AppStrings.english.appearance;
+      final row = find.byKey(const Key('me_appearance'));
+      await tester.scrollUntilVisible(row, 200);
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      Finder inRow(String code) =>
+          find.descendant(of: row, matching: find.text(words.nameOf(code)));
+      expect(inRow('dark'), findsOneWidget);
+
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      await tester.tap(
+        find.byKey(AppearanceSheet.optionKey(AppAppearance.light)),
+      );
+      await tester.pumpAndSettle();
+      expect(looks.saved, AppAppearance.light);
+      expect(inRow('light'), findsOneWidget);
+    });
+
+    testWidgets('the Saved row opens the saved places', (tester) async {
+      await pumpMe(tester);
+      final row = find.byKey(const Key('me_saved'));
+      await tester.scrollUntilVisible(row, 200);
+      await tester.ensureVisible(row);
+      await tester.pumpAndSettle();
+      await tester.tap(row);
+      await tester.pumpAndSettle();
+      expect(find.byType(SavedPage), findsOneWidget);
+    });
+
+    testWidgets('logging out is the last thing on the page', (tester) async {
+      await pumpMe(tester, signedIn: true);
+      final button = find.byKey(const Key('me_signOut'));
+      await tester.scrollUntilVisible(button, 200);
+      await tester.pumpAndSettle();
+      final auth = tester.element(button).read<AuthBloc>();
+      expect(auth.state.user, isNotNull);
+      await tester.ensureVisible(button);
+      await tester.pumpAndSettle();
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+      expect(auth.state.user, isNull);
+    });
+
+    late AppearanceBloc looks;
+    setUp(() {
+      final repo = _Looks();
+      looks = AppearanceBloc(
+        getAppearance: GetAppearance(repo),
+        setAppearance: SetAppearance(repo),
+      );
+    });
+    tearDown(() => looks.close());
+    Widget page() => Scaffold(
+      body: SafeArea(bottom: false, child: MeTab(onEditProfile: () {})),
+    );
+    Widget wrap(Widget app) => withBlocs(
+      app,
+      location: UserLocation.fromGps(22.75, 75.89),
+      signedIn: true,
+      appearance: looks,
+    );
+    lookTest('profile_me_new', page, wrap: wrap);
+    group('with a photo', () {
+      setUp(() => profiles.me = _complete);
+      lookTest('profile_me', page, wrap: wrap);
     });
   });
 
@@ -227,37 +411,38 @@ void main() {
           .read<ProfileBuilderBloc>();
     }
 
-    /// Taps a step chip in the header, scrolling the chips to it first.
-    Future<void> openStep(WidgetTester tester, String title) async {
-      await tester.scrollUntilVisible(
-        find.text(title).hitTestable(),
-        80,
-        scrollable: find
-            .descendant(
-              of: find.byType(ListView).first,
-              matching: find.byType(Scrollable),
-            )
-            .first,
-      );
-      await tester.tap(find.text(title));
+    /// Taps a step in the header; its name shows once it is open.
+    Future<void> openStep(WidgetTester tester, int step) async {
+      final tab = find.byKey(Key('builder_step_$step'));
+      await tester.tap(tab);
       await tester.pumpAndSettle();
+      expect(
+        find.descendant(of: tab, matching: find.byType(Text)),
+        findsOneWidget,
+      );
     }
 
     testWidgets('speaks Hinglish when the user picked it', (tester) async {
       await pumpBuilder(tester, strings: AppStrings.hinglish);
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Apna vibe set kar ✨'), findsOneWidget);
-      expect(find.text('Step 1 / 5'), findsOneWidget);
-      expect(find.text('Apne baare mein'), findsOneWidget);
-      expect(find.text('Pehle basics 👋'), findsOneWidget);
-      expect(find.text('NAAM'), findsOneWidget);
+      expect(find.text('Apna vibe set kar'), findsOneWidget);
+      expect(find.text('Step 1 / 5 · 0% done'), findsOneWidget);
+      for (final name in AppStrings.hinglish.profile.steps) {
+        expect(find.bySemanticsLabel(name), findsOneWidget);
+      }
+      expect(find.text('Pehle basics'), findsOneWidget);
+      expect(find.text('Naam'), findsOneWidget);
       expect(find.text('Tera first name'), findsOneWidget);
       expect(find.text('Birthday select kar'), findsOneWidget);
-      expect(find.text('MAIN HOON'), findsOneWidget);
+      expect(find.text('Main hoon'), findsOneWidget);
       expect(find.text('Ladki'), findsOneWidget);
-      expect(find.text('Ladkiyan'), findsOneWidget);
-      expect(find.text('Aage chal →'), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('Ladkiyan'),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text('Aage chal'), findsOneWidget);
     });
 
     testWidgets('chips show words; the saved values stay the same', (
@@ -267,18 +452,24 @@ void main() {
       final words = AppStrings.english.profile;
 
       await tester.tap(find.text(words.genderWoman));
+      await tester.scrollUntilVisible(
+        find.text(words.showEveryone),
+        120,
+        scrollable: find.byType(Scrollable).first,
+      );
+      await tester.pumpAndSettle();
       await tester.tap(find.text(words.showEveryone));
       await tester.pump();
       expect(bloc.state.draft.gender, 'female');
       expect(bloc.state.draft.showMe, ['female', 'male', 'non_binary']);
 
       // Step 4: vibes are saved as they are written.
-      await openStep(tester, words.steps[3]);
+      await openStep(tester, 3);
       expect(
         find.text(words.vibesPicked(0, MyProfile.maxInterests)),
         findsOneWidget,
       );
-      await tester.tap(find.text('☕ Cafés'));
+      await tester.tap(find.text('Cafés'));
       await tester.pump();
       expect(bloc.state.draft.interests, ['Cafés']);
       expect(
@@ -287,7 +478,7 @@ void main() {
       );
 
       // Step 5: an English prompt is saved in its fixed (Hinglish) wording.
-      await openStep(tester, words.steps[4]);
+      await openStep(tester, 4);
       expect(find.text(words.promptsTitle), findsOneWidget);
       await tester.tap(find.text(words.promptPerfectSunday));
       await tester.pumpAndSettle();
@@ -303,7 +494,7 @@ void main() {
       final bloc = await pumpBuilder(tester);
       final words = AppStrings.english.profile;
 
-      await openStep(tester, words.steps[4]);
+      await openStep(tester, 4);
       await tester.tap(find.byKey(const Key('builder_done')));
       await tester.pumpAndSettle();
 
@@ -311,6 +502,51 @@ void main() {
       expect(bloc.state.step, 0);
       expect(find.text(words.basicsTitle), findsOneWidget);
       expect(profiles.saved, isEmpty);
+    });
+
+    group('with a profile', () {
+      setUp(() => profiles.me = _finished);
+
+      testWidgets('the fields start with what is saved', (tester) async {
+        await pumpBuilder(tester);
+        expect(find.text('Kavya'), findsOneWidget);
+        await openStep(tester, 2);
+        expect(find.text('Chai > coffee'), findsOneWidget);
+      });
+
+      testWidgets('a photo can be removed; the next one becomes the main', (
+        tester,
+      ) async {
+        final bloc = await pumpBuilder(tester);
+        final words = AppStrings.english.profile;
+        await openStep(tester, 1);
+        expect(find.byKey(const Key('builder_addPhoto')), findsOneWidget);
+        expect(find.text(words.mainPhoto), findsOneWidget);
+        await tester.tap(find.byTooltip(words.removePrompt).first);
+        await tester.pump();
+        expect(bloc.state.draft.photos, ['https://img.example.com/2.jpg']);
+        expect(find.text(words.mainPhoto), findsOneWidget);
+      });
+
+      for (final (i, name) in const [
+        'basics',
+        'photos',
+        'about',
+        'vibes',
+        'prompts',
+      ].indexed) {
+        lookTest(
+          'profile_builder_$name',
+          ProfileBuilderPage.new,
+          act: (tester, _) async {
+            tester
+                .element(find.byType(AnimatedSwitcher))
+                .read<ProfileBuilderBloc>()
+                .add(BuilderStepTo(i));
+            await settle(tester);
+          },
+        );
+      }
     });
   });
 

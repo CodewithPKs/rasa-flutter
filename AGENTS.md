@@ -1,5 +1,10 @@
 # Rules for AI agents and developers
 
+**The app is called Relaxxify.** That is the name everywhere a user can see it:
+the launcher, words on screen, shared texts, payments. `rasa` survives only
+inside the code (the Dart package, `com.rasa.rasa`, `RasaMark`, storage keys,
+API paths): don't rename those, and never show them.
+
 This app follows the **standard architecture**, the one shared by every
 Katyayani Flutter app: the same folders, the same class and file names, the
 same services and the same UI kit. Someone who knows one of these apps can
@@ -37,6 +42,8 @@ asks for that change in so many words.
 | profile | network-only | `GET/PUT /profiles/me`; nothing cached. Photos upload straight to R2 via a presigned URL as they are picked. Discover is gated on `MyProfile.isComplete` (mirrors the server's rule). |
 | dost | network + device-only chats | `GET /dost`, `POST /dost/chat` and `/dost/report` hit the API; nothing from them is cached. Each chat lives only on the phone, written only by `DostLocalDataSource`: `SecureStorage` key `dost.chat.<personaId>`, a JSON list of `{role, text, sig?, at, crisis?}` (last 300; turns older than 7 days are deleted when the chat opens). The consent flag is `PrefUtils` `dost.consent.v1`. A send carries the last 24 turns, replies with their `sig` exactly as received; the greeting is never stored or sent. Sign-out deletes every Dost chat and the consent flag (`clearAll`, run through `SignOutHooks`). |
 | language | device-only | The app language (English by default, or Hinglish) in `PrefUtils` `app.language` (`StringConstants.appLanguage`), written only by `LanguageLocalDataSource`; the app-wide `LanguageBloc` (made in `bootstrap()`) loads it, and `NetworkingService` sends it as the `X-App-Language` header on every API request so the API can answer in it. Never cleared on sign-out. |
+| appearance | device-only | Dark (the default), light or the phone's own setting in `PrefUtils` `app.appearance`, written only by `AppearanceLocalDataSource`; the app-wide `AppearanceBloc` drives `MaterialApp.themeMode`. Never cleared on sign-out. |
+| saved | device-only | Places the user hearted (`PrefUtils` `saved.places`) and the last 12 they opened (`saved.recent`): kind, id, title, place, photo. Written only by `SavedLocalDataSource`; never sent to the API; deleted on sign-out through `SignOutHooks`. The app-wide `SavedBloc` keeps every heart in step. |
 
 Strategies:
 
@@ -90,7 +97,7 @@ lib/
 │   ├── repositories/base_api_repository.dart  # one Dio per ApiHost
 │   ├── router/                # app_router.dart, app_routes.dart, navigator_keys.dart
 │   ├── services/networking/   # Networking, NetworkingService, Endpoints
-│   ├── theme/                 # app_colors.dart, app_theme.dart, app_tones.dart
+│   ├── theme/                 # app_colors, app_theme, app_tones, app_tokens
 │   ├── usecases/usecase.dart  # UseCase<T, Params>, NoParams
 │   └── widgets/               # shared UI kit (buttons, form_helper, …)
 └── features/<feature>/
@@ -396,13 +403,60 @@ second client.
   `.error`, …). Colour values live **only** in `AppColors` and are mapped
   into the `ColorScheme` in `AppTheme`. Never use `Color(0x…)`,
   `Colors.xyz` or `AppColors.*` inside a widget.
-- **Tones (`AppTones`):** `success`, `info`, `warning` and `rating`, a
+- **The feel:** Relaxxify is a night-time app about desire and romance: black
+  cherry, hot red and pink, champagne, loud italics, Rasa's own drawings.
+  Suggestive, never explicit: no nudity and no sexual wording. Spa, therapist,
+  stay, payment and safety screens share the colours but stay professional.
+- **Two themes, both first-class:** `AppTheme.dark` ("After dark", what a new
+  user sees) and `AppTheme.light` ("Skin"). Check every screen in both.
+- **Surfaces:** the page is `surface`; a card is `surfaceContainerLow`
+  (`AppCard`); a quiet fill is `surfaceContainerHigh`; a decorative line is
+  `outlineVariant`; the edge of an input or an outline button is `outline`.
+- **The accent:** `colorScheme.primary` (red) is a **fill** for the main
+  action or the selected state, with `onPrimary` on it. Red **text and line
+  icons** use `AppTones.of(context).accentText`, because the fill is too deep to
+  read on the dark theme. Champagne (`secondary`) marks trusted things.
+- **Never a plain list on a plain page.** A screen that is only text rows with
+  hairlines is unfinished. Show a thing with a photo as a `PhotoCard`, a thing
+  with a date as a ticket (`TicketBorder`), an invitation as a `HeatBanner`,
+  progress as a `HeatRing`, settings rows grouped in an `AppCard`. A page opens
+  in its aura (`PageHeader` has it; otherwise `PageAura`).
+- **Never bare without data.** No photo shows the waves placeholder of
+  `AppNetworkImage` or a bundled photo (`PhotoCard.asset`); an empty pane is an
+  `EmptyState` with a drawing, a photo or an icon.
+- **Drawings:** `HeatArt` (two people about to kiss, or the lips) opens the
+  places about people: sign-in, the top of Explore, Discover, matches, Plus.
+  At most one on a screen, never on spa, payment or safety screens.
+  `HeatPattern` (thin waves) is the texture for headers and filled cards
+  everywhere. Their colours are `AppTones.of(context).art`, the same in both
+  themes.
+- **Motion:** the blocks of a screen arrive with `Reveal` (`order` 0, 1, 2…),
+  anything tappable that has a surface gives under the finger (`PressScale`;
+  `AppCard`, `PhotoCard` and `PrimaryButton` have it), a choice slides or fills
+  rather than jumps. Every animation ends by itself (no endless loops: they
+  drain the battery and hang `pumpAndSettle`) and is still with less motion.
+- **Tones (`AppTones`):** `success`, `info`, `warning`, `rating`,
+  `accentText`, `art`, `onPhoto`, `photoShade`, `aura`, `bar` (the navigation bar)
+  and the shadows `floating`, `lifted` and `glow`, a
   `ThemeExtension` registered on both themes; read them with
   `AppTones.of(context).success`.
+- **Tokens:** spacing, radius and motion come from `AppSpace`, `AppRadius` and
+  `AppMotion` (`app_tokens.dart`). Page margin `AppSpace.page`; a tab's content
+  ends with `AppSpace.tabBottom`. Wrap durations in `AppMotion.of(context, …)`.
+- **Gradients:** `art.fire` (red into magenta: the main button, like, the open
+  tab or chosen chip, ticket stubs, small icon tiles, my chat bubbles, the Plus
+  banner), `PhotoScrim`, wine into night (a missing photo) and the page's aura.
+  Something in fire that floats may have `AppTones.glow`; a card that opens has
+  `AppTones.lifted`. No glass, no hard offset shadows, no emoji used as icons.
+  Keep screens compact: portraits in headers are at most 100 px.
 - **Text:** `Theme.of(context).textTheme.*` with `copyWith`. When
   overriding a button's `textStyle`, start from the theme style.
-- **Fonts:** a display font, if the app has one, is
-  `AppTheme.displayFontFamily`; never write a font family name in a widget.
+- **Fonts:** Plus Jakarta Sans is the interface font. Heavy italic Playfair
+  Display is the loud voice and comes with the `display*` and `headline*`
+  styles: greetings, section titles, names, confirmations, empty states. A large
+  amount that is the point of its block (earnings, the price of a service) may
+  use it too. Never for buttons, labels, bills, forms or chat. Nothing below 12 px, no all-caps
+  labels, and never write a font family name in a widget.
 - **Assets:** every path is a `static const` on `AppAssets`, registered in
   `pubspec.yaml`.
 - **Page headers:** a page with a title uses `PageHeader`; a page with no
@@ -480,6 +534,13 @@ UniversalFormField(
 - Errors held in a bloc go in the config's `errorText`.
 - **Keep `initialValue: ''` (non-null)** on a text field unless you pass
   your own `controller` with `useController: true`.
+- **Validate on the phone, before the API call.** What an input accepts lives in
+  `InputRules` (`lib/core/utils/input_rules.dart`): formatters stop wrong
+  characters (`digits`, `indianPhone`, `phone`, `name`, `upiId`), checks such as
+  `isIndianMobile` decide. The field says what is wrong when the user leaves it
+  (`validator` with `AutovalidateMode.onUnfocus`; `LabelledTextField` does this
+  by itself), in words from `context.l10n.common`. Never write a phone or name
+  pattern in a feature.
 - Wrap a field in `KeyedSubtree(key: const Key('<screen>_<field>Field'))`
   for tests.
 - The look comes from `FieldDecorator` and the theme; never style a field
@@ -508,6 +569,10 @@ UniversalFormField(
 - Widget tests: `sl.registerSingleton<XRepository>(FakeXRepository());
   registerXFeature();` in `setUp`, `tearDown(sl.reset)`.
 - Test file paths mirror `lib/`.
+- **Look at what you build.** `test/helpers/preview.dart`: call `usePhone`,
+  `preparePreview` and `shoot(tester, 'name')` in a widget test, then run
+  `flutter test --dart-define=PREVIEW=true <file>`; the pictures land in
+  `build/previews/`.
 
 ---
 
@@ -640,6 +705,7 @@ a feature widget and stays in the feature.
 |---|---|---|---|
 | `PrimaryButton` | `primary_button.dart` | Every primary call-to-action (section 12) | `label`, `onPressed`, `icon`, `leadingIcon`, `isLoading`, `height`, `expand`, `warm` |
 | `SecondaryButton` | `secondary_button.dart` | Outline pill for the lesser of two actions | `label`, `onPressed`, `isLoading`, `height`, `expand`, `warm`, `destructive`, `leadingIcon` |
+| `ButtonPair` | `button_pair.dart` | Two buttons side by side, stacked when their words would not fit | `children`, `minWidth` |
 | `CircleIconButton` | `circle_icon_button.dart` | Round icon button: header actions, back, search | `icon`, `onPressed`, `tooltip`, `size`, `filled`, `accent`, `isLoading`, `badgeCount` |
 
 
@@ -647,11 +713,11 @@ a feature widget and stays in the feature.
 
 | Component | File | Use it for | Options |
 |---|---|---|---|
-| `InfoChip` | `chips/info_chip.dart` | Small rounded label | `label`, `icon`, `tone` |
+| `InfoChip` | `chips/info_chip.dart` | Small rounded label | `label`, `icon`, `tone` (`outline`, `accent`, `highlight`, `dark` for photos, `neutral`, `success`, `warning`, `danger`) |
 | `CategoryChip` | `chips/category_chip.dart` | Icon tile with a caption | `label`, `icon`, `onTap`, `selected`, `width` |
 | `FilterChipButton` | `chips/filter_chip_button.dart` | Pill-shaped filter trigger or pickable chip; tabs on a `PageHeader` | `label`, `icon`, `showDropdownArrow`, `selected`, `fillWhenSelected`, `onHeader`, `onPressed` |
-| `SectionHeader` | `section_header.dart` | Section title with an optional "View All →" | `title`, `actionLabel`, `onAction`, `actionKey` |
-| `SectionLabel` | `section_label.dart` | Small uppercase caption naming a block | `title`, `padding` |
+| `SectionHeader` | `section_header.dart` | Section title with an optional "See all" | `title`, `actionLabel`, `onAction`, `actionKey` |
+| `SectionLabel` | `section_label.dart` | Small caption naming a block | `title`, `padding` |
 | `PageHeader` | `page_header.dart` | The app bar of every page with a back button (section 11) | `title`, `onBack`, `subtitle`, `subtitleKey`, `trailing`, `bottom`, `backKey`, `backTooltip` |
 | `IconListTile` | `icon_list_tile.dart` | A tappable row in a list of choices or settings | `icon`, `title`, `subtitle`, `overline`, `onTap`, `leading`, `showChevron`, `isLoading`, `filled`, `badgeLabel`, `dense` |
 | `FormSectionTitle` | `form_section_title.dart` | Heading of a group of fields | `title`, `icon`, `description`, `topPadding` |
@@ -662,13 +728,41 @@ a feature widget and stays in the feature.
 
 | Component | File | Use it for | Options |
 |---|---|---|---|
-| `AppCard` | `app_card.dart` | A rounded surface grouping one block of a page | `child`, `padding`, `title`, `icon`, `trailing`, `onHeaderTap`, `headerKey`, `accent`; `AppCard.divider(context)` |
+| `AppCard` | `app_card.dart` | A rounded surface grouping one block of a page | `child`, `padding`, `title`, `icon`, `trailing`, `onHeaderTap`, `headerKey`, `accent`, `onTap`; `AppCard.divider(context)` |
 | `ReloadWidget` | `reload_widget.dart` | Centred error message with a retry button, for `status == failure` | `errorMessage`, `onReload`, `color`; its button is a refresh icon whose tooltip is "Retry" in the app language |
 | `ProgressIndecator` | `progress_indecator.dart` | Spinner for a pane with no skeleton | `color`, `strokeWidth` |
 | `AppInfoSheet` | `sheets/app_info_sheet.dart` | A message the user acknowledges (section 22) | `title`, `message`, `tone`, `icon`, `actionLabel`; `show` → `bool` |
 | `AppPickerSheet` | `sheets/app_picker_sheet.dart` | A bottom sheet to choose something | `title`, `icon`, `child`, `footer`; `show<T>` |
 | `OptionTile` | `sheets/option_tile.dart` | One row of a pick-one list | `label`, `selected`, `onTap`, `icon`, `subtitle` |
-| `AppNetworkImage` | `app_network_image.dart` | Every image from a URL (section 19) | `url`, `placeholderIcon`, `fit`, `width`, `height` |
+| `AppNetworkImage` | `app_network_image.dart` | Every image from a URL (section 19) | `url`, `placeholderIcon`, `placeholder`, `fit`, `alignment`, `width`, `height` |
+| `AppAvatar` | `app_avatar.dart` | A person's round portrait, or their initial | `name`, `url`, `size`, `ring` |
+| `NamePlate` | `name_plate.dart` | In place of a portrait nobody added: the first letter, large, in the brand's wine and pink | `name`, `scale`, `alignment` |
+| `RasaMark` | `rasa_mark.dart` | The brand mark (lips and one drop; for dark backgrounds). The launcher icon and the native splash (`res/drawable/ic_splash.xml`, iOS `LaunchImage`) draw the same shape: change them together | `size`, `color` |
+| `HeatArt` | `art/heat_art.dart` (outlines in `heat_shapes.dart`) | Rasa's own drawing with waves of heat around it; plays once, still with less motion; needs a bounded box | `scene` (`kiss`, `lips`), `focus` (where the lips are), `zoom` |
+| `HeatPattern` | `art/heat_pattern.dart` | Thin waves spreading from lips, as a texture in a bounded box | `color` (low alpha), `focus`, `gap`, `lips` |
+| `PageAura` | `art/page_aura.dart` | The warm, waved top of a page without a `PageHeader` | `child`, `height` |
+| `PhotoCard` | `photo_card.dart` | A photo that is the whole card, words on it; fills its box | `url`, `asset`, `title`, `caption`, `footer`, `topLeft` (a `PhotoTag`), `topRight` (a button), `placeholderIcon`, `placeholder`, `large`, `shift`, `onTap`, `tapKey` |
+| `PhotoTag` | `photo_card.dart` | A small solid tag on a photo | `label`, `icon`, `hot` |
+| `PosterDeck` | `poster_deck.dart` | Large posters to swipe, turning in depth | `count`, `height`, `builder(context, index, turn)` |
+| `HeatBanner` | `heat_banner.dart` | One wide invitation in wine, or in fire | `title`, `body`, `onTap`, `icon`, `badge`, `hot`, `tapKey` |
+| `HeatRibbon` | `heat_ribbon.dart` | A slanted band of words that runs as the page scrolls; places about people only | `text`, `height` |
+| `HeatRing` | `heat_ring.dart` | A ring that fills around a portrait or a number | `value` (0 to 1), `size`, `child`, `stroke`, `gap` |
+| `TicketBorder` | `ticket_border.dart` | The shape of a paper ticket, for a `Material` or `ShapeDecoration` | `stub`, `radius`, `notch`, `side` |
+| `TicketHalfBorder`, `TearLine` | `ticket_border.dart` | The two halves of an upright ticket or pass, and the dashes it tears along | `upper`, `radius`, `notch`, `side`; `color` |
+| `WinePanel` | `wine_panel.dart` | A wine surface with a texture, the same in both themes: `WinePanel` (waves), `.fans` (spa, booking, reviews), `.rings` (safety, verification) | `child`, `padding`, `shape`, `focus`, `shadow`; `.fans`: `hot`; `.rings`: `lit` |
+| `DecoPattern` | `art/deco_pattern.dart` | Small fans like hotel wallpaper, the texture where the waves would say too much | `color` (low alpha), `radius` |
+| `FireTile`, `FireFact`, `FireHeading` | `fire_tile.dart` | An icon or number on a small tile of fire; a fact beside one; the name of a card with one | `icon`, `number`, `size`, `round`; `leading`, `title`, `subtitle`, `onTap` |
+| `ChoiceGrid`, `ChoiceTile` | `choice_grid.dart` | A pick-one question as tiles, two in a row | `children`; `icon`, `label`, `selected`, `onTap` |
+| `Reveal` | `motion/reveal.dart` | A block that rises and fades in once | `child`, `order` |
+| `PressScale` | `motion/press_scale.dart` | Something tappable that gives under the finger; the tap stays with the child | `child`, `enabled` |
+| `PhotoScrim` | `photo_scrim.dart` | The neutral shade between a photo and text on it | `top`, `strength` |
+| `PhotoGallery` | `photo_gallery.dart` | Swipeable photos of a place, with a counter and a full-screen zoom (`PhotoViewerPage`) | `photos`, `placeholderIcon`, `height`, `overlay` |
+| `EmptyState` | `empty_state.dart` | A pane with nothing to show yet (not a failure: that is `ReloadWidget`) | `title`, `message`, `icon`, `photoAsset`, `art`, `actionLabel`, `onAction`, `actionKey`, `padding` |
+| `StickyActionBar` | `sticky_action_bar.dart` | The fixed bottom bar with a page's main action and its price | `action`, `title`, `caption` |
+| `ValueRow` | `value_row.dart` | One line of a bill or of facts | `label`, `value`, `strong`, `valueColor` |
+| `FactRow` | `quiet_rows.dart` | One plain fact with a line icon; tappable with a chevron | `icon`, `title`, `subtitle`, `onTap`, `iconColor`, `titleKey` |
+| `QuietInvite` | `quiet_rows.dart` | A line between two hairlines that ends a list and leads somewhere ("Host your own event") | `title`, `body`, `onTap` |
+| `AppSkeleton` | `app_skeleton.dart` | Wraps a page's real widgets as a loading skeleton in theme colours; still under reduced motion | `child` |
 | `AppErrorFallback` | `app_error_fallback.dart` | Shown (release builds only) by `ErrorWidget.builder` in place of a widget that failed to build; never placed by hand | none |
 | `SecureScreen` | `secure_screen.dart` | Wrap a screen that shows other people's photos (Discover, chats, Nearby); blocks screenshots and recording while it is visible | `child`, `active` (for a tab that stays mounted), `guard` |
 
@@ -678,10 +772,13 @@ starts one line tall and grows as the text wraps:
 `TextInputConfig(minLines: 1, maxLines: n)` (without `minLines` a field
 stays `maxLines` tall, as before).
 
+`form_helper/form_parts.dart` has the ready-made pieces: `LabelledTextField`
+(a `UniversalFormField` text input with its name above), `PickerField`
+(looks like an input, opens a picker) and `CountStepper` (minus / plus).
+
 ### Loading skeletons
 Loading placeholders come from `skeletonizer`: put the screen's real
-widgets, filled with placeholder values, inside `Skeletonizer`, with the
-theme's colours in the effect. Never draw bones by hand.
+widgets, filled with placeholder values, inside `AppSkeleton`. Never draw bones by hand.
 
 ---
 
@@ -720,7 +817,7 @@ theme's colours in the effect. Never draw bones by hand.
 ## 23. Words on screen — `context.l10n` (English and Hinglish)
 
 The app speaks **English (the default) or Hinglish**. The user picks one in
-Me → Language (`LanguageSheet`, `features/language`); it is kept on the
+Profile → Language (`LanguageSheet`, `features/language`); it is kept on the
 phone and applies at once on every screen. Every word on screen comes from
 `lib/core/l10n/`:
 
@@ -749,8 +846,8 @@ PrimaryButton(label: context.l10n.common.retry, onPressed: _retry)
 - Shared words (retry, close, back, search, "something broke") live in
   `common`; never repeat them in a feature.
 - **Not translated:** data from the API or the user (names, bios, spa and
-  event names, city names, prices), brand names (Rasa, Rasa Plus, Rasa
-  Dost, UPI, Razorpay), phone and helpline numbers, keys and routes.
+  event names, city names, prices), brand names (Relaxxify, Relaxxify
+  Plus, Relaxxify Dost, UPI, Razorpay), phone and helpline numbers, keys and routes.
 - **Blocs never hold display text.** A bloc emits a status, a failure or a
   code, and the widget turns it into words. A server message
   (`failure.message`) is shown as it is unless the feature maps its error
@@ -764,7 +861,7 @@ PrimaryButton(label: context.l10n.common.retry, onPressed: _retry)
 
 ### Voice (both languages)
 
-Rasa talks like a 22-year-old friend from Indore: short, warm, a little
+Relaxxify talks like a 22-year-old friend from Indore: short, warm, a little
 cheeky — Gen-Z. One emoji per line at most, and not on every line.
 
 | | English (default) | Hinglish |

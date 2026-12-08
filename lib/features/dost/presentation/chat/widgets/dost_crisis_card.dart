@@ -1,11 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/widgets/mela/mela_button.dart';
-import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
 
 /// Under a reply the server flagged as a crisis: real people to call, right
-/// now. Plain words, no slang. It stays when the chat is reopened.
+/// now. Plain words, no slang, and the strongest thing on the screen. It
+/// stays when the chat is reopened.
 class DostCrisisCard extends StatelessWidget {
   const DostCrisisCard({super.key, required this.onCall});
 
@@ -15,57 +14,93 @@ class DostCrisisCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final words = context.l10n.dost;
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+
+    // Not the kit's buttons: they cut a long label short, and the number must
+    // be readable at any text size.
+    final shape = ButtonStyle(
+      minimumSize: const WidgetStatePropertyAll(Size(double.infinity, 56)),
+      padding: const WidgetStatePropertyAll(
+        EdgeInsets.symmetric(horizontal: AppSpace.lg, vertical: AppSpace.md),
+      ),
+      shape: const WidgetStatePropertyAll(
+        RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+      ),
+      textStyle: WidgetStatePropertyAll(theme.textTheme.titleMedium),
+    );
+
     return Padding(
-      padding: const EdgeInsets.symmetric(vertical: 8),
-      child: MelaCard(
+      padding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
+      child: Material(
         key: const Key('dost_crisis'),
-        padding: const EdgeInsets.all(16),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Row(
-              children: [
-                const Icon(
-                  Icons.health_and_safety_rounded,
-                  color: AppColors.danger,
-                  size: 24,
-                ),
-                const SizedBox(width: 10),
-                Expanded(
-                  child: Text(
-                    words.crisisTitle,
-                    style: const TextStyle(
-                      color: AppColors.fg,
-                      fontWeight: FontWeight.w800,
-                      fontSize: 16,
+        color: colors.errorContainer,
+        shape: RoundedRectangleBorder(
+          borderRadius: AppRadius.mdAll,
+          side: BorderSide(color: colors.error, width: 1.5),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(AppSpace.page),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Icon(
+                    Icons.health_and_safety_outlined,
+                    color: colors.error,
+                    size: 28,
+                  ),
+                  const SizedBox(width: AppSpace.md),
+                  Expanded(
+                    child: Semantics(
+                      header: true,
+                      child: Text(
+                        words.crisisTitle,
+                        style: theme.textTheme.titleLarge?.copyWith(
+                          color: colors.onErrorContainer,
+                        ),
+                      ),
                     ),
                   ),
+                ],
+              ),
+              const SizedBox(height: AppSpace.md),
+              Text(
+                words.crisisBody,
+                style: theme.textTheme.bodyLarge?.copyWith(
+                  color: colors.onErrorContainer,
                 ),
-              ],
-            ),
-            const SizedBox(height: 6),
-            Text(
-              words.crisisBody,
-              style: const TextStyle(color: AppColors.muted, height: 1.4),
-            ),
-            const SizedBox(height: 14),
-            MelaButton(
-              key: const Key('dost_call_14416'),
-              label: words.callTeleManas,
-              icon: Icons.call_rounded,
-              height: 48,
-              onPressed: () => onCall('14416'),
-            ),
-            const SizedBox(height: 10),
-            MelaButton(
-              key: const Key('dost_call_112'),
-              label: words.call112,
-              icon: Icons.call_rounded,
-              height: 48,
-              style: MelaButtonStyle.pink,
-              onPressed: () => onCall('112'),
-            ),
-          ],
+              ),
+              const SizedBox(height: AppSpace.page),
+              FilledButton.icon(
+                key: const Key('dost_call_14416'),
+                onPressed: () => onCall('14416'),
+                icon: const Icon(Icons.call_rounded, size: 20),
+                label: Text(words.callTeleManas, textAlign: TextAlign.center),
+                style: shape.copyWith(
+                  backgroundColor: WidgetStatePropertyAll(colors.error),
+                  foregroundColor: WidgetStatePropertyAll(colors.onError),
+                ),
+              ),
+              const SizedBox(height: AppSpace.md),
+              OutlinedButton.icon(
+                key: const Key('dost_call_112'),
+                onPressed: () => onCall('112'),
+                icon: const Icon(Icons.call_rounded, size: 20),
+                label: Text(words.call112, textAlign: TextAlign.center),
+                style: shape.copyWith(
+                  foregroundColor: WidgetStatePropertyAll(
+                    colors.onErrorContainer,
+                  ),
+                  side: WidgetStatePropertyAll(
+                    BorderSide(color: colors.error, width: 1.5),
+                  ),
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );

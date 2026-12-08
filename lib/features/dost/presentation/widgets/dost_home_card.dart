@@ -1,18 +1,18 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/theme/app_theme.dart';
-import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/widgets/motion/press_scale.dart';
 
 import '../bloc/dost_status_bloc.dart';
 import '../consent/widgets/dost_consent_sheet.dart';
 import '../picker/pages/dost_picker_page.dart';
+import 'dost_identity.dart';
 
-/// "Feeling lonely? Talk it out 💬" — Dost's only way in, at the top of Home.
-/// Needs a [DostStatusBloc] above it. Shows only when the server says Dost
-/// is on; after an error it stays hidden and asks again when the app comes
-/// back to the front.
+/// "Feeling lonely? Talk it out" — the way in to Dost, as wide as its
+/// parent. Needs a [DostStatusBloc] above it. Shows only when the server says
+/// Dost is on; after an error it stays hidden and asks again when the app
+/// comes back to the front.
 class DostHomeCard extends StatefulWidget {
   const DostHomeCard({super.key});
 
@@ -61,61 +61,76 @@ class _DostHomeCardState extends State<DostHomeCard> {
   @override
   Widget build(BuildContext context) {
     final show = context.select((DostStatusBloc b) => b.state.showCard);
-    final words = context.l10n.dost;
     return AnimatedSize(
-      duration: const Duration(milliseconds: 250),
-      curve: Curves.easeOut,
+      duration: AppMotion.of(context, AppMotion.change),
+      curve: AppMotion.curve,
       alignment: Alignment.topCenter,
       child: show
           ? Padding(
-              padding: const EdgeInsets.only(bottom: 14),
-              child: MelaCard(
-                key: const Key('home_dost'),
-                onTap: _open,
-                padding: const EdgeInsets.all(14),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: AppColors.accentSoft,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: const Icon(
-                        Icons.forum_rounded,
-                        color: AppColors.pink,
-                        size: 22,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text(
-                            words.homeTitle,
-                            style: const TextStyle(
-                              color: AppColors.fg,
-                              fontWeight: FontWeight.w700,
-                            ),
-                          ),
-                          Text(
-                            words.homeSubtitle,
-                            style: MelaText.muted(context, size: 12),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const Icon(
-                      Icons.chevron_right_rounded,
-                      color: AppColors.muted,
-                    ),
-                  ],
-                ),
-              ),
+              padding: const EdgeInsets.only(bottom: AppSpace.lg),
+              child: _card(context),
             )
           : const SizedBox(width: double.infinity),
+    );
+  }
+
+  /// A speech bubble in the trusted colour: Dost has said something first.
+  Widget _card(BuildContext context) {
+    final theme = Theme.of(context);
+    final colors = theme.colorScheme;
+    final words = context.l10n.dost;
+    final ink = colors.onSecondary;
+    return PressScale(
+      child: Semantics(
+        button: true,
+        child: Material(
+          key: const Key('home_dost'),
+          color: colors.secondary,
+          borderRadius: const BorderRadius.only(
+            topLeft: Radius.circular(AppRadius.lg),
+            topRight: Radius.circular(AppRadius.lg),
+            bottomRight: Radius.circular(AppRadius.lg),
+            bottomLeft: Radius.circular(AppSpace.xs),
+          ),
+          clipBehavior: Clip.antiAlias,
+          child: InkWell(
+            onTap: _open,
+            child: Padding(
+              padding: const EdgeInsets.all(14),
+              child: Row(
+                children: [
+                  const DostMark(size: 46, inverse: true),
+                  const SizedBox(width: AppSpace.md),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          words.homeTitle,
+                          style: theme.textTheme.headlineSmall?.copyWith(
+                            fontSize: 19,
+                            height: 1.2,
+                            color: ink,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          words.homeSubtitle,
+                          style: theme.textTheme.bodySmall?.copyWith(
+                            color: ink,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(width: AppSpace.sm),
+                  DostAiTag(color: ink),
+                ],
+              ),
+            ),
+          ),
+        ),
+      ),
     );
   }
 }

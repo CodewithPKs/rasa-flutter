@@ -12,6 +12,7 @@ class ChatsState extends Equatable {
     this.openChat,
     this.openChatTick = 0,
     this.noticeTick = 0,
+    this.refreshing = false,
   });
 
   final ChatsStatus status;
@@ -26,8 +27,33 @@ class ChatsState extends Equatable {
   final MatchSummary? openChat;
   final int openChatTick;
 
-  /// One-shot: a like-back failed ([failure] says why).
+  /// One-shot: a like-back or a pull to refresh failed ([failure] says why).
   final int noticeTick;
+
+  /// A load is running, with or without a list already on screen.
+  final bool refreshing;
+
+  /// Matched, but nobody has written yet.
+  List<MatchSummary> get newMatches {
+    final started = {
+      for (final c in conversations)
+        if (c.lastText.isNotEmpty) c.id,
+    };
+    return [
+      for (final m in matches)
+        if (!started.contains(m.conversationId)) m,
+    ];
+  }
+
+  /// The chats to list under [newMatches]: every one with a message in it,
+  /// and any that has no portrait above to open it from.
+  List<DatingConversation> get activeConversations {
+    final above = {for (final m in newMatches) m.conversationId};
+    return [
+      for (final c in conversations)
+        if (c.unread > 0 || !above.contains(c.id)) c,
+    ];
+  }
 
   /// The match behind a conversation (name, photo, who to report).
   MatchSummary? matchFor(String conversationId) {
@@ -46,6 +72,7 @@ class ChatsState extends Equatable {
     MatchSummary? Function()? openChat,
     int? openChatTick,
     int? noticeTick,
+    bool? refreshing,
   }) {
     return ChatsState(
       status: status ?? this.status,
@@ -56,6 +83,7 @@ class ChatsState extends Equatable {
       openChat: openChat != null ? openChat() : this.openChat,
       openChatTick: openChatTick ?? this.openChatTick,
       noticeTick: noticeTick ?? this.noticeTick,
+      refreshing: refreshing ?? this.refreshing,
     );
   }
 
@@ -69,5 +97,6 @@ class ChatsState extends Equatable {
     openChat,
     openChatTick,
     noticeTick,
+    refreshing,
   ];
 }

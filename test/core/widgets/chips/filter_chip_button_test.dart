@@ -49,7 +49,7 @@ void main() {
     );
 
     expect((pill(tester).shape! as StadiumBorder).side.color, colors.primary);
-    expect(pill(tester).color, colors.surfaceContainerHigh);
+    expect(pill(tester).color, colors.surfaceContainerLow);
   });
 
   testWidgets('fillWhenSelected tints the pill only while selected', (
@@ -65,7 +65,7 @@ void main() {
         onPressed: () {},
       ),
     );
-    expect(pill(tester).color, colors.primaryContainer);
+    expect(pill(tester).color, colors.primary);
     expect(find.byIcon(Icons.expand_more_rounded), findsNothing);
 
     await pumpChip(
@@ -76,7 +76,7 @@ void main() {
         onPressed: () {},
       ),
     );
-    expect(pill(tester).color, colors.surfaceContainerHigh);
+    expect(pill(tester).color, colors.surfaceContainerLow);
   });
 
   testWidgets('onHeader: see-through on the header, filled with its text '

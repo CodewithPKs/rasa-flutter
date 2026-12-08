@@ -15,6 +15,8 @@ import 'package:rasa/features/location/presentation/pages/location_onboarding_pa
 import 'package:rasa/features/location/presentation/utils/location_failure_message.dart';
 import 'package:rasa/features/location/presentation/widgets/location_chip.dart';
 
+import '../profile/look.dart';
+
 class _FakeLocations implements LocationRepository {
   UserLocation? stored;
   Either<Failure, UserLocation> detectAnswer = Right(
@@ -82,12 +84,12 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Tu kahan hai? 📍'), findsOneWidget);
+      expect(find.text('Tu kahan hai?'), findsOneWidget);
       expect(
         find.text(AppStrings.hinglish.location.whyLocation),
         findsOneWidget,
       );
-      expect(find.text('Meri current location use karo'), findsOneWidget);
+      expect(find.text('Meri location use karo'), findsOneWidget);
       expect(find.text('ya city pick kar'), findsOneWidget);
       // City names are data: the same in every language.
       expect(find.byKey(const Key('city_Mumbai')), findsOneWidget);
@@ -158,10 +160,60 @@ void main() {
       await tester.tap(find.byKey(const Key('location_chip')));
       await tester.pumpAndSettle();
 
-      expect(find.text('Kahan explore karna hai? 🗺️'), findsOneWidget);
-      expect(find.text('Meri current location use karo'), findsOneWidget);
+      expect(find.text('Kahan chalna hai?'), findsOneWidget);
+      expect(find.text('Meri location use karo'), findsOneWidget);
     });
   });
+
+  testWidgets('GPS switched off in the sheet: the sheet itself says so', (
+    tester,
+  ) async {
+    repo
+      ..stored = UserLocation.ofCity(cityNamed('Mumbai')!)
+      ..detectAnswer = Left(LocationServiceOffFailure());
+    await pump(tester, const Scaffold(body: Center(child: LocationChip())));
+    await tester.tap(find.byKey(const Key('location_chip')));
+    await tester.pumpAndSettle();
+    expect(find.byKey(const Key('locationSheet_error')), findsNothing);
+
+    await tester.tap(find.text(AppStrings.english.location.useCurrentLocation));
+    await tester.pumpAndSettle();
+
+    expect(find.byKey(const Key('locationSheet_error')), findsOneWidget);
+    expect(find.text(AppStrings.english.location.locationOff), findsOneWidget);
+    expect(repo.stored?.city, 'Mumbai');
+  });
+
+  testWidgets('the chip is tall enough for a thumb', (tester) async {
+    await pump(tester, const Scaffold(body: Center(child: LocationChip())));
+    expect(
+      tester.getSize(find.byKey(const Key('location_chip'))).height,
+      greaterThanOrEqualTo(48),
+    );
+  });
+
+  Widget withLocation(Widget app) => BlocProvider(
+    create: (_) => LocationBloc(
+      getSaved: GetSavedLocation(repo),
+      detect: DetectLocation(repo),
+      save: SaveLocation(repo),
+    )..add(const LocationStarted()),
+    child: app,
+  );
+  lookTest(
+    'location_onboarding',
+    LocationOnboardingPage.new,
+    wrap: withLocation,
+  );
+  lookTest(
+    'location_sheet',
+    () => const Scaffold(body: Center(child: LocationChip())),
+    wrap: withLocation,
+    act: (tester, _) async {
+      await tester.tap(find.byKey(const Key('location_chip')));
+      await settle(tester);
+    },
+  );
 
   group('locationFailureMessage', () {
     test('maps every location failure, in both languages', () {

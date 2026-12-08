@@ -16,6 +16,7 @@ import 'package:rasa/features/auth/presentation/login/pages/login_page.dart';
 import 'package:rasa/features/auth/presentation/login/utils/auth_failure_message.dart';
 
 import '../../../helpers/fake_auth_repository.dart';
+import '../../profile/look.dart';
 
 void main() {
   late FakeAuthRepository repo;
@@ -71,7 +72,7 @@ void main() {
     final words = AppStrings.english.auth;
 
     expect(tester.takeException(), isNull);
-    expect(find.text('Rasa'), findsOneWidget);
+    expect(find.text('Relaxxify'), findsOneWidget);
     expect(find.text(words.tagline), findsOneWidget);
     expect(find.text(words.sendOtp), findsOneWidget);
 
@@ -88,21 +89,57 @@ void main() {
   testWidgets('speaks Hinglish when the user picked it', (tester) async {
     await pumpLogin(tester, strings: AppStrings.hinglish);
 
-    expect(
-      find.text('Spa, parties aur dates — sab ek app mein ✨'),
-      findsOneWidget,
-    );
-    expect(find.text('OTP bhejo 🚀'), findsOneWidget);
+    expect(find.text(AppStrings.hinglish.auth.tagline), findsOneWidget);
+    expect(find.text('OTP bhejo'), findsOneWidget);
 
     await sendOtp(tester);
 
     expect(
-      find.text('WhatsApp pe code bheja hai +919425876738 pe 📲'),
+      find.text('WhatsApp pe code bheja hai +919425876738 pe'),
       findsOneWidget,
     );
-    expect(find.text('Verify kar, chalo 🎉'), findsOneWidget);
+    expect(find.text('Verify kar, chalo'), findsOneWidget);
     expect(find.text('Code nahi aaya? Dobara bhejo'), findsOneWidget);
     expect(find.text('Meri umar 18 saal ya usse zyada hai.'), findsOneWidget);
+  });
+
+  testWidgets('a wrong number or a short code is caught on the phone', (
+    tester,
+  ) async {
+    await pumpLogin(tester);
+    final invalid = find.text(AppStrings.english.common.phoneInvalid);
+    final phone = find.descendant(
+      of: find.byKey(const Key('login_phoneField')),
+      matching: find.byType(TextField),
+    );
+    for (final bad in ['', '98765', '1234567890']) {
+      await tester.enterText(phone, bad);
+      await tester.tap(find.byKey(const Key('login_sendOtpButton')));
+      await tester.pumpAndSettle();
+      expect(invalid, findsOneWidget, reason: bad);
+    }
+    expect(repo.requestedPhones, isEmpty);
+
+    await tester.enterText(phone, '+91 94258 76738');
+    await tester.pump();
+    expect(invalid, findsNothing);
+    await tester.tap(find.byKey(const Key('login_sendOtpButton')));
+    await tester.pumpAndSettle();
+    expect(repo.requestedPhones.single, '919425876738');
+
+    await tester.enterText(
+      find.descendant(
+        of: find.byKey(const Key('login_otpField')),
+        matching: find.byType(TextField),
+      ),
+      '12ab3',
+    );
+    await tester.tap(find.byKey(const Key('login_ageCheckbox')));
+    await tester.pump();
+    await tester.tap(find.byKey(const Key('login_verifyButton')));
+    await tester.pump();
+    expect(find.text(AppStrings.english.auth.codeIncomplete), findsOneWidget);
+    expect(repo.verifiedCodes, isEmpty);
   });
 
   testWidgets('a wrong code says so plainly', (tester) async {
@@ -127,6 +164,59 @@ void main() {
       findsOneWidget,
     );
   });
+
+  testWidgets('with the keyboard open on a small phone the field and the '
+      'button are both in reach', (tester) async {
+    await pumpLogin(tester);
+    tester.view.physicalSize = const Size(360 * 3, 640 * 3);
+    tester.view.viewInsets = const FakeViewPadding(bottom: 280 * 3);
+    await tester.pumpAndSettle();
+
+    expect(tester.takeException(), isNull);
+    await tester.ensureVisible(find.byKey(const Key('login_sendOtpButton')));
+    await tester.pumpAndSettle();
+    final bottom = tester
+        .getRect(find.byKey(const Key('login_sendOtpButton')))
+        .bottom;
+    expect(bottom, lessThanOrEqualTo(360));
+    expect(
+      tester.getRect(find.byKey(const Key('login_phoneField'))).top,
+      greaterThanOrEqualTo(0),
+    );
+  });
+
+  Widget withAuth(Widget app) => BlocProvider(
+    create: (_) => AuthBloc(
+      requestOtp: RequestOtp(repo),
+      verifyOtp: VerifyOtp(repo),
+      restoreSession: RestoreSession(repo),
+      signOut: SignOut(repo),
+    ),
+    child: app,
+  );
+  lookTest('auth_phone', LoginPage.new, wrap: withAuth);
+  lookTest(
+    'auth_phone_keyboard',
+    LoginPage.new,
+    wrap: withAuth,
+    act: (tester, _) async {
+      tester.view.viewInsets = FakeViewPadding(
+        bottom: 300 * tester.view.devicePixelRatio,
+      );
+      addTearDown(tester.view.resetViewInsets);
+      await settle(tester);
+      expect(find.text('Relaxxify').hitTestable(), findsOneWidget);
+    },
+  );
+  lookTest(
+    'auth_code',
+    LoginPage.new,
+    wrap: withAuth,
+    act: (tester, _) async {
+      await sendOtp(tester);
+      await settle(tester);
+    },
+  );
 
   group('authFailureMessage', () {
     final en = AppStrings.english;

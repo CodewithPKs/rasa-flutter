@@ -7,7 +7,7 @@ class DatingStrings extends LocalizedStrings {
 
   // ---------------------------------------------------------------- Discover
 
-  String get discoverTitle => pick(en: 'Discover 💘', hinglish: 'Discover 💘');
+  String get discoverTitle => pick(en: 'Discover', hinglish: 'Discover');
 
   String get cityFirst => pick(
     en: 'People in this city show up first',
@@ -15,7 +15,7 @@ class DatingStrings extends LocalizedStrings {
   );
 
   String get deckErrorTitle =>
-      pick(en: 'Something broke 😵', hinglish: 'Kuch gadbad ho gayi 😵');
+      pick(en: 'Something broke', hinglish: 'Kuch gadbad ho gayi');
 
   String get deckErrorHint => pick(
     en: 'Check your internet and try again.',
@@ -23,15 +23,29 @@ class DatingStrings extends LocalizedStrings {
   );
 
   String get deckEmptyTitle =>
-      pick(en: "You've seen everyone 🫣", hinglish: 'Sab dekh liya tune 🫣');
+      pick(en: "You've seen everyone", hinglish: 'Sab dekh liya tune');
 
   String get deckEmptyHint => pick(
-    en: 'New people join every day — come back in a bit, or try another city 👀',
+    en: 'New people join every day — come back in a bit, or try another city.',
     hinglish:
-        'Naye log roz judte hain — thodi der baad aa, ya city badal ke dekh 👀',
+        'Naye log roz judte hain — thodi der baad aa, ya city badal ke dekh.',
   );
 
   String get refresh => pick(en: 'Refresh', hinglish: 'Refresh karo');
+
+  String get like => pick(en: 'Like', hinglish: 'Like karo');
+
+  String get superLike => pick(en: 'Super like', hinglish: 'Super like karo');
+
+  /// Brings the last person back.
+  String get rewind => pick(en: 'Go back one', hinglish: 'Pichla wapas lao');
+
+  String viewProfile(String name) =>
+      pick(en: "Open $name's profile", hinglish: '$name ka profile kholo');
+
+  String get about => pick(en: 'About', hinglish: 'Thoda apne baare mein');
+
+  String get interests => pick(en: 'Into', hinglish: 'Pasand');
 
   /// On a card whose owner hides photos until a match.
   String photosAfterMatch(String name) => pick(
@@ -40,12 +54,13 @@ class DatingStrings extends LocalizedStrings {
   );
 
   String get selfieVerified => pick(
-    en: 'Selfie verified by Rasa',
-    hinglish: 'Rasa ne selfie verify ki hai',
+    en: 'Selfie verified by Relaxxify',
+    hinglish: 'Relaxxify ne selfie verify ki hai',
   );
 
   /// The action on the "today's limit" sheet.
-  String get seePlus => pick(en: 'See Rasa Plus', hinglish: 'Rasa Plus dekho');
+  String get seePlus =>
+      pick(en: 'See Relaxxify Plus', hinglish: 'Relaxxify Plus dekho');
 
   // ------------------------------------------------------- report / block
 
@@ -53,8 +68,9 @@ class DatingStrings extends LocalizedStrings {
       pick(en: 'Report or block', hinglish: 'Report ya block karo');
 
   String get reported => pick(
-    en: 'Reported. A person at Rasa will review it.',
-    hinglish: 'Report ho gaya. Rasa ki team ka ek insaan ise review karega.',
+    en: 'Reported. A person at Relaxxify will review it.',
+    hinglish:
+        'Report ho gaya. Relaxxify ki team ka ek insaan ise review karega.',
   );
 
   String blocked(String name) =>
@@ -70,41 +86,38 @@ class DatingStrings extends LocalizedStrings {
   String get gateBody => pick(
     en:
         'Only complete profiles show up on Discover — so everyone meets real '
-        'people, no fakes. Show yourself, then others show up too 😌',
+        'people, no fakes. Show yourself, then others show up too.',
     hinglish:
         'Discover pe sirf complete profiles dikhte hain — taaki sabko real log '
-        'milein, no fakes. Khud ko dikhao, tabhi doosre dikhenge 😌',
+        'milein, no fakes. Khud ko dikhao, tabhi doosre dikhenge.',
   );
 
   String get gateMissing =>
-      pick(en: 'JUST THIS LEFT', hinglish: 'BAS YE BAAKI HAI');
+      pick(en: 'Just this left', hinglish: 'Bas ye baaki hai');
 
   String get gateAction =>
-      pick(en: 'Complete your profile ✨', hinglish: 'Profile complete kar ✨');
+      pick(en: 'Complete your profile', hinglish: 'Profile complete kar');
 
-  String get gateTime => pick(
-    en: 'Takes 2 mins, promise 🤞',
-    hinglish: '2 min lagenge, promise 🤞',
-  );
+  String get gateTime =>
+      pick(en: 'Takes 2 mins, promise', hinglish: '2 min lagenge, promise');
 
   // ---------------------------------------------------------------- match
 
-  String get matchTitle =>
-      pick(en: "It's a match! 💛", hinglish: 'Jodi ban gayi! 💛');
+  String get matchTitle => pick(en: "It's a match", hinglish: 'Jodi ban gayi');
 
   String matchBody(String name) => pick(
-    en: '$name likes you too. Send the first message!',
-    hinglish: '$name ko bhi aap pasand ho. Pehla message aap bhejo!',
+    en: "The fire's mutual. $name is into you too.",
+    hinglish: 'Aag dono taraf hai. $name ko bhi tum pasand ho.',
   );
 
-  String get sendMessage =>
-      pick(en: 'Send a message', hinglish: 'Message bhejo');
+  String get sayHello =>
+      pick(en: 'Make a move', hinglish: 'Pehla message bhejo');
 
   String get keepLooking => pick(en: 'Keep looking', hinglish: 'Aur dekho');
 
   // ---------------------------------------------------------------- chats
 
-  String get chatsTitle => pick(en: 'Chats', hinglish: 'Chats');
+  String get chatsTitle => pick(en: 'Messages', hinglish: 'Messages');
 
   String get chatsLoadFailed => pick(
     en: "Couldn't load your chats",
@@ -115,12 +128,26 @@ class DatingStrings extends LocalizedStrings {
   String get couldNotSend =>
       pick(en: "Couldn't send", hinglish: 'Send nahi hua');
 
-  String get noMatchesYet => pick(
-    en: 'No matches yet. Keep swiping on Discover 💘',
-    hinglish: 'Abhi koi match nahi. Discover pe swipe karte raho 💘',
+  String get noMatchesYet =>
+      pick(en: 'No matches yet', hinglish: 'Abhi koi match nahi');
+
+  String get noMatchesHint => pick(
+    en: 'When you and someone on Discover like each other, you can talk here.',
+    hinglish:
+        'Jab Discover pe tum aur koi ek doosre ko like karoge, baat yahin hogi.',
   );
 
-  String get newMatches => pick(en: 'NEW MATCHES', hinglish: 'NAYE MATCHES');
+  /// The way from an empty inbox to Discover.
+  String get openDiscover =>
+      pick(en: 'Open Discover', hinglish: 'Discover kholo');
+
+  String get searchChats =>
+      pick(en: 'Search by name', hinglish: 'Naam se search karo');
+
+  String get nobodyByThatName =>
+      pick(en: 'No one by that name', hinglish: 'Is naam ka koi nahi');
+
+  String get newMatches => pick(en: 'New matches', hinglish: 'Naye matches');
 
   String get noConversationsYet => pick(
     en: 'No conversations yet.',
@@ -130,13 +157,22 @@ class DatingStrings extends LocalizedStrings {
   /// A chat whose match is no longer in the list.
   String get chatFallbackName => pick(en: 'Chat', hinglish: 'Chat');
 
-  String get sayHi => pick(en: 'Say hi 👋', hinglish: 'Hi bolo 👋');
+  String get sayHi => pick(en: 'Say hi', hinglish: 'Hi bolo');
 
-  /// The badge on a chat with unread messages.
-  String get newBadge => pick(en: 'New', hinglish: 'Naya');
+  /// What a screen reader says for a chat's unread badge.
+  String unreadMessages(int count) => pick(
+    en: '$count unread message${count == 1 ? '' : 's'}',
+    hinglish: '$count naye messages',
+  );
 
   String likesYou(int count) =>
-      pick(en: 'LIKES YOU 💌  $count', hinglish: 'TUJHE LIKE KIYA 💌  $count');
+      pick(en: 'Likes you · $count', hinglish: 'Tujhe like kiya · $count');
+
+  /// What a screen reader adds to someone who sent a super like.
+  String superLikedYou(String name) => pick(
+    en: '$name sent you a super like',
+    hinglish: '$name ne super like bheja hai',
+  );
 
   String photosOnlyAfterMatch(String name) => pick(
     en: '$name shows photos only after a match.',
@@ -145,15 +181,40 @@ class DatingStrings extends LocalizedStrings {
 
   String get pass => pick(en: 'Pass', hinglish: 'Pass');
 
-  String get likeBack =>
-      pick(en: 'Like back 💘', hinglish: 'Wapas like karo 💘');
+  String get likeBack => pick(en: 'Like back', hinglish: 'Wapas like karo');
 
   // ---------------------------------------------------------------- chat
 
   String get firstMeetTip => pick(
-    en: 'You matched today · Meet in a public place the first time',
-    hinglish: 'Aaj match hua · Pehli baar public place pe milo',
+    en: 'You matched · Meet in a public place the first time',
+    hinglish: 'Match ho gaya · Pehli baar public place pe milo',
   );
+
+  /// Above the questions in a chat nobody has written in.
+  String get startersTitle =>
+      pick(en: 'Not sure where to start?', hinglish: 'Kahan se shuru karein?');
+
+  /// A tap puts one in the message box; it is never sent by itself.
+  List<String> get starters => [
+    pick(
+      en: 'What made you swipe right on me?',
+      hinglish: 'Mujhe right swipe kyun kiya, sach batao?',
+    ),
+    pick(
+      en: 'Long drive or slow dance?',
+      hinglish: 'Long drive ya slow dance?',
+    ),
+    pick(
+      en: 'What does your perfect date night look like?',
+      hinglish: 'Tumhari perfect date night kaisi hogi?',
+    ),
+    pick(
+      en: 'What are you looking for: a spark, or forever?',
+      hinglish: 'Kya chahiye: ek spark, ya hamesha wala pyaar?',
+    ),
+  ];
+
+  String get send => pick(en: 'Send', hinglish: 'Bhejo');
 
   String get messageHint => pick(en: 'Message', hinglish: 'Message likho');
 }

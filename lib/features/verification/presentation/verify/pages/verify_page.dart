@@ -1,21 +1,26 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/theme/app_theme.dart';
-import 'package:rasa/core/widgets/mela/mela_button.dart';
-import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/theme/app_tones.dart';
+import 'package:rasa/core/widgets/app_skeleton.dart';
+import 'package:rasa/core/widgets/buttons/button_pair.dart';
+import 'package:rasa/core/widgets/buttons/primary_button.dart';
+import 'package:rasa/core/widgets/buttons/secondary_button.dart';
+import 'package:rasa/core/widgets/page_header.dart';
 import 'package:rasa/core/widgets/reload_widget.dart';
+import 'package:rasa/core/widgets/sticky_action_bar.dart';
 
 import '../../../domain/entities/verification_entities.dart';
 import '../../utils/verification_failure_message.dart';
+import '../../widgets/verify_status_block.dart';
 import '../bloc/verify_bloc.dart';
+import '../widgets/pose_panel.dart';
+import '../widgets/verify_intro.dart';
 
-/// "Get verified ✓": copy a random pose in a live selfie; a person at Rasa
+/// "Get verified": copy a random pose in a live selfie; a person at Rasa
 /// compares it with your profile photos. Free, and the selfie is deleted
 /// as soon as it's checked.
 class VerifyPage extends StatelessWidget {
@@ -33,6 +38,13 @@ class VerifyPage extends StatelessWidget {
 class _VerifyView extends StatelessWidget {
   const _VerifyView();
 
+  static const EdgeInsets _padding = EdgeInsets.fromLTRB(
+    AppSpace.page,
+    AppSpace.md,
+    AppSpace.page,
+    AppSpace.xxl,
+  );
+
   Future<void> _takeSelfie(BuildContext context) async {
     final bloc = context.read<VerifyBloc>();
     final x = await ImagePicker().pickImage(
@@ -47,230 +59,160 @@ class _VerifyView extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        iconTheme: const IconThemeData(color: AppColors.fg),
-        title: Text(
-          context.l10n.verification.selfieTitle,
-          style: const TextStyle(
-            color: AppColors.fg,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-      ),
-      body: MelaBackground(
-        child: BlocBuilder<VerifyBloc, VerifyState>(
-          builder: (context, state) {
-            final bloc = context.read<VerifyBloc>();
-            final words = context.l10n.verification;
-            final failure = state.failure;
-            if (state.status == VerifyPageStatus.loading ||
-                state.status == VerifyPageStatus.initial) {
-              return const Center(
-                child: CircularProgressIndicator(color: AppColors.accent),
-              );
-            }
-            if (state.status == VerifyPageStatus.failure) {
-              return ReloadWidget(
-                errorMessage: failure == null
-                    ? words.loadFailed
-                    : verificationFailureMessage(failure, context.l10n),
-                onReload: () => bloc.add(const VerifyOpened()),
-              );
-            }
-            final selfie = state.verification.selfie;
-            return ListView(
-              padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
-              children: [
-                if (selfie.verified)
-                  _statusCard(
-                    context,
-                    key: const Key('verify_done'),
-                    icon: Icons.verified_rounded,
-                    color: AppColors.leaf,
-                    title: words.verifiedTitle,
-                    body: words.verifiedBody,
-                  )
-                else if (selfie.pending)
-                  _statusCard(
-                    context,
-                    key: const Key('verify_pending'),
-                    icon: Icons.hourglass_top_rounded,
-                    color: AppColors.accent,
-                    title: words.pendingTitle,
-                    body: words.pendingBody,
-                  )
-                else if (state.challenge != null)
-                  _capture(context, state)
-                else ...[
-                  if (selfie.status == VerifyStatus.rejected)
-                    _statusCard(
-                      context,
-                      key: const Key('verify_rejected'),
-                      icon: Icons.error_outline_rounded,
-                      color: AppColors.danger,
-                      title: words.notApproved,
-                      body: words.selfieRejected(selfie.reason),
-                    ),
-                  const SizedBox(height: 8),
-                  _intro(context),
-                  const SizedBox(height: 16),
-                  MelaButton(
-                    key: const Key('verify_start'),
-                    label: words.start,
-                    icon: Icons.camera_front_rounded,
-                    isLoading: state.busy,
-                    onPressed: () => bloc.add(const VerifyStarted()),
-                  ),
-                ],
-                if (failure != null) ...[
-                  const SizedBox(height: 12),
-                  Text(
-                    verificationFailureMessage(failure, context.l10n),
-                    key: const Key('verify_error'),
-                    style: const TextStyle(color: AppColors.danger),
-                  ),
-                ],
-              ],
-            );
-          },
-        ),
-      ),
-    );
-  }
-
-  Widget _intro(BuildContext context) {
-    final words = context.l10n.verification;
-    return MelaCard(
-      padding: const EdgeInsets.all(16),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      body: Column(
         children: [
-          Text(words.introTitle, style: MelaText.h3(context)),
-          const SizedBox(height: 8),
-          for (final line in words.introSteps)
-            Padding(
-              padding: const EdgeInsets.symmetric(vertical: 4),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  const Icon(
-                    Icons.check_rounded,
-                    size: 16,
-                    color: AppColors.leaf,
-                  ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      line,
-                      style: const TextStyle(color: AppColors.fg, height: 1.35),
-                    ),
-                  ),
-                ],
-              ),
+          PageHeader(
+            title: context.l10n.verification.selfieTitle,
+            onBack: () => Navigator.of(context).maybePop(),
+          ),
+          Expanded(
+            child: BlocBuilder<VerifyBloc, VerifyState>(
+              builder: (context, state) {
+                final failure = state.failure;
+                switch (state.status) {
+                  case VerifyPageStatus.initial:
+                  case VerifyPageStatus.loading:
+                    return const AppSkeleton(
+                      child: SingleChildScrollView(
+                        padding: _padding,
+                        child: VerifyIntro(),
+                      ),
+                    );
+                  case VerifyPageStatus.failure:
+                    return ReloadWidget(
+                      errorMessage: failure == null
+                          ? context.l10n.verification.loadFailed
+                          : verificationFailureMessage(failure, context.l10n),
+                      onReload: () =>
+                          context.read<VerifyBloc>().add(const VerifyOpened()),
+                    );
+                  case VerifyPageStatus.ready:
+                    return _ready(context, state);
+                }
+              },
             ),
+          ),
         ],
       ),
     );
   }
 
-  Widget _capture(BuildContext context, VerifyState state) {
-    final bloc = context.read<VerifyBloc>();
-    final words = context.l10n.verification;
-    final c = state.challenge!;
-    final path = state.photoPath;
+  Widget _ready(BuildContext context, VerifyState state) {
+    final theme = Theme.of(context);
+    final failure = state.failure;
+    final action = _action(context, state);
     return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        MelaCard(
-          key: const Key('verify_pose'),
-          padding: const EdgeInsets.all(16),
-          child: Column(
+        Expanded(
+          child: ListView(
+            padding: _padding,
             children: [
-              Text(
-                words.copyThisPose,
-                style: MelaText.muted(context, size: 12),
-              ),
-              const SizedBox(height: 6),
-              Text(
-                c.label,
-                textAlign: TextAlign.center,
-                style: MelaText.h2(context),
-              ),
+              ..._body(context, state),
+              if (failure != null) ...[
+                const SizedBox(height: AppSpace.lg),
+                Text(
+                  verificationFailureMessage(failure, context.l10n),
+                  key: const Key('verify_error'),
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.error,
+                  ),
+                ),
+              ],
             ],
           ),
         ),
-        const SizedBox(height: 14),
-        if (path != null) ...[
-          ClipRRect(
-            borderRadius: BorderRadius.circular(20),
-            child: AspectRatio(
-              aspectRatio: 3 / 4,
-              child: Image.file(File(path), fit: BoxFit.cover),
-            ),
-          ),
-          const SizedBox(height: 14),
-          Row(
-            children: [
-              Expanded(
-                child: MelaButton(
-                  key: const Key('verify_retake'),
-                  label: words.retake,
-                  style: MelaButtonStyle.line,
-                  onPressed: state.busy ? null : () => _takeSelfie(context),
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: MelaButton(
-                  key: const Key('verify_send'),
-                  label: words.send,
-                  isLoading: state.busy,
-                  onPressed: () => bloc.add(const SelfieSent()),
-                ),
-              ),
-            ],
-          ),
-        ] else
-          MelaButton(
-            key: const Key('verify_camera'),
-            label: words.takeSelfie,
-            icon: Icons.camera_alt_rounded,
-            onPressed: () => _takeSelfie(context),
-          ),
+        if (action != null) StickyActionBar(action: action),
       ],
     );
   }
 
-  Widget _statusCard(
-    BuildContext context, {
-    required Key key,
-    required IconData icon,
-    required Color color,
-    required String title,
-    required String body,
-  }) {
-    return MelaCard(
-      key: key,
-      padding: const EdgeInsets.all(16),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Icon(icon, color: color, size: 28),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(title, style: MelaText.h3(context)),
-                const SizedBox(height: 4),
-                Text(body, style: MelaText.muted(context)),
-              ],
-            ),
-          ),
-        ],
-      ),
+  List<Widget> _body(BuildContext context, VerifyState state) {
+    final colors = Theme.of(context).colorScheme;
+    final words = context.l10n.verification;
+    final selfie = state.verification.selfie;
+    final challenge = state.challenge;
+    if (selfie.verified) {
+      return [
+        VerifyStatusBlock(
+          key: const Key('verify_done'),
+          icon: Icons.verified_outlined,
+          color: AppTones.of(context).success,
+          title: words.verifiedTitle,
+          body: words.verifiedBody,
+        ),
+      ];
+    }
+    if (selfie.pending) {
+      return [
+        VerifyStatusBlock(
+          key: const Key('verify_pending'),
+          icon: Icons.schedule_rounded,
+          color: AppTones.of(context).warning,
+          title: words.pendingTitle,
+          body: words.pendingBody,
+        ),
+      ];
+    }
+    if (challenge != null) {
+      return [
+        PosePanel(
+          key: const Key('verify_pose'),
+          pose: challenge.label,
+          photoPath: state.photoPath,
+        ),
+      ];
+    }
+    return [
+      if (selfie.status == VerifyStatus.rejected) ...[
+        VerifyStatusBlock(
+          key: const Key('verify_rejected'),
+          icon: Icons.error_outline_rounded,
+          color: colors.error,
+          title: words.notApproved,
+          body: words.selfieRejected(selfie.reason),
+        ),
+        const SizedBox(height: AppSpace.md),
+      ],
+      const VerifyIntro(),
+    ];
+  }
+
+  /// The step's one action; null when there is nothing left to do.
+  Widget? _action(BuildContext context, VerifyState state) {
+    final bloc = context.read<VerifyBloc>();
+    final words = context.l10n.verification;
+    final selfie = state.verification.selfie;
+    if (selfie.verified || selfie.pending) return null;
+    if (state.challenge == null) {
+      return PrimaryButton(
+        key: const Key('verify_start'),
+        label: words.start,
+        isLoading: state.busy,
+        onPressed: () => bloc.add(const VerifyStarted()),
+      );
+    }
+    if (state.photoPath == null) {
+      return PrimaryButton(
+        key: const Key('verify_camera'),
+        label: words.takeSelfie,
+        leadingIcon: Icons.photo_camera_outlined,
+        onPressed: () => _takeSelfie(context),
+      );
+    }
+    return ButtonPair(
+      children: [
+        SecondaryButton(
+          key: const Key('verify_retake'),
+          label: words.retake,
+          onPressed: state.busy ? null : () => _takeSelfie(context),
+        ),
+        PrimaryButton(
+          key: const Key('verify_send'),
+          label: words.send,
+          isLoading: state.busy,
+          onPressed: () => bloc.add(const SelfieSent()),
+        ),
+      ],
     );
   }
 }

@@ -46,7 +46,7 @@ void main() {
         ),
       );
 
-      expect(find.text('SAVE ADDRESS AS'), findsOneWidget);
+      expect(find.text('Save address as'), findsOneWidget);
       final home = tester.widget<FilterChipButton>(
         find.byKey(const Key('test_label_home')),
       );
@@ -130,8 +130,7 @@ void main() {
         ),
       );
 
-      expect(find.text('STATE *'), findsOneWidget);
-      expect(find.text('State *'), findsNothing);
+      expect(find.text('State *'), findsOneWidget);
       expect(find.text('Select state'), findsOneWidget);
       expect(find.text('Choose the state'), findsOneWidget);
       expect(find.byIcon(Icons.location_on_outlined), findsOneWidget);

@@ -1,27 +1,37 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
+import 'package:rasa/core/assets/app_assets.dart';
 import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/theme/app_theme.dart';
-import 'package:rasa/core/widgets/mela/art_image.dart';
-import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/widgets/art/page_aura.dart';
+import 'package:rasa/core/widgets/chips/filter_chip_button.dart';
+import 'package:rasa/core/widgets/empty_state.dart';
+import 'package:rasa/core/widgets/heat_banner.dart';
+import 'package:rasa/core/widgets/heat_ribbon.dart';
+import 'package:rasa/core/widgets/motion/reveal.dart';
+import 'package:rasa/core/widgets/reload_widget.dart';
 import 'package:rasa/features/location/domain/entities/user_location.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 
 import '../../domain/entities/event_entities.dart';
 import '../bloc/events_list_bloc.dart';
 import '../utils/events_failure_message.dart';
+import '../widgets/event_format.dart';
+import '../widgets/event_mini_card.dart';
+import '../widgets/event_poster.dart';
+import 'package:rasa/core/widgets/app_skeleton.dart';
 import 'event_detail_page.dart';
 import 'organise_page.dart';
 
-String _inr(int m) => '₹${(m / 100).round()}';
-
 /// Events for the user's city by default (nearest first), any live city or
 /// all of them on a chip tap. Follows the app-wide location.
+///
+/// Set [showHeader] to false inside the Explore tab, which has its own header.
 class EventsPage extends StatelessWidget {
-  const EventsPage({super.key});
+  const EventsPage({super.key, this.showHeader = true});
+
+  final bool showHeader;
 
   @override
   Widget build(BuildContext context) {
@@ -44,7 +54,7 @@ class EventsPage extends StatelessWidget {
             lat: l.location?.lat,
           ),
         ),
-        child: const _EventsView(),
+        child: _EventsView(showHeader: showHeader),
       ),
     );
   }
@@ -60,255 +70,210 @@ EventsCityFilterChanged _filterFor(BuildContext context, String filter) {
   return EventsCityFilterChanged(filter, lng: c?.lng, lat: c?.lat);
 }
 
+void _organise(BuildContext context) => Navigator.of(
+  context,
+).push(MaterialPageRoute<void>(builder: (_) => const OrganisePage()));
+
+void _open(BuildContext context, Event event) => Navigator.of(context).push(
+  MaterialPageRoute<void>(builder: (_) => EventDetailPage(eventId: event.id)),
+);
+
+const _page = EdgeInsets.symmetric(horizontal: AppSpace.page);
+
 class _EventsView extends StatelessWidget {
-  const _EventsView();
+  const _EventsView({required this.showHeader});
+
+  final bool showHeader;
 
   @override
   Widget build(BuildContext context) {
     final words = context.l10n.events;
+    final theme = Theme.of(context);
     return BlocBuilder<EventsListBloc, EventsListState>(
-      builder: (context, state) {
-        return ListView(
-          padding: const EdgeInsets.fromLTRB(18, 8, 18, 110),
-          children: [
-            Text(words.title, style: MelaText.h1(context)),
-            const SizedBox(height: 6),
-            Text(words.intro, style: MelaText.muted(context)),
-            const SizedBox(height: 14),
-            MelaCard(
-              onTap: () => Navigator.of(
-                context,
-              ).push(MaterialPageRoute(builder: (_) => const OrganisePage())),
-              padding: const EdgeInsets.all(14),
-              child: Row(
-                children: [
-                  Container(
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: AppColors.pink,
-                      borderRadius: BorderRadius.circular(13),
-                    ),
-                    child: const Icon(
-                      Icons.add_rounded,
-                      color: Colors.white,
-                      size: 22,
-                    ),
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          words.hostYourOwn,
-                          style: const TextStyle(
-                            color: AppColors.fg,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          words.hostForNine,
-                          style: MelaText.muted(context, size: 12),
-                        ),
-                      ],
-                    ),
-                  ),
-                  const Icon(
-                    Icons.chevron_right_rounded,
-                    color: AppColors.muted,
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 14),
-            Row(
-              children: [
-                for (final c in <String>{
-                  allCitiesFilter,
-                  context.select((LocationBloc b) => b.state.city),
-                  state.filter,
-                })
-                  Padding(
-                    padding: const EdgeInsets.only(right: 8),
-                    child: MelaChip(
-                      label: c == allCitiesFilter ? words.allCities : c,
-                      selected: state.filter == c,
-                      onTap: () => context.read<EventsListBloc>().add(
-                        _filterFor(context, c),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-            const SizedBox(height: 16),
-            if (state.status == EventsListStatus.loading ||
-                state.status == EventsListStatus.initial)
-              const Padding(
-                padding: EdgeInsets.only(top: 40),
-                child: Center(
-                  child: CircularProgressIndicator(color: AppColors.accent),
-                ),
-              )
-            else if (state.status == EventsListStatus.failure)
-              Padding(
-                padding: const EdgeInsets.only(top: 30),
-                child: Column(
-                  children: [
-                    const Icon(
-                      Icons.cloud_off_rounded,
-                      color: AppColors.muted,
-                      size: 40,
-                    ),
-                    const SizedBox(height: 10),
-                    Text(
-                      state.failure == null
-                          ? words.listLoadFailed
-                          : eventsFailureMessage(state.failure!, context.l10n),
-                      style: MelaText.muted(context),
-                      textAlign: TextAlign.center,
-                    ),
-                    const SizedBox(height: 12),
-                    TextButton(
-                      onPressed: () => context.read<EventsListBloc>().add(
-                        _filterFor(context, state.filter),
-                      ),
-                      child: Text(
-                        context.l10n.common.retry,
-                        style: const TextStyle(color: AppColors.accent),
-                      ),
-                    ),
-                  ],
-                ),
-              )
-            else if (state.events.isEmpty)
-              Padding(
-                padding: const EdgeInsets.only(top: 30),
-                child: Text(
-                  state.filter == allCitiesFilter
-                      ? words.noneAnywhere
-                      : words.noneIn(state.filter),
-                  textAlign: TextAlign.center,
-                  style: MelaText.muted(context),
-                ),
-              )
-            else
-              for (var i = 0; i < state.events.length; i++) ...[
-                _card(context, state.events[i], i),
-                if (i != state.events.length - 1) const SizedBox(height: 14),
-              ],
-          ],
-        );
-      },
-    );
-  }
-
-  Widget _card(BuildContext context, Event e, int seed) {
-    final words = context.l10n.events;
-    return MelaCard(
-      clip: true,
-      onTap: () => Navigator.of(
-        context,
-      ).push(MaterialPageRoute(builder: (_) => EventDetailPage(eventId: e.id))),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          SizedBox(
-            height: 110,
-            child: ArtImage(
-              url: e.firstPhoto,
-              seed: seed + 2,
-              icon: Icons.celebration_rounded,
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.all(14),
-            child: Row(
-              children: [
-                Container(
-                  width: 52,
-                  padding: const EdgeInsets.symmetric(vertical: 8),
-                  decoration: BoxDecoration(
-                    color: AppColors.pink,
-                    borderRadius: BorderRadius.circular(14),
-                  ),
-                  child: Column(
-                    children: [
-                      Text(
-                        DateFormat.MMM().format(e.startAt),
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 11,
-                          fontWeight: FontWeight.w700,
-                        ),
-                      ),
-                      Text(
-                        '${e.startAt.day}',
-                        style: const TextStyle(
-                          color: Colors.white,
-                          fontSize: 22,
-                          fontWeight: FontWeight.w800,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 12),
-                Expanded(
+      builder: (context, state) => CustomScrollView(
+        slivers: [
+          if (showHeader)
+            SliverToBoxAdapter(
+              child: PageAura(
+                child: Padding(
+                  padding: _page.copyWith(top: AppSpace.lg),
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
-                        e.title,
-                        maxLines: 1,
-                        overflow: TextOverflow.ellipsis,
-                        style: const TextStyle(
-                          color: AppColors.fg,
-                          fontWeight: FontWeight.w700,
+                      Semantics(
+                        header: true,
+                        child: Text(
+                          words.title,
+                          style: theme.textTheme.displayLarge,
                         ),
                       ),
+                      const SizedBox(height: AppSpace.xs),
                       Text(
-                        '${e.city} · '
-                        '${DateFormat('EEE h:mm a').format(e.startAt)}',
-                        style: const TextStyle(
-                          color: AppColors.muted,
-                          fontSize: 12,
+                        words.intro,
+                        style: theme.textTheme.bodySmall?.copyWith(
+                          color: theme.colorScheme.onSurfaceVariant,
                         ),
-                      ),
-                      const SizedBox(height: 6),
-                      // Wraps rather than overflows when the words run long
-                      // (Hinglish, large text).
-                      Wrap(
-                        spacing: 6,
-                        runSpacing: 6,
-                        children: [
-                          MelaPill(
-                            label: words.going(e.ticketsSold),
-                            tone: PillTone.leaf,
-                          ),
-                          if (e.nearbyEnabled)
-                            MelaPill(
-                              label: words.nearby,
-                              icon: Icons.radar_rounded,
-                              tone: PillTone.rose,
-                            ),
-                        ],
                       ),
                     ],
                   ),
                 ),
-                Text(
-                  _inr(e.priceMinor),
-                  style: const TextStyle(
-                    color: AppColors.fg,
-                    fontWeight: FontWeight.w800,
-                  ),
-                ),
-              ],
+              ),
             ),
+          SliverPadding(
+            padding: _page.copyWith(top: AppSpace.md, bottom: AppSpace.lg),
+            sliver: SliverToBoxAdapter(child: _CityChips(state: state)),
           ),
+          ..._programme(context, state),
+          if (state.status != EventsListStatus.ready || state.events.isNotEmpty)
+            SliverPadding(
+              padding: _page.copyWith(top: AppSpace.page),
+              sliver: SliverToBoxAdapter(
+                child: HeatBanner(
+                  key: const Key('events_host'),
+                  title: words.hostYourOwn,
+                  body: words.hostForNine,
+                  icon: Icons.celebration_rounded,
+                  onTap: () => _organise(context),
+                ),
+              ),
+            ),
+          const SliverToBoxAdapter(child: SizedBox(height: AppSpace.tabBottom)),
         ],
       ),
+    );
+  }
+
+  List<Widget> _programme(BuildContext context, EventsListState state) {
+    final words = context.l10n.events;
+    switch (state.status) {
+      case EventsListStatus.initial:
+      case EventsListStatus.loading:
+        return [
+          SliverPadding(
+            padding: _page,
+            sliver: SliverToBoxAdapter(
+              child: AppSkeleton(
+                child: Column(
+                  spacing: AppSpace.md,
+                  children: [
+                    EventLeadPoster(event: eventPlaceholder, onTap: () {}),
+                    for (var i = 1; i < 4; i++)
+                      EventMiniCard(
+                        event: eventPlaceholder,
+                        seed: i,
+                        detailed: true,
+                        onTap: () {},
+                      ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ];
+      case EventsListStatus.failure:
+        return [
+          SliverToBoxAdapter(
+            child: ReloadWidget(
+              errorMessage: state.failure == null
+                  ? words.listLoadFailed
+                  : eventsFailureMessage(state.failure!, context.l10n),
+              onReload: () => context.read<EventsListBloc>().add(
+                _filterFor(context, state.filter),
+              ),
+            ),
+          ),
+        ];
+      case EventsListStatus.ready:
+        if (state.events.isEmpty) {
+          return [
+            SliverToBoxAdapter(
+              child: EmptyState(
+                padding: _page.copyWith(top: AppSpace.sm),
+                photoAsset: AppAssets.eveningPhoto,
+                title: state.filter == allCitiesFilter
+                    ? words.noneAnywhere
+                    : words.noneIn(state.filter),
+                message: words.beFirstToHost,
+                actionLabel: words.hostYourOwn,
+                actionKey: const Key('events_emptyHost'),
+                onAction: () => _organise(context),
+              ),
+            ),
+          ];
+        }
+        final lead = state.events.first;
+        final rest = state.events.skip(1).toList();
+        return [
+          SliverPadding(
+            padding: _page,
+            sliver: SliverToBoxAdapter(
+              child: Reveal(
+                key: ValueKey('lead_${lead.id}'),
+                child: EventLeadPoster(
+                  key: Key('event_${lead.id}'),
+                  event: lead,
+                  onTap: () => _open(context, lead),
+                ),
+              ),
+            ),
+          ),
+          if (rest.isNotEmpty) ...[
+            SliverPadding(
+              padding: const EdgeInsets.symmetric(vertical: AppSpace.lg),
+              sliver: SliverToBoxAdapter(
+                child: HeatRibbon(text: words.ribbon, height: 38),
+              ),
+            ),
+            SliverPadding(
+              padding: _page,
+              sliver: SliverList.separated(
+                itemCount: rest.length,
+                separatorBuilder: (_, _) => const SizedBox(height: AppSpace.md),
+                itemBuilder: (context, i) => Reveal(
+                  // Further down they arrive as they are scrolled to.
+                  order: i < 3 ? i + 2 : 0,
+                  child: EventMiniCard(
+                    key: Key('event_${rest[i].id}'),
+                    event: rest[i],
+                    seed: i + 1,
+                    detailed: true,
+                    onTap: () => _open(context, rest[i]),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ];
+    }
+  }
+}
+
+class _CityChips extends StatelessWidget {
+  const _CityChips({required this.state});
+
+  final EventsListState state;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = context.l10n.events;
+    return Wrap(
+      spacing: AppSpace.sm,
+      runSpacing: AppSpace.sm,
+      children: [
+        for (final c in <String>{
+          allCitiesFilter,
+          context.select((LocationBloc b) => b.state.city),
+          state.filter,
+        })
+          FilterChipButton(
+            label: c == allCitiesFilter ? words.allCities : c,
+            showDropdownArrow: false,
+            fillWhenSelected: true,
+            selected: state.filter == c,
+            onPressed: () =>
+                context.read<EventsListBloc>().add(_filterFor(context, c)),
+          ),
+      ],
     );
   }
 }

@@ -13,13 +13,12 @@ void main() {
     );
   }
 
-  testWidgets('shows the title in uppercase with the accent bar', (
+  testWidgets('shows the title as written, with the accent bar', (
     tester,
   ) async {
     await pumpLabel(tester, const SectionLabel(title: 'Ways to earn'));
 
-    expect(find.text('WAYS TO EARN'), findsOneWidget);
-    expect(find.text('Ways to earn'), findsNothing);
+    expect(find.text('Ways to earn'), findsOneWidget);
 
     final bar = tester.widget<Container>(find.byType(Container).first);
     final decoration = bar.decoration! as BoxDecoration;

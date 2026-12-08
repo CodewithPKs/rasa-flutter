@@ -28,7 +28,7 @@ class FieldDecorator extends InputDecoration {
     );
   }
 
-  static const double _radius = 14;
+  static const double _radius = 12;
 
   static OutlineInputBorder _border(Color color, [double width = 1]) {
     return OutlineInputBorder(
@@ -80,7 +80,7 @@ class FieldDecorator extends InputDecoration {
          labelText: isDropdown && label.isNotEmpty ? label : null,
          hintText: hintText,
          hintStyle: TextStyle(
-           color: colors.onSurfaceVariant.withValues(alpha: 0.7),
+           color: colors.onSurfaceVariant,
            fontSize: 16,
            fontWeight: FontWeight.normal,
          ),
@@ -102,7 +102,7 @@ class FieldDecorator extends InputDecoration {
          contentPadding:
              contentPadding ?? const EdgeInsets.fromLTRB(16, 16, 16, 16),
          disabledBorder: _border(colors.outlineVariant.withValues(alpha: 0.5)),
-         enabledBorder: _border(colors.outlineVariant),
+         enabledBorder: _border(colors.outline),
          focusedBorder: _border(colors.primary, 1.6),
          errorBorder: _border(colors.error, enabled ? 0.8 : 1.2),
          focusedErrorBorder: _border(colors.error, 1.6),

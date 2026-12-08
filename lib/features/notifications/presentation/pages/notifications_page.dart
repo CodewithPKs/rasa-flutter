@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
+import 'package:rasa/core/widgets/wine_panel.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
-import 'package:intl/intl.dart';
 import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/theme/app_theme.dart';
-import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/theme/app_tones.dart';
+import 'package:rasa/core/widgets/empty_state.dart';
+import 'package:rasa/core/widgets/motion/reveal.dart';
+import 'package:rasa/core/widgets/page_header.dart';
 import 'package:rasa/core/widgets/reload_widget.dart';
 import 'package:rasa/features/bookings/presentation/pages/my_bookings_page.dart';
 import 'package:rasa/features/dating/presentation/pages/chats_page.dart';
@@ -13,10 +15,13 @@ import 'package:rasa/features/stays/presentation/host/pages/host_home_page.dart'
 import 'package:rasa/features/stays/presentation/trips/pages/trip_detail_page.dart';
 import 'package:rasa/features/verification/presentation/verify/pages/verify_page.dart';
 import 'package:rasa/features/spa/presentation/pages/spa_detail_page.dart';
+import 'package:skeletonizer/skeletonizer.dart';
 
 import '../../domain/entities/app_notification.dart';
 import '../bloc/notifications_bloc.dart';
+import '../utils/notification_days.dart';
 import '../utils/notifications_failure_message.dart';
+import '../widgets/notification_row.dart';
 
 /// The bell's inbox. A tap marks it read and opens what it's about.
 class NotificationsPage extends StatelessWidget {
@@ -55,130 +60,207 @@ Widget? targetFor(AppNotification n) {
 class _NotificationsView extends StatelessWidget {
   const _NotificationsView();
 
+  Future<void> _refresh(BuildContext context) async {
+    final bloc = context.read<NotificationsBloc>()
+      ..add(const NotificationsOpened());
+    await bloc.stream.firstWhere(
+      (s) => !s.refreshing,
+      orElse: () => bloc.state,
+    );
+  }
+
+  void _open(BuildContext context, AppNotification n) {
+    if (!n.read) context.read<NotificationsBloc>().add(NotificationRead(n.id));
+    final page = targetFor(n);
+    if (page == null) return;
+    Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => page));
+  }
+
   @override
   Widget build(BuildContext context) {
-    final words = context.l10n.notifications;
-    return Scaffold(
-      backgroundColor: AppColors.bg,
-      appBar: AppBar(
-        backgroundColor: AppColors.surface,
-        iconTheme: const IconThemeData(color: AppColors.fg),
-        title: Text(
-          words.title,
-          style: const TextStyle(
-            color: AppColors.fg,
-            fontWeight: FontWeight.w700,
-          ),
+    return BlocListener<NotificationsBloc, NotificationsState>(
+      listenWhen: (a, b) => a.noticeTick != b.noticeTick && b.failure != null,
+      listener: (context, s) => ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(notificationsFailureMessage(s.failure!, context.l10n)),
         ),
-        actions: [
-          BlocSelector<NotificationsBloc, NotificationsState, int>(
-            selector: (s) => s.unread,
-            builder: (context, unread) => unread == 0
-                ? const SizedBox.shrink()
-                : TextButton(
-                    key: const Key('notifications_readAll'),
-                    onPressed: () => context.read<NotificationsBloc>().add(
-                      const NotificationsAllRead(),
-                    ),
-                    child: Text(
-                      words.markAllRead,
-                      style: const TextStyle(color: AppColors.accent),
-                    ),
-                  ),
+      ),
+      child: Scaffold(
+        body: Column(
+          children: [
+            PageHeader(
+              title: context.l10n.notifications.title,
+              onBack: () => Navigator.of(context).maybePop(),
+            ),
+            Expanded(
+              child: RefreshIndicator(
+                onRefresh: () => _refresh(context),
+                child: BlocBuilder<NotificationsBloc, NotificationsState>(
+                  builder: _content,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _content(BuildContext context, NotificationsState s) {
+    final words = context.l10n.notifications;
+    switch (s.status) {
+      case NotificationsStatus.initial || NotificationsStatus.loading:
+        return const _Loading();
+      case NotificationsStatus.failure:
+        return ReloadWidget(
+          errorMessage: s.failure == null
+              ? words.loadFailed
+              : notificationsFailureMessage(s.failure!, context.l10n),
+          onReload: () => context.read<NotificationsBloc>().add(
+            const NotificationsOpened(),
+          ),
+        );
+      case NotificationsStatus.ready:
+        break;
+    }
+    if (s.items.isEmpty) {
+      return ListView(
+        padding: const EdgeInsets.only(top: 96),
+        children: [
+          EmptyState(
+            icon: Icons.notifications_none_rounded,
+            title: words.empty,
+            message: words.emptyHint,
           ),
         ],
+      );
+    }
+    final rows = <Widget>[
+      if (s.unread > 0) _UnreadBar(unread: s.unread),
+      for (final d in notificationDays(s.items)) ...[
+        if (d.day != null)
+          _DayTitle(title: notificationDayTitle(d.day!, words)),
+        for (final (i, n) in d.items.indexed)
+          NotificationRow(
+            key: Key('notification_${n.id}'),
+            notification: n,
+            first: i == 0,
+            last: i == d.items.length - 1,
+            onTap: () => _open(context, n),
+          ),
+      ],
+    ];
+    return ListView.builder(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: EdgeInsets.only(
+        bottom: AppSpace.xl + MediaQuery.viewPaddingOf(context).bottom,
       ),
-      body: MelaBackground(
-        child: BlocBuilder<NotificationsBloc, NotificationsState>(
-          builder: (context, s) {
-            final bloc = context.read<NotificationsBloc>();
-            if (s.status == NotificationsStatus.loading ||
-                s.status == NotificationsStatus.initial) {
-              return const Center(
-                child: CircularProgressIndicator(color: AppColors.accent),
-              );
-            }
-            if (s.status == NotificationsStatus.failure) {
-              return ReloadWidget(
-                errorMessage: s.failure == null
-                    ? words.loadFailed
-                    : notificationsFailureMessage(s.failure!, context.l10n),
-                onReload: () => bloc.add(const NotificationsOpened()),
-              );
-            }
-            if (s.items.isEmpty) {
-              return Center(
-                child: Text(words.empty, style: MelaText.muted(context)),
-              );
-            }
-            return RefreshIndicator(
-              color: AppColors.accent,
-              onRefresh: () async => bloc.add(const NotificationsOpened()),
-              child: ListView.separated(
-                padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
-                itemCount: s.items.length,
-                separatorBuilder: (_, _) => const SizedBox(height: 8),
-                itemBuilder: (context, i) {
-                  final n = s.items[i];
-                  return MelaCard(
-                    key: Key('notification_${n.id}'),
-                    padding: const EdgeInsets.all(14),
-                    onTap: () {
-                      if (!n.read) bloc.add(NotificationRead(n.id));
-                      final page = targetFor(n);
-                      if (page != null) {
-                        Navigator.of(
-                          context,
-                        ).push(MaterialPageRoute(builder: (_) => page));
-                      }
-                    },
-                    child: Row(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Padding(
-                          padding: const EdgeInsets.only(top: 5),
-                          child: Icon(
-                            Icons.circle,
-                            size: 9,
-                            color: n.read ? Colors.transparent : AppColors.pink,
-                          ),
-                        ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(
-                                n.title,
-                                style: TextStyle(
-                                  color: AppColors.fg,
-                                  fontWeight: n.read
-                                      ? FontWeight.w500
-                                      : FontWeight.w800,
-                                ),
-                              ),
-                              if (n.body.isNotEmpty)
-                                Text(
-                                  n.body,
-                                  style: MelaText.muted(context, size: 12),
-                                ),
-                              if (n.createdAt != null)
-                                Text(
-                                  DateFormat(
-                                    'd MMM, h:mm a',
-                                  ).format(n.createdAt!.toLocal()),
-                                  style: MelaText.muted(context, size: 11),
-                                ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                  );
-                },
+      itemCount: rows.length,
+      itemBuilder: (_, i) => Reveal(order: i.clamp(0, 4), child: rows[i]),
+    );
+  }
+}
+
+/// How many are unread, on fire, and the way to clear them all.
+class _UnreadBar extends StatelessWidget {
+  const _UnreadBar({required this.unread});
+  final int unread;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final tones = AppTones.of(context);
+    final words = context.l10n.notifications;
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.page,
+        AppSpace.xs,
+        AppSpace.page,
+        AppSpace.sm,
+      ),
+      child: WinePanel.fans(
+        hot: true,
+        padding: const EdgeInsets.fromLTRB(18, 10, 10, 10),
+        // With very large text the button drops to its own line.
+        child: SizedBox(
+          width: double.infinity,
+          child: Wrap(
+            alignment: WrapAlignment.spaceBetween,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                words.unread(unread),
+                style: text.headlineMedium?.copyWith(
+                  color: tones.onPhoto,
+                  fontFeatures: const [FontFeature.liningFigures()],
+                ),
               ),
-            );
-          },
+              TextButton.icon(
+                key: const Key('notifications_readAll'),
+                style: TextButton.styleFrom(
+                  foregroundColor: tones.art.champagne,
+                  iconColor: tones.art.champagne,
+                ),
+                onPressed: () => context.read<NotificationsBloc>().add(
+                  const NotificationsAllRead(),
+                ),
+                icon: const Icon(Icons.done_all_rounded, size: 18),
+                label: Text(words.markAllRead),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _DayTitle extends StatelessWidget {
+  const _DayTitle({required this.title});
+  final String title;
+
+  @override
+  Widget build(BuildContext context) => Padding(
+    padding: const EdgeInsets.fromLTRB(
+      AppSpace.page,
+      AppSpace.lg,
+      AppSpace.page,
+      AppSpace.xs,
+    ),
+    child: Semantics(
+      header: true,
+      child: Text(title, style: Theme.of(context).textTheme.headlineSmall),
+    ),
+  );
+}
+
+class _Loading extends StatelessWidget {
+  const _Loading();
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    return ExcludeSemantics(
+      child: Skeletonizer(
+        effect: ShimmerEffect(
+          baseColor: colors.surfaceContainerHigh,
+          highlightColor: colors.surfaceContainerHighest,
+        ),
+        child: ListView(
+          padding: const EdgeInsets.only(top: AppSpace.lg),
+          children: [
+            for (var i = 0; i < 6; i++)
+              NotificationRow(
+                notification: const AppNotification(
+                  id: '',
+                  type: '',
+                  title: 'xxxxxxxxxxxxxxxxxxxx',
+                  body: 'xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx',
+                  read: true,
+                ),
+                onTap: () {},
+              ),
+          ],
         ),
       ),
     );

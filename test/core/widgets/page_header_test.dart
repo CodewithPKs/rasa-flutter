@@ -27,10 +27,8 @@ void main() {
     );
 
     final title = tester.widget<Text>(find.text('My Wishlist'));
-    if (AppTheme.displayFontFamily != null) {
-      expect(title.style?.fontFamily, AppTheme.displayFontFamily);
-    }
-    expect(title.style?.fontWeight, FontWeight.w400);
+    expect(title.style?.fontFamily, AppTheme.displayFontFamily);
+    expect(title.style?.fontWeight, FontWeight.w800);
     expect(find.text('2 items saved'), findsOneWidget);
     expect(find.byKey(const Key('subtitle')), findsOneWidget);
   });

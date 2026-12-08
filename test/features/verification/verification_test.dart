@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:fpdart/fpdart.dart';
+import 'package:rasa/features/verification/presentation/id_verify/bloc/id_verify_bloc.dart';
 import 'package:rasa/core/app/failure.dart';
 import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/l10n/app_strings.dart';
@@ -14,6 +15,8 @@ import 'package:rasa/features/verification/presentation/id_verify/pages/id_verif
 import 'package:rasa/features/verification/presentation/utils/verification_failure_message.dart';
 import 'package:rasa/features/verification/presentation/verify/bloc/verify_bloc.dart';
 import 'package:rasa/features/verification/presentation/verify/pages/verify_page.dart';
+
+import '../profile/look.dart';
 
 class _FakeVerification implements VerificationRepository {
   Verification current = const Verification();
@@ -48,6 +51,16 @@ class _FakeVerification implements VerificationRepository {
 }
 
 void main() {
+  test('an Aadhaar ends in digits; other IDs may end in letters', () {
+    const pan = IdVerifyState(docType: IdDocType.pan, last4: '234F');
+    expect(pan.last4Ok, isTrue);
+    expect(
+      pan.copyWith(docType: () => IdDocType.aadhaarMasked).last4Ok,
+      isFalse,
+    );
+    expect(pan.copyWith(last4: '23').last4Ok, isFalse);
+  });
+
   test('verification status round-trips', () {
     const json = {
       'selfie': {'status': 'rejected', 'reason': 'Pose doesn’t match'},
@@ -231,7 +244,10 @@ void main() {
       expect(find.text(words.idTitle), findsOneWidget);
       expect(find.text(words.whichId), findsOneWidget);
       expect(find.text(words.docAadhaarMasked), findsOneWidget);
-      await tester.tap(find.byKey(const Key('id_type_aadhaar_masked')));
+      final masked = find.byKey(const Key('id_type_aadhaar_masked'));
+      await tester.ensureVisible(masked);
+      await tester.pump();
+      await tester.tap(masked);
       await tester.pump();
       expect(find.text(words.aadhaarMaskedTip), findsOneWidget);
     });
@@ -248,6 +264,28 @@ void main() {
         find.text(AppStrings.hinglish.verification.idPending),
         findsOneWidget,
       );
+    });
+
+    lookTest('verification_intro', VerifyPage.new);
+    lookTest(
+      'verification_pose',
+      VerifyPage.new,
+      act: (tester, _) async {
+        await tester.tap(find.byKey(const Key('verify_start')));
+        await settle(tester);
+        expect(find.byKey(const Key('verify_camera')), findsOneWidget);
+      },
+    );
+    lookTest('verification_id', IdVerifyPage.new);
+    group('checked by Rasa', () {
+      setUp(
+        () => repo.current = const Verification(
+          selfie: VerificationItem(status: VerifyStatus.pending),
+          id: VerificationItem(status: VerifyStatus.pending),
+        ),
+      );
+      lookTest('verification_pending', VerifyPage.new);
+      lookTest('verification_idPending', IdVerifyPage.new);
     });
   });
 }

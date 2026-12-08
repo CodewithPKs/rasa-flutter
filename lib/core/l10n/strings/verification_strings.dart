@@ -15,7 +15,7 @@ class VerificationStrings extends LocalizedStrings {
   String get selfieTitle => pick(en: 'Get verified', hinglish: 'Verified bano');
 
   String get verifiedTitle =>
-      pick(en: 'You’re verified ✅', hinglish: 'Tum verified ho ✅');
+      pick(en: 'You’re verified', hinglish: 'Tum verified ho');
 
   String get verifiedBody => pick(
     en: 'The badge shows on your profile, in Discover and in chat.',
@@ -27,10 +27,10 @@ class VerificationStrings extends LocalizedStrings {
 
   String get pendingBody => pick(
     en:
-        'A person at Rasa is comparing your selfie with your photos. The badge '
+        'A person at Relaxxify is comparing your selfie with your photos. The badge '
         'appears once it’s approved.',
     hinglish:
-        'Rasa ki team ka ek insaan tumhari selfie ko tumhari photos se mila '
+        'Relaxxify ki team ka ek insaan tumhari selfie ko tumhari photos se mila '
         'raha hai. Approve hote hi badge dikh jaayega.',
   );
 
@@ -58,8 +58,8 @@ class VerificationStrings extends LocalizedStrings {
   );
 
   String get introTitle => pick(
-    en: 'Show people you’re real ✓',
-    hinglish: 'Logon ko dikhao ki tum real ho ✓',
+    en: 'Show people you’re real',
+    hinglish: 'Logon ko dikhao ki tum real ho',
   );
 
   /// How the selfie check works, one line each.
@@ -69,9 +69,9 @@ class VerificationStrings extends LocalizedStrings {
       hinglish: 'Hum ek pose dikhayenge. Selfie mein wahi pose copy karo.',
     ),
     pick(
-      en: 'A person at Rasa checks it matches your profile photos.',
+      en: 'A person at Relaxxify checks it matches your profile photos.',
       hinglish:
-          'Rasa ki team ka ek insaan check karta hai ki selfie tumhari profile '
+          'Relaxxify ki team ka ek insaan check karta hai ki selfie tumhari profile '
           'photos se milti hai.',
     ),
     pick(
@@ -100,14 +100,14 @@ class VerificationStrings extends LocalizedStrings {
       pick(en: 'Verify your ID', hinglish: 'Apni ID verify karo');
 
   String get idVerified =>
-      pick(en: 'Your ID is verified ✅', hinglish: 'Tumhari ID verified hai ✅');
+      pick(en: 'Your ID is verified', hinglish: 'Tumhari ID verified hai');
 
   String get idPending => pick(
     en:
-        'A person at Rasa is checking your ID. The photo is deleted after the '
+        'A person at Relaxxify is checking your ID. The photo is deleted after the '
         'check.',
     hinglish:
-        'Rasa ki team ka ek insaan tumhari ID check kar raha hai. Check ke baad '
+        'Relaxxify ki team ka ek insaan tumhari ID check kar raha hai. Check ke baad '
         'photo delete ho jaati hai.',
   );
 
@@ -125,11 +125,11 @@ class VerificationStrings extends LocalizedStrings {
 
   String get idWhy => pick(
     en:
-        'Hosts must verify a government ID once. A person at Rasa checks it, '
+        'Hosts must verify a government ID once. A person at Relaxxify checks it, '
         'then the photo is deleted — we keep only the document type and its '
         'last 4 characters.',
     hinglish:
-        'Host ke liye ek baar government ID verify karna zaroori hai. Rasa ki '
+        'Host ke liye ek baar government ID verify karna zaroori hai. Relaxxify ki '
         'team ka ek insaan ise check karta hai, phir photo delete ho jaati hai '
         '— hum sirf document ka type aur uske last 4 characters rakhte hain.',
   );
@@ -162,6 +162,11 @@ class VerificationStrings extends LocalizedStrings {
   String get last4Label => pick(
     en: 'Last 4 characters of the ID number',
     hinglish: 'ID number ke last 4 characters',
+  );
+
+  String get last4DigitsOnly => pick(
+    en: 'An Aadhaar number has only digits.',
+    hinglish: 'Aadhaar number mein sirf digits hote hain.',
   );
 
   String get last4Hint => pick(en: 'e.g. 4F2K', hinglish: 'jaise 4F2K');

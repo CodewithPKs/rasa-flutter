@@ -20,7 +20,7 @@ void main() {
     );
 
     expect(tester.getSize(find.byType(PrimaryButton)).width, 800);
-    expect(tester.getSize(find.byType(PrimaryButton)).height, 56);
+    expect(tester.getSize(find.byType(PrimaryButton)).height, 52);
   });
 
   testWidgets('expand: false is only as wide as its content', (tester) async {

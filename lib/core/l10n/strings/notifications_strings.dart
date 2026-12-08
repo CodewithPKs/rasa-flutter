@@ -17,5 +17,21 @@ class NotificationsStrings extends LocalizedStrings {
   );
 
   String get empty =>
-      pick(en: 'Nothing new yet 🔔', hinglish: 'Abhi kuch naya nahi 🔔');
+      pick(en: 'Nothing new yet', hinglish: 'Abhi kuch naya nahi');
+
+  String get emptyHint => pick(
+    en: 'News about your bookings, matches and stays will show up here.',
+    hinglish: 'Bookings, matches aur stays ki khabar yahan dikhegi.',
+  );
+
+  String unread(int count) =>
+      pick(en: '$count unread', hinglish: '$count naye');
+
+  /// The bell's tooltip, read out by a screen reader too.
+  String bell(int unreadCount) =>
+      unreadCount == 0 ? title : '$title, ${unread(unreadCount)}';
+
+  String get today => pick(en: 'Today', hinglish: 'Aaj');
+
+  String get yesterday => pick(en: 'Yesterday', hinglish: 'Kal');
 }

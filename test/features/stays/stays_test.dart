@@ -8,6 +8,7 @@ import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/services/external_actions.dart';
 import 'package:rasa/core/services/payments/payment_gateway.dart';
 import 'package:rasa/core/theme/app_theme.dart';
+import 'package:rasa/core/widgets/sticky_action_bar.dart';
 import 'package:rasa/features/location/domain/usecases/location_usecases.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 import 'package:rasa/features/payments/domain/repositories/payment_repository.dart';
@@ -524,7 +525,7 @@ void main() {
       expect(find.text(hi.myTrips), findsOneWidget);
       expect(find.text(hi.anyDates), findsOneWidget);
       expect(find.text(hi.hostYourHome), findsOneWidget);
-      expect(find.text(' ${hi.perNight}'), findsOneWidget);
+      expect(find.text(hi.pricePerNight('₹1,500')), findsOneWidget);
       expect(find.text('Sunny room near the lake'), findsOneWidget);
       expect(find.text(AppStrings.english.stays.myTrips), findsNothing);
     });
@@ -544,7 +545,14 @@ void main() {
       expect(tester.takeException(), isNull);
       final en = AppStrings.english.stays;
       expect(find.text(en.hostedBy('Meera')), findsOneWidget);
-      expect(find.text(en.priceTotal('₹3,360')), findsOneWidget);
+      expect(
+        find.descendant(
+          of: find.byType(StickyActionBar),
+          matching: find.text('₹3,360'),
+        ),
+        findsOneWidget,
+      );
+      expect(find.text(en.totalFor(2)), findsOneWidget);
       expect(find.text(en.reserve), findsOneWidget);
       expect(find.byKey(const Key('stay_reserve')), findsOneWidget);
     });
@@ -554,10 +562,7 @@ void main() {
     ) async {
       await pump(tester, const TripsPage());
       expect(tester.takeException(), isNull);
-      expect(
-        find.text(AppStrings.english.stays.upcoming.toUpperCase()),
-        findsOneWidget,
-      );
+      expect(find.text(AppStrings.english.stays.upcoming), findsOneWidget);
 
       await pump(tester, TripDetailPage(tripId: 't1', initial: testTrip()));
       expect(tester.takeException(), isNull);

@@ -185,7 +185,7 @@ class _DigitBox extends StatelessWidget {
         ? colors.error
         : isActive
         ? colors.primary
-        : colors.outlineVariant;
+        : colors.outline;
 
     return AnimatedContainer(
       duration: const Duration(milliseconds: 150),
@@ -196,30 +196,14 @@ class _DigitBox extends StatelessWidget {
         color: enabled
             ? colors.surfaceContainerLowest
             : colors.surfaceContainerHighest,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(12),
         border: Border.all(
           color: borderColor,
           width: isActive || hasError ? 1.8 : 1,
         ),
-        boxShadow: isActive
-            ? [
-                BoxShadow(
-                  color: colors.primary.withValues(alpha: 0.12),
-                  blurRadius: 10,
-                  offset: const Offset(0, 4),
-                ),
-              ]
-            : null,
       ),
       child: value != null
-          ? Text(
-              value!,
-              style: TextStyle(
-                fontSize: 22,
-                fontWeight: FontWeight.w600,
-                color: colors.onSurface,
-              ),
-            )
+          ? Text(value!, style: Theme.of(context).textTheme.titleLarge)
           : isActive
           ? Container(
               width: width * 0.3,

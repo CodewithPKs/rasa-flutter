@@ -29,6 +29,7 @@ import 'package:rasa/features/payments/domain/services/payment_flow.dart';
 
 import '../../helpers/fake_auth_repository.dart';
 import '../../helpers/fake_payment_gateway.dart';
+import '../../helpers/preview.dart';
 
 final _garba = Event(
   id: 'e1',
@@ -64,7 +65,10 @@ class _FakeEvents implements EventsRepository {
   }) async => Right(events);
 
   @override
-  Future<Either<Failure, Event>> getById(String id) async => Right(_garba);
+  Future<Either<Failure, Event>> getById(String id) async => Right(one);
+
+  /// What an event page opens.
+  Event one = _garba;
 
   @override
   Future<Either<Failure, Ticket>> buyTicket({
@@ -183,10 +187,9 @@ void main() {
     WidgetTester tester,
     Widget page, {
     AppStrings? strings,
+    double height = 844,
   }) async {
-    tester.view.physicalSize = const Size(390 * 3, 844 * 3);
-    tester.view.devicePixelRatio = 3;
-    addTearDown(tester.view.reset);
+    usePhone(tester, height: height);
     await tester.pumpWidget(
       MaterialApp(
         theme: AppTheme.dark,
@@ -216,9 +219,12 @@ void main() {
       expect(find.text(en.title), findsOneWidget);
       expect(find.text(en.allCities), findsOneWidget);
       expect(find.text('Garba night'), findsOneWidget);
-      expect(find.text('Bhopal · Sat 7:30 PM'), findsOneWidget);
-      expect(find.text(en.going(64)), findsOneWidget);
-      expect(find.text(en.nearby), findsOneWidget);
+      expect(find.text('05'), findsOneWidget);
+      expect(find.text('Jan'), findsOneWidget);
+      expect(find.text('Saturday, 7:30 PM'), findsOneWidget);
+      expect(find.text('Lal Parade Ground, Bhopal'), findsOneWidget);
+      expect(find.text('₹399'), findsOneWidget);
+      expect(find.text('${en.going(64)} · ${en.nearby}'), findsOneWidget);
     });
 
     testWidgets('empty: in the city, then everywhere', (tester) async {
@@ -243,14 +249,14 @@ void main() {
       expect(
         find.text(
           'Licensed venues pe meetups aur parties. Entry pe photo ID check '
-          'hota hai — safe vibes only 🛡️',
+          'hota hai.',
         ),
         findsOneWidget,
       );
-      expect(find.text('Apna event host kar 🎤'), findsOneWidget);
+      expect(find.text('Apna event host karo'), findsOneWidget);
       expect(find.text(hi.hostForNine), findsOneWidget);
       expect(find.text('Sab'), findsOneWidget);
-      expect(find.text(hi.going(64)), findsOneWidget);
+      expect(find.text('${hi.going(64)} · ${hi.nearby}'), findsOneWidget);
     });
   });
 
@@ -262,15 +268,24 @@ void main() {
       await pump(tester, const EventDetailPage(eventId: 'e1'));
 
       expect(tester.takeException(), isNull);
-      expect(find.text('Sat 5 Jan'), findsOneWidget);
+      expect(find.text('Saturday, 5 January'), findsOneWidget);
+      expect(
+        find.text('${en.going(64)} · ${en.spotsRemaining(16)}'),
+        findsOneWidget,
+      );
       expect(find.text(en.ageRange(18, 30)), findsOneWidget);
-      expect(find.text(en.houseRules.toUpperCase()), findsOneWidget);
+      await tester.scrollUntilVisible(
+        find.text('No outside food'),
+        200,
+        scrollable: find.byType(Scrollable).first,
+      );
+      expect(find.text(en.houseRules), findsOneWidget);
       expect(find.text(en.ticketCount(1)), findsOneWidget);
 
       await tester.tap(find.text(en.book));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      expect(gateway.lastCheckout.description, 'Rasa event ticket EV-9');
+      expect(gateway.lastCheckout.description, 'Relaxxify event ticket EV-9');
       expect(find.text(en.ticketBooked), findsOneWidget);
     });
 
@@ -288,7 +303,10 @@ void main() {
       );
 
       expect(tester.takeException(), isNull);
-      expect(find.text(hi.going(64)), findsOneWidget);
+      expect(
+        find.text('${hi.going(64)} · ${hi.spotsRemaining(16)}'),
+        findsOneWidget,
+      );
       expect(find.text('Umar 18–30 · balanced guest list'), findsOneWidget);
       expect(find.text(hi.photoIdAtDoor), findsOneWidget);
       expect(find.text(hi.nameMustMatch), findsOneWidget);
@@ -307,7 +325,12 @@ void main() {
       tester,
     ) async {
       final hi = AppStrings.hinglish.events;
-      await pump(tester, const OrganisePage(), strings: AppStrings.hinglish);
+      await pump(
+        tester,
+        const OrganisePage(),
+        strings: AppStrings.hinglish,
+        height: 1200,
+      );
 
       expect(tester.takeException(), isNull);
       expect(find.text(hi.organiseTitle), findsOneWidget);
@@ -321,10 +344,13 @@ void main() {
       await tester.tap(find.text(hi.becomeOrganiser));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 50));
-      expect(gateway.lastCheckout.description, 'Rasa event organiser pass');
+      expect(
+        gateway.lastCheckout.description,
+        'Relaxxify event organiser pass',
+      );
       expect(find.text(hi.passActive), findsOneWidget);
       // The form, now that the pass is active.
-      expect(find.text(hi.eventTitle.toUpperCase()), findsOneWidget);
+      expect(find.text(hi.eventTitle), findsOneWidget);
       expect(find.text(hi.pickDateTime), findsOneWidget);
     });
 
@@ -340,6 +366,11 @@ void main() {
       await tester.tap(find.text(en.publish));
       await tester.pump();
       expect(find.text(en.fillEverything), findsOneWidget);
+      // Each empty field says what it needs.
+      final common = AppStrings.english.common;
+      expect(find.text(common.tooShort(3)), findsNWidgets(2));
+      expect(find.text(common.required), findsOneWidget);
+      expect(tester.takeException(), isNull);
     });
   });
 
@@ -352,6 +383,7 @@ void main() {
         tester,
         const NearbyPage(eventId: 'e1', lng: 77.4, lat: 23.2, eventTitle: 'G'),
         strings: AppStrings.hinglish,
+        height: 1200,
       );
 
       expect(tester.takeException(), isNull);

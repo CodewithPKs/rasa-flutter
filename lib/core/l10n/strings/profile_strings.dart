@@ -1,6 +1,6 @@
 import '../localized_strings.dart';
 
-/// Words on the profile builder and the Me tab, in English and Hinglish.
+/// Words on the profile builder and the Profile tab, in English and Hinglish.
 /// Prompts and genders are saved on the server by their own fixed value; only
 /// the words shown for them change with the language.
 class ProfileStrings extends LocalizedStrings {
@@ -14,26 +14,23 @@ class ProfileStrings extends LocalizedStrings {
       pick(en: '$percent% done', hinglish: '$percent% done');
 
   /// What a profile still needs before Discover opens.
-  String get gapBasics => pick(
-    en: '👤 Name, birthday, gender',
-    hinglish: '👤 Naam, birthday, gender',
-  );
+  String get gapBasics =>
+      pick(en: 'Name, birthday, gender', hinglish: 'Naam, birthday, gender');
 
   String get gapPhoto =>
-      pick(en: '📸 At least 1 pic', hinglish: '📸 Kam se kam 1 pic');
+      pick(en: 'At least 1 pic', hinglish: 'Kam se kam 1 pic');
 
-  String get gapBio => pick(en: '✍️ A short bio', hinglish: '✍️ Chhota sa bio');
+  String get gapBio => pick(en: 'A short bio', hinglish: 'Chhota sa bio');
 
-  String gapVibes(int min) =>
-      pick(en: '✨ $min vibes', hinglish: '✨ $min vibes');
+  String gapVibes(int min) => pick(en: '$min vibes', hinglish: '$min vibes');
 
-  // ---------------------------------------------------------------- Me tab
+  // ---------------------------------------------------------------- Profile tab
 
   String get phoneVerified =>
       pick(en: 'Phone verified', hinglish: 'Phone verified hai');
 
   String get plusTitle =>
-      pick(en: 'Get Plus, just ₹49 👑', hinglish: 'Plus le, sirf ₹49 👑');
+      pick(en: 'Get Plus, just\u00A0₹49', hinglish: 'Plus le, sirf ₹49');
 
   String get plusSubtitle => pick(
     en: 'Unlimited likes + 10% off spas',
@@ -41,6 +38,17 @@ class ProfileStrings extends LocalizedStrings {
     // real perks here.
     hinglish: 'Unlimited likes + spas pe 10% off',
   );
+
+  // The groups of rows.
+  String get groupBookings => pick(en: 'Bookings', hinglish: 'Bookings');
+  String get groupHosting => pick(en: 'Hosting', hinglish: 'Hosting');
+  String get groupSafety =>
+      pick(en: 'Privacy and safety', hinglish: 'Privacy aur safety');
+  String get groupSettings => pick(en: 'Settings', hinglish: 'Settings');
+
+  /// What a screen reader says for the portrait.
+  String get portraitLabel =>
+      pick(en: 'Your photo. Edit profile.', hinglish: 'Teri photo. Edit karo.');
 
   String get editProfile =>
       pick(en: 'Edit profile', hinglish: 'Profile edit karo');
@@ -56,8 +64,8 @@ class ProfileStrings extends LocalizedStrings {
       pick(en: 'Host an event', hinglish: 'Event host karo');
 
   String get hostEventHint => pick(
-    en: '₹9 organiser pass — anyone can host',
-    hinglish: '₹9 organiser pass — koi bhi host kar sakta hai',
+    en: '₹9 organiser pass, open to all',
+    hinglish: '₹9 organiser pass, sabke liye',
   );
 
   String get myTrips => pick(en: 'My trips', hinglish: 'Mere trips');
@@ -69,8 +77,8 @@ class ProfileStrings extends LocalizedStrings {
       pick(en: 'Host your home', hinglish: 'Apna ghar host karo');
 
   String get hostHomeHint => pick(
-    en: 'List a room or your place — earn from verified guests',
-    hinglish: 'Room ya apni jagah list karo — verified guests se kamao',
+    en: 'Earn from verified guests',
+    hinglish: 'Verified guests se kamao',
   );
 
   String get myBookings => pick(en: 'My bookings', hinglish: 'Meri bookings');
@@ -78,28 +86,25 @@ class ProfileStrings extends LocalizedStrings {
   String get myBookingsHint =>
       pick(en: 'Spa and event tickets', hinglish: 'Spa aur event tickets');
 
-  String get getVerified =>
-      pick(en: 'Get verified ✓', hinglish: 'Verified bano ✓');
+  String get getVerified => pick(en: 'Get verified', hinglish: 'Verified bano');
 
-  String get getVerifiedHint => pick(
-    en: 'Selfie check — free, more matches',
-    hinglish: 'Selfie check — free hai, matches zyada milenge',
-  );
+  String get getVerifiedHint =>
+      pick(en: 'A free selfie check', hinglish: 'Selfie check, bilkul free');
 
   String get privacy =>
       pick(en: 'Privacy & visibility', hinglish: 'Privacy aur visibility');
 
   String get privacyHint => pick(
-    en: 'Photos till match, incognito, hide from contacts',
-    hinglish: 'Match tak photos hidden, incognito, contacts se chhupo',
+    en: 'Choose who can see you',
+    hinglish: 'Tumhe kaun dekhe, tum decide karo',
   );
 
   String get safetyCenter =>
       pick(en: 'Safety center', hinglish: 'Safety center');
 
   String get safetyCenterHint => pick(
-    en: 'SOS, trusted contacts, blocked people',
-    hinglish: 'SOS, trusted contacts, block kiye hue log',
+    en: 'SOS and trusted contacts',
+    hinglish: 'SOS aur trusted contacts',
   );
 
   String get logOut => pick(en: 'Log out', hinglish: 'Log out karo');
@@ -107,20 +112,15 @@ class ProfileStrings extends LocalizedStrings {
   // ------------------------------------------------------ completion card
 
   String get profileLive =>
-      pick(en: 'Your profile is live ✅', hinglish: 'Profile live hai ✅');
+      pick(en: 'Your profile is live', hinglish: 'Profile live hai');
 
   String profilePercentDone(int percent) =>
       pick(en: 'Profile $percent% done', hinglish: 'Profile $percent% done');
 
   String get liveAddPrompt => pick(
-    en: 'People can see you on Discover. Add a prompt to hit 100% 💯',
+    en: 'People can see you on Discover. Add a prompt to hit 100%.',
     hinglish:
-        'Log tujhe Discover pe dekh rahe hain. Ek prompt daal aur 100% kar 💯',
-  );
-
-  String get fullVibeSet => pick(
-    en: 'Your vibe is all set — now just wait for the matches 😎',
-    hinglish: 'Full vibe set hai — ab bas matches ka wait 😎',
+        'Log tujhe Discover pe dekh rahe hain. Ek prompt daal aur 100% kar.',
   );
 
   /// [gaps] is the list of what's missing, already joined.
@@ -130,15 +130,14 @@ class ProfileStrings extends LocalizedStrings {
   );
 
   String get polishProfile =>
-      pick(en: 'Polish your profile ✨', hinglish: 'Profile polish kar ✨');
+      pick(en: 'Polish your profile', hinglish: 'Profile polish kar');
 
-  String get completeIt =>
-      pick(en: 'Complete it ✨', hinglish: 'Complete kar ✨');
+  String get completeIt => pick(en: 'Complete it', hinglish: 'Complete kar');
 
   // ---------------------------------------------------------------- builder
 
   String get builderTitle =>
-      pick(en: 'Set your vibe ✨', hinglish: 'Apna vibe set kar ✨');
+      pick(en: 'Set your vibe', hinglish: 'Apna vibe set kar');
 
   String get savedLive => pick(
     en: 'Your profile is live! 🎉 Go check out Discover',
@@ -174,25 +173,23 @@ class ProfileStrings extends LocalizedStrings {
     pick(en: 'Prompts', hinglish: 'Prompts'),
   ];
 
-  String get goLive =>
-      pick(en: 'Done — go live 🚀', hinglish: 'Done — profile live karo 🚀');
+  String get goLive => pick(en: 'Done — go live', hinglish: 'Live karo');
 
-  String get next => pick(en: 'Next →', hinglish: 'Aage chal →');
+  String get next => pick(en: 'Next', hinglish: 'Aage chal');
 
   // Step 1: basics
 
   String get birthdayPickerTitle =>
-      pick(en: 'Your birthday 🎂', hinglish: 'Tera birthday 🎂');
+      pick(en: 'Your birthday', hinglish: 'Tera birthday');
 
-  String get basicsTitle =>
-      pick(en: 'Basics first 👋', hinglish: 'Pehle basics 👋');
+  String get basicsTitle => pick(en: 'Basics first', hinglish: 'Pehle basics');
 
   String get basicsHint => pick(
     en:
         'All of this shows on your card. Keep it real — faking it gets you '
-        'nowhere 😉',
+        'nowhere.',
     hinglish:
-        'Ye sab tera card pe dikhega. Real rakh, fake se kuch nahi milta 😉',
+        'Ye sab tera card pe dikhega. Real rakh, fake se kuch nahi milta.',
   );
 
   String get nameLabel => pick(en: 'Name', hinglish: 'Naam');
@@ -224,16 +221,18 @@ class ProfileStrings extends LocalizedStrings {
   // Step 2: pics
 
   String get photosTitle =>
-      pick(en: 'Drop your best pics 📸', hinglish: 'Apni best pics daal 📸');
+      pick(en: 'Drop your best pics', hinglish: 'Apni best pics daal');
 
   String get photosHint => pick(
     en:
-        'You need at least 1. 3+ pics = 2x more matches 📈 Your first pic '
+        'You need at least 1. 3+ pics = 2x more matches. Your first pic '
         'is your main card.',
     hinglish:
-        'Kam se kam 1 chahiye. 3+ pics = 2x zyada matches 📈 Pehli pic tera '
+        'Kam se kam 1 chahiye. 3+ pics = 2x zyada matches. Pehli pic tera '
         'main card banegi.',
   );
+
+  String get addPhoto => pick(en: 'Add a photo', hinglish: 'Photo daal');
 
   /// The badge on the first photo.
   String get mainPhoto => pick(en: 'Main', hinglish: 'Main');
@@ -241,7 +240,7 @@ class ProfileStrings extends LocalizedStrings {
   // Step 3: about
 
   String get aboutTitle =>
-      pick(en: 'A little about you ✍️', hinglish: 'Thoda apne baare mein ✍️');
+      pick(en: 'A little about you', hinglish: 'Thoda apne baare mein');
 
   String get aboutHint => pick(
     en: '2–3 lines is plenty. Write what makes you, you.',
@@ -268,7 +267,7 @@ class ProfileStrings extends LocalizedStrings {
   // Step 4: vibes
 
   String get vibesTitle =>
-      pick(en: "What's your vibe? ✨", hinglish: 'Tere vibes kya hain? ✨');
+      pick(en: "What's your vibe?", hinglish: 'Tere vibes kya hain?');
 
   String vibesHint(int min) => pick(
     en: 'Pick at least $min — people with the same vibes show up first.',
@@ -281,10 +280,8 @@ class ProfileStrings extends LocalizedStrings {
 
   // Step 5: prompts
 
-  String get promptsTitle => pick(
-    en: 'Conversation starters 💬',
-    hinglish: 'Baat shuru karne ke liye 💬',
-  );
+  String get promptsTitle =>
+      pick(en: 'Conversation starters', hinglish: 'Baat shuru karne ke liye');
 
   String promptsHint(int max) => pick(
     en:
@@ -295,7 +292,7 @@ class ProfileStrings extends LocalizedStrings {
         'hain. Max $max.',
   );
 
-  String get pickPrompt => pick(en: 'PICK A PROMPT', hinglish: 'PROMPT CHUN');
+  String get pickPrompt => pick(en: 'Pick a prompt', hinglish: 'Prompt chun');
 
   String get removePrompt => pick(en: 'Remove', hinglish: 'Hatao');
 

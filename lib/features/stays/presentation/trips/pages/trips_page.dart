@@ -1,17 +1,21 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rasa/core/assets/app_assets.dart';
 import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/theme/app_colors.dart';
-import 'package:rasa/core/theme/app_theme.dart';
-import 'package:rasa/core/widgets/mela/art_image.dart';
-import 'package:rasa/core/widgets/mela/mela_surfaces.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
+import 'package:rasa/core/widgets/empty_state.dart';
+import 'package:rasa/core/widgets/motion/reveal.dart';
+import 'package:rasa/core/widgets/page_header.dart';
 import 'package:rasa/core/widgets/reload_widget.dart';
+import 'package:rasa/core/widgets/section_header.dart';
+import 'package:rasa/core/widgets/app_skeleton.dart';
 
 import '../../../domain/entities/stay_entities.dart';
-import '../../widgets/stay_words.dart';
+import '../../browse/pages/stays_page.dart';
 import '../../widgets/stays_failure_message.dart';
 import '../bloc/trips_bloc.dart';
+import '../widgets/trip_tiles.dart';
 import 'trip_detail_page.dart';
 
 /// My stays: upcoming first, then past.
@@ -20,159 +24,148 @@ class TripsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final words = context.l10n.stays;
     return BlocProvider(
       create: (_) => sl<TripsBloc>()..add(const TripsOpened()),
       child: Scaffold(
-        backgroundColor: AppColors.bg,
-        appBar: AppBar(
-          backgroundColor: AppColors.surface,
-          iconTheme: const IconThemeData(color: AppColors.fg),
-          title: Text(
-            words.myTrips,
-            style: const TextStyle(
-              color: AppColors.fg,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-        ),
-        body: MelaBackground(
-          child: BlocBuilder<TripsBloc, TripsState>(
-            builder: (context, s) {
-              final bloc = context.read<TripsBloc>();
-              if (s.status == TripsStatus.loading ||
-                  s.status == TripsStatus.initial) {
-                return const Center(
-                  child: CircularProgressIndicator(color: AppColors.accent),
-                );
-              }
-              if (s.status == TripsStatus.failure) {
-                return ReloadWidget(
-                  errorMessage: staysFailureMessage(
-                    context.l10n,
-                    s.failure,
-                    fallback: words.loadTripsFailed,
-                  ),
-                  onReload: () => bloc.add(const TripsOpened()),
-                );
-              }
-              if (s.trips.isEmpty) {
-                return Center(
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Text(
-                      words.noTrips,
-                      textAlign: TextAlign.center,
-                      style: MelaText.muted(context),
-                    ),
-                  ),
-                );
-              }
-              return RefreshIndicator(
-                color: AppColors.accent,
-                onRefresh: () async => bloc.add(const TripsOpened()),
-                child: ListView(
-                  padding: const EdgeInsets.fromLTRB(18, 16, 18, 24),
-                  children: [
-                    if (s.upcoming.isNotEmpty) ...[
-                      Text(
-                        words.upcoming.toUpperCase(),
-                        style: MelaText.muted(context, size: 12),
-                      ),
-                      const SizedBox(height: 8),
-                      for (final t in s.upcoming) _TripRow(trip: t),
-                      const SizedBox(height: 12),
-                    ],
-                    if (s.past.isNotEmpty) ...[
-                      Text(
-                        words.pastAndCancelled.toUpperCase(),
-                        style: MelaText.muted(context, size: 12),
-                      ),
-                      const SizedBox(height: 8),
-                      for (final t in s.past) _TripRow(trip: t),
-                    ],
-                  ],
-                ),
-              );
-            },
-          ),
-        ),
-      ),
-    );
-  }
-}
-
-class _TripRow extends StatelessWidget {
-  const _TripRow({required this.trip});
-  final Trip trip;
-
-  @override
-  Widget build(BuildContext context) {
-    final words = context.l10n.stays;
-    final bloc = context.read<TripsBloc>();
-    return Padding(
-      padding: const EdgeInsets.only(bottom: 10),
-      child: MelaCard(
-        key: Key('trip_${trip.id}'),
-        onTap: () async {
-          await Navigator.of(context).push(
-            MaterialPageRoute(
-              builder: (_) => TripDetailPage(tripId: trip.id, initial: trip),
-            ),
-          );
-          bloc.add(const TripsOpened());
-        },
-        padding: const EdgeInsets.all(10),
-        child: Row(
+        body: Column(
           children: [
-            ClipRRect(
-              borderRadius: BorderRadius.circular(12),
-              child: SizedBox(
-                width: 72,
-                height: 72,
-                child: ArtImage(
-                  url: trip.stayPhoto.isEmpty ? null : trip.stayPhoto,
-                  seed: trip.stayTitle.length,
-                  icon: Icons.house_rounded,
-                ),
-              ),
+            PageHeader(
+              title: context.l10n.stays.myTrips,
+              onBack: () => Navigator.of(context).maybePop(),
             ),
-            const SizedBox(width: 12),
             Expanded(
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    trip.stayTitle,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: const TextStyle(
-                      color: AppColors.fg,
-                      fontWeight: FontWeight.w700,
-                    ),
-                  ),
-                  Text(
-                    words.stayRange(trip.checkIn, trip.checkOut),
-                    style: MelaText.muted(context, size: 12),
-                  ),
-                  const SizedBox(height: 4),
-                  // Shrinks to fit, so a long status never overflows.
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: MelaPill(
-                      label: words.tripStatus(trip.status),
-                      tone: trip.status.upcoming
-                          ? PillTone.leaf
-                          : PillTone.glass,
-                    ),
-                  ),
-                ],
+              child: BlocBuilder<TripsBloc, TripsState>(
+                builder: (context, state) => _body(context, state),
               ),
             ),
           ],
         ),
       ),
+    );
+  }
+
+  Widget _body(BuildContext context, TripsState s) {
+    final words = context.l10n.stays;
+    final bloc = context.read<TripsBloc>();
+    switch (s.status) {
+      case TripsStatus.initial:
+      case TripsStatus.loading:
+        return AppSkeleton(
+          child: _TripList(
+            upcoming: const [_placeholder],
+            past: const [_placeholder, _placeholder],
+            onOpen: (_) {},
+          ),
+        );
+      case TripsStatus.failure:
+        return ReloadWidget(
+          errorMessage: staysFailureMessage(
+            context.l10n,
+            s.failure,
+            fallback: words.loadTripsFailed,
+          ),
+          onReload: () => bloc.add(const TripsOpened()),
+        );
+      case TripsStatus.ready:
+        if (s.trips.isEmpty) {
+          return SingleChildScrollView(
+            child: EmptyState(
+              padding: const EdgeInsets.all(AppSpace.page),
+              photoAsset: AppAssets.staysPhoto,
+              title: words.noTrips,
+              message: words.noTripsHint,
+              actionLabel: words.findStay,
+              actionKey: const Key('trips_findStay'),
+              onAction: () => Navigator.of(context).push(
+                MaterialPageRoute<void>(builder: (_) => const StaysPage()),
+              ),
+            ),
+          );
+        }
+        return RefreshIndicator(
+          onRefresh: () async => bloc.add(const TripsOpened()),
+          child: _TripList(
+            upcoming: s.upcoming,
+            past: s.past,
+            onOpen: (trip) async {
+              await Navigator.of(context).push(
+                MaterialPageRoute<void>(
+                  builder: (_) =>
+                      TripDetailPage(tripId: trip.id, initial: trip),
+                ),
+              );
+              bloc.add(const TripsOpened());
+            },
+          ),
+        );
+    }
+  }
+}
+
+/// Fills the skeleton while trips load; its words are never readable.
+const _placeholder = Trip(
+  id: '',
+  code: '',
+  status: TripStatus.confirmed,
+  checkIn: '2030-01-10',
+  checkOut: '2030-01-12',
+  stayTitle: 'A quiet home',
+  stayPlace: 'The area, your city',
+  price: StayPrice(nightlyMinor: 0, nights: 2, subtotalMinor: 0, totalMinor: 0),
+);
+
+class _TripList extends StatelessWidget {
+  const _TripList({
+    required this.upcoming,
+    required this.past,
+    required this.onOpen,
+  });
+
+  final List<Trip> upcoming;
+  final List<Trip> past;
+  final ValueChanged<Trip> onOpen;
+
+  @override
+  Widget build(BuildContext context) {
+    final words = context.l10n.stays;
+    return ListView(
+      physics: const AlwaysScrollableScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(
+        AppSpace.page,
+        AppSpace.sm,
+        AppSpace.page,
+        AppSpace.section,
+      ),
+      children: [
+        if (upcoming.isNotEmpty) ...[
+          SectionHeader(title: words.upcoming),
+          const SizedBox(height: AppSpace.md),
+          Reveal(
+            child: NextTripTile(
+              trip: upcoming.first,
+              onTap: () => onOpen(upcoming.first),
+            ),
+          ),
+          for (final (i, t) in upcoming.skip(1).indexed) ...[
+            const SizedBox(height: AppSpace.md),
+            Reveal(
+              order: i + 1,
+              child: TripRow(trip: t, onTap: () => onOpen(t)),
+            ),
+          ],
+          const SizedBox(height: AppSpace.section),
+        ],
+        if (past.isNotEmpty) ...[
+          SectionHeader(title: words.pastAndCancelled),
+          for (final (i, t) in past.indexed) ...[
+            const SizedBox(height: AppSpace.md),
+            Reveal(
+              order: i < 4 ? i + 2 : 0,
+              child: TripRow(trip: t, past: true, onTap: () => onOpen(t)),
+            ),
+          ],
+        ],
+      ],
     );
   }
 }

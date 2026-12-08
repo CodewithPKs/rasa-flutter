@@ -1,37 +1,35 @@
 import 'package:rasa/core/l10n/strings/profile_strings.dart';
 
-/// Interests ("vibes") — stored as plain labels so they match across users;
-/// the emoji is only for display. Like city names, the saved word is also the
-/// word on screen: it reads the same in English and Hinglish, and other
-/// people's cards show it exactly as saved.
-const kVibes = <String, String>{
-  'Cafés': '☕',
-  'Chai': '🫖',
-  'Street food': '🌮',
-  'Foodie': '🍕',
-  'Gym': '💪',
-  'Trekking': '🏔️',
-  'Long drives': '🚗',
-  'Biking': '🏍️',
-  'Travel': '✈️',
-  'Music': '🎧',
-  'Dance': '💃',
-  'Movies': '🍿',
-  'Anime': '🍥',
-  'Gaming': '🎮',
-  'Board games': '🎲',
-  'Cricket': '🏏',
-  'Books': '📚',
-  'Yoga': '🧘',
-  'Photography': '📸',
-  'Art': '🎨',
-  'Stand-up': '🎤',
-  'Fashion': '👟',
-  'Coding': '💻',
-  'Pets': '🐶',
-};
-
-String vibeLabel(String v) => kVibes[v] == null ? v : '${kVibes[v]} $v';
+/// Interests ("vibes") — stored as plain labels so they match across users.
+/// Like city names, the saved word is also the word on screen: it reads the
+/// same in English and Hinglish, and other people's cards show it exactly as
+/// saved.
+const kVibes = <String>[
+  'Cafés',
+  'Chai',
+  'Street food',
+  'Foodie',
+  'Gym',
+  'Trekking',
+  'Long drives',
+  'Biking',
+  'Travel',
+  'Music',
+  'Dance',
+  'Movies',
+  'Anime',
+  'Gaming',
+  'Board games',
+  'Cricket',
+  'Books',
+  'Yoga',
+  'Photography',
+  'Art',
+  'Stand-up',
+  'Fashion',
+  'Coding',
+  'Pets',
+];
 
 /// Conversation starters. Picking one + answering it is the bonus 20% that
 /// takes a profile to 100%. The server saves the question as written here

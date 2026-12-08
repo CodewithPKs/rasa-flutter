@@ -12,31 +12,30 @@ class LocationStrings extends LocalizedStrings {
   // ---------------------------------------------------------------- onboarding
 
   String get whereAreYou =>
-      pick(en: 'Where are you? 📍', hinglish: 'Tu kahan hai? 📍');
+      pick(en: 'Where are you?', hinglish: 'Tu kahan hai?');
 
   String get whyLocation => pick(
     en:
         "Share your location and we'll show you spas, rooms and parties "
-        'nearby. Your exact location is never shown to anyone 🔒',
+        'nearby. Your exact location is never shown to anyone.',
     hinglish:
         'Location de, hum tere paas ke spas, rooms aur parties dikhayenge. '
-        'Tera exact location kabhi kisi ko nahi dikhta 🔒',
+        'Tera exact location kabhi kisi ko nahi dikhta.',
   );
 
-  String get useCurrentLocation => pick(
-    en: 'Use my current location',
-    hinglish: 'Meri current location use karo',
-  );
+  String get useCurrentLocation =>
+      pick(en: 'Use my current location', hinglish: 'Meri location use karo');
 
   String get orPickCity =>
       pick(en: 'or pick a city', hinglish: 'ya city pick kar');
 
   // ---------------------------------------------------------------- switcher
 
-  String get exploreWhere => pick(
-    en: 'Where do you want to explore? 🗺️',
-    hinglish: 'Kahan explore karna hai? 🗺️',
-  );
+  String get exploreWhere =>
+      pick(en: 'Where to next?', hinglish: 'Kahan chalna hai?');
+
+  /// The sheet that picks one city, e.g. where an event happens.
+  String get chooseCity => pick(en: 'Choose a city', hinglish: 'City chuno');
 
   // ---------------------------------------------------------------- city list
 
@@ -46,7 +45,7 @@ class LocationStrings extends LocalizedStrings {
   );
 
   String get popularCities =>
-      pick(en: 'POPULAR CITIES', hinglish: 'POPULAR CITIES');
+      pick(en: 'Popular cities', hinglish: 'Popular cities');
 
   String get noCityMatch => pick(
     en:
@@ -62,10 +61,10 @@ class LocationStrings extends LocalizedStrings {
   /// Location permission was refused for good.
   String get permissionBlocked => pick(
     en:
-        'Location is blocked for Rasa — enable it in Settings, or pick your '
+        'Location is blocked for Relaxxify — enable it in Settings, or pick your '
         'city below.',
     hinglish:
-        'Rasa ke liye location block hai — Settings mein on karo, ya neeche '
+        'Relaxxify ke liye location block hai — Settings mein on karo, ya neeche '
         'apna city chuno.',
   );
 

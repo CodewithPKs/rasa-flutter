@@ -1,90 +1,233 @@
+import 'package:flutter/cupertino.dart' show CupertinoPageTransitionsBuilder;
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter/services.dart';
 
 import 'app_colors.dart';
+import 'app_tokens.dart';
 import 'app_tones.dart';
 
-/// The Rasa "Mela" theme — a single dark, festive look (the app commits to it,
-/// like the prototype). Baloo 2 everywhere; marigold is the brand colour.
+/// Rasa's two themes: [dark] "After dark" and [light] "Skin".
+///
+/// Type: Plus Jakarta Sans for the interface, heavy italic Playfair Display for
+/// the moments with heat (`display*` and `headline*` styles). Both are bundled.
 abstract final class AppTheme {
   static const double fontSizeFactor = 1.0;
 
-  /// The display font family (Baloo 2) used by the shared kit for headings.
-  static String? get displayFontFamily => GoogleFonts.baloo2().fontFamily;
+  /// The loud voice: greetings, names of places, confirmations. Never for
+  /// buttons, labels, prices, forms or chat.
+  static const String displayFontFamily = 'Playfair Display';
 
-  static ThemeData get dark {
-    const scheme = ColorScheme(
+  static const String _uiFont = 'Plus Jakarta Sans';
+
+  static final ThemeData dark = _build(
+    const ColorScheme(
       brightness: Brightness.dark,
-      primary: AppColors.accent,
-      onPrimary: AppColors.accentInk,
-      primaryContainer: AppColors.accentSoft,
-      onPrimaryContainer: AppColors.fg,
-      secondary: AppColors.pink,
-      onSecondary: Colors.white,
-      secondaryContainer: AppColors.accentSoft,
-      onSecondaryContainer: AppColors.fg,
-      surface: AppColors.surface,
-      onSurface: AppColors.fg,
-      surfaceContainerHighest: AppColors.surface2,
-      onSurfaceVariant: AppColors.muted,
-      outline: AppColors.line,
-      outlineVariant: AppColors.line,
-      error: AppColors.danger,
-      onError: Colors.white,
-    );
+      primary: AppColors.darkAccent,
+      onPrimary: AppColors.onAccent,
+      primaryContainer: AppColors.darkAccentSoft,
+      onPrimaryContainer: AppColors.darkText,
+      secondary: AppColors.darkSage,
+      onSecondary: AppColors.darkBackground,
+      secondaryContainer: AppColors.darkSageSoft,
+      onSecondaryContainer: AppColors.darkText,
+      tertiary: AppColors.darkAccentText,
+      onTertiary: AppColors.darkBackground,
+      tertiaryContainer: AppColors.darkAccent,
+      onTertiaryContainer: AppColors.onAccent,
+      surface: AppColors.darkBackground,
+      onSurface: AppColors.darkText,
+      surfaceContainerLowest: AppColors.darkBackground,
+      surfaceContainerLow: AppColors.darkSecondary,
+      surfaceContainer: AppColors.darkSecondary,
+      surfaceContainerHigh: AppColors.darkElevated,
+      surfaceContainerHighest: AppColors.darkHighest,
+      onSurfaceVariant: AppColors.darkMuted,
+      outline: AppColors.darkOutline,
+      outlineVariant: AppColors.darkHairline,
+      error: AppColors.darkDanger,
+      onError: AppColors.darkBackground,
+      errorContainer: AppColors.darkDangerSoft,
+      onErrorContainer: AppColors.darkText,
+      inverseSurface: AppColors.lightBackground,
+      onInverseSurface: AppColors.lightText,
+      surfaceTint: Colors.transparent,
+    ),
+    AppTones.dark,
+  );
 
-    final base = ThemeData(
+  static final ThemeData light = _build(
+    const ColorScheme(
+      brightness: Brightness.light,
+      primary: AppColors.lightAccent,
+      onPrimary: AppColors.onAccent,
+      primaryContainer: AppColors.lightAccentSoft,
+      onPrimaryContainer: AppColors.lightText,
+      secondary: AppColors.lightSage,
+      onSecondary: AppColors.lightElevated,
+      secondaryContainer: AppColors.lightSageSoft,
+      onSecondaryContainer: AppColors.lightText,
+      tertiary: AppColors.lightAccentText,
+      onTertiary: AppColors.lightElevated,
+      tertiaryContainer: AppColors.lightAccent,
+      onTertiaryContainer: AppColors.onAccent,
+      surface: AppColors.lightBackground,
+      onSurface: AppColors.lightText,
+      surfaceContainerLowest: AppColors.lightElevated,
+      surfaceContainerLow: AppColors.lightElevated,
+      surfaceContainer: AppColors.lightSecondary,
+      surfaceContainerHigh: AppColors.lightSecondary,
+      surfaceContainerHighest: AppColors.lightHighest,
+      onSurfaceVariant: AppColors.lightMuted,
+      outline: AppColors.lightOutline,
+      outlineVariant: AppColors.lightHairline,
+      error: AppColors.lightDanger,
+      onError: AppColors.lightElevated,
+      errorContainer: AppColors.lightDangerSoft,
+      onErrorContainer: AppColors.lightText,
+      inverseSurface: AppColors.darkElevated,
+      onInverseSurface: AppColors.darkText,
+      surfaceTint: Colors.transparent,
+    ),
+    AppTones.light,
+  );
+
+  static ThemeData _build(ColorScheme colors, AppTones tones) {
+    final text = _textTheme(colors);
+    return ThemeData(
       useMaterial3: true,
-      brightness: Brightness.dark,
-      colorScheme: scheme,
-      scaffoldBackgroundColor: AppColors.bg,
-      canvasColor: AppColors.bg,
-    );
-
-    return base.copyWith(
-      textTheme: GoogleFonts.baloo2TextTheme(base.textTheme).apply(
-        bodyColor: AppColors.fg,
-        displayColor: AppColors.fg,
-        fontSizeFactor: fontSizeFactor,
+      brightness: colors.brightness,
+      colorScheme: colors,
+      fontFamily: _uiFont,
+      textTheme: text,
+      scaffoldBackgroundColor: colors.surface,
+      canvasColor: colors.surface,
+      extensions: [tones],
+      splashFactory: InkSparkle.splashFactory,
+      splashColor: colors.onSurface.withValues(alpha: 0.06),
+      highlightColor: colors.onSurface.withValues(alpha: 0.04),
+      iconTheme: IconThemeData(color: colors.onSurface, size: 24),
+      dividerTheme: DividerThemeData(
+        color: colors.outlineVariant,
+        thickness: 1,
+        space: 1,
       ),
-      extensions: const [AppTones.dark],
-      splashColor: AppColors.accentSoft,
-      highlightColor: AppColors.accentSoft,
+      appBarTheme: AppBarTheme(
+        backgroundColor: colors.surface,
+        foregroundColor: colors.onSurface,
+        elevation: 0,
+        scrolledUnderElevation: 0,
+        centerTitle: false,
+        titleTextStyle: text.titleLarge,
+        systemOverlayStyle: colors.brightness == Brightness.dark
+            ? SystemUiOverlayStyle.light
+            : SystemUiOverlayStyle.dark,
+      ),
+      tabBarTheme: TabBarThemeData(
+        labelColor: colors.onSurface,
+        unselectedLabelColor: colors.onSurfaceVariant,
+        labelStyle: text.labelLarge,
+        unselectedLabelStyle: text.labelLarge,
+        indicatorColor: colors.primary,
+        dividerColor: colors.outlineVariant,
+      ),
+      textButtonTheme: TextButtonThemeData(
+        style: TextButton.styleFrom(
+          foregroundColor: tones.accentText,
+          textStyle: text.labelLarge,
+          minimumSize: const Size(48, 48),
+        ),
+      ),
+      snackBarTheme: SnackBarThemeData(
+        behavior: SnackBarBehavior.floating,
+        backgroundColor: colors.inverseSurface,
+        contentTextStyle: text.bodyMedium?.copyWith(
+          color: colors.onInverseSurface,
+        ),
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.mdAll),
+      ),
+      bottomSheetTheme: BottomSheetThemeData(
+        backgroundColor: colors.surfaceContainerLow,
+        shape: const RoundedRectangleBorder(
+          borderRadius: BorderRadius.vertical(
+            top: Radius.circular(AppRadius.lg),
+          ),
+        ),
+      ),
+      dialogTheme: DialogThemeData(
+        backgroundColor: colors.surfaceContainerLow,
+        titleTextStyle: text.titleLarge,
+        contentTextStyle: text.bodyMedium,
+        shape: const RoundedRectangleBorder(borderRadius: AppRadius.lgAll),
+      ),
+      switchTheme: SwitchThemeData(
+        thumbColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? colors.onPrimary
+              : colors.outline,
+        ),
+        trackColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? colors.primary
+              : colors.surfaceContainerHighest,
+        ),
+        trackOutlineColor: WidgetStateProperty.resolveWith(
+          (s) => s.contains(WidgetState.selected)
+              ? colors.primary
+              : colors.outline,
+        ),
+      ),
+      progressIndicatorTheme: ProgressIndicatorThemeData(
+        color: colors.primary,
+        linearTrackColor: colors.surfaceContainerHighest,
+      ),
+      pageTransitionsTheme: const PageTransitionsTheme(
+        builders: {
+          TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
+          TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
+        },
+      ),
     );
   }
 
-  /// Single committed look — light == dark so the toggle never changes it.
-  static ThemeData get light => dark;
-}
-
-/// Convenience display text styles (Baloo, bold, tight) for Mela headings.
-abstract final class MelaText {
-  static TextStyle h1(BuildContext c) => GoogleFonts.baloo2(
-    fontSize: 34,
-    height: 1.05,
-    fontWeight: FontWeight.w800,
-    letterSpacing: -0.3,
-    color: AppColors.fg,
-  );
-
-  static TextStyle h2(BuildContext c) => GoogleFonts.baloo2(
-    fontSize: 24,
-    height: 1.1,
-    fontWeight: FontWeight.w800,
-    color: AppColors.fg,
-  );
-
-  static TextStyle h3(BuildContext c) => GoogleFonts.baloo2(
-    fontSize: 20,
-    fontWeight: FontWeight.w700,
-    color: AppColors.fg,
-  );
-
-  static TextStyle muted(BuildContext c, {double size = 13}) =>
-      GoogleFonts.baloo2(
-        fontSize: size,
-        height: 1.5,
-        fontWeight: FontWeight.w500,
-        color: AppColors.muted,
-      );
+  static TextTheme _textTheme(ColorScheme colors) {
+    TextStyle serif(double size, double line) => TextStyle(
+      fontFamily: displayFontFamily,
+      fontSize: size * fontSizeFactor,
+      height: line / size,
+      fontWeight: FontWeight.w800,
+      fontStyle: FontStyle.italic,
+      letterSpacing: -0.4,
+      color: colors.brightness == Brightness.light
+          ? AppColors.lightDisplay
+          : colors.onSurface,
+    );
+    TextStyle sans(double size, double line, FontWeight weight) => TextStyle(
+      fontFamily: _uiFont,
+      fontSize: size * fontSizeFactor,
+      height: line / size,
+      fontWeight: weight,
+      letterSpacing: 0,
+      color: colors.onSurface,
+    );
+    const regular = FontWeight.w400;
+    const medium = FontWeight.w500;
+    const semibold = FontWeight.w600;
+    return TextTheme(
+      displayLarge: serif(44, 50),
+      displayMedium: serif(40, 46),
+      displaySmall: serif(34, 38),
+      headlineLarge: serif(30, 34),
+      headlineMedium: serif(26, 30),
+      headlineSmall: serif(22, 27),
+      titleLarge: sans(19, 24, FontWeight.w700),
+      titleMedium: sans(16, 22, semibold),
+      titleSmall: sans(14, 20, semibold),
+      bodyLarge: sans(16, 24, regular),
+      bodyMedium: sans(14.5, 21, regular),
+      bodySmall: sans(13, 19, regular),
+      labelLarge: sans(14, 20, semibold),
+      labelMedium: sans(12, 16, medium),
+      labelSmall: sans(12, 16, medium),
+    );
+  }
 }
