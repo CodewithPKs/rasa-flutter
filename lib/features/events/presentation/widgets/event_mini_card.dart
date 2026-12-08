@@ -79,7 +79,7 @@ class EventMiniCard extends StatelessWidget {
                   children: [
                     SizedBox(
                       width: stub,
-                      child: _DateStub(day: event.startAt),
+                      child: EventDateStub(day: event.startAt),
                     ),
                     Expanded(
                       child: Padding(
@@ -160,8 +160,8 @@ class EventMiniCard extends StatelessWidget {
 }
 
 /// "12" over "Jan" on the part of the ticket that tears off.
-class _DateStub extends StatelessWidget {
-  const _DateStub({required this.day});
+class EventDateStub extends StatelessWidget {
+  const EventDateStub({super.key, required this.day});
 
   final DateTime day;
 

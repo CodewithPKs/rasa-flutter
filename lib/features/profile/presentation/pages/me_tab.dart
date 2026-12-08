@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rasa/core/config/env.dart';
+import 'package:rasa/features/account/presentation/delete/pages/delete_account_page.dart';
+import 'package:rasa/features/account/presentation/widgets/legal_links.dart';
+import 'package:rasa/features/events/presentation/door/pages/hosted_events_page.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_tokens.dart';
 import 'package:rasa/core/widgets/buttons/secondary_button.dart';
@@ -128,6 +132,13 @@ class MeTab extends StatelessWidget {
               onTap: () => _open(context, const OrganisePage()),
             ),
             _row(
+              key: const Key('me_myEvents'),
+              icon: Icons.door_front_door_outlined,
+              title: context.l10n.events.myEvents,
+              hint: context.l10n.events.myEventsHint,
+              onTap: () => _open(context, const HostedEventsPage()),
+            ),
+            _row(
               key: const Key('me_host'),
               icon: Icons.vpn_key_outlined,
               title: words.hostHome,
@@ -180,6 +191,34 @@ class MeTab extends StatelessWidget {
                 (look ?? AppAppearance.system).code,
               ),
               onTap: look == null ? null : () => AppearanceSheet.show(context),
+            ),
+          ],
+        ),
+        MeGroup(
+          title: context.l10n.account.group,
+          rows: [
+            if (Env.legalUrl != null) ...[
+              _row(
+                key: const Key('me_privacyPolicy'),
+                icon: Icons.policy_outlined,
+                title: context.l10n.account.privacyPolicy,
+                hint: context.l10n.account.privacyPolicyHint,
+                onTap: () => openLegalPage(context, LegalPage.privacy),
+              ),
+              _row(
+                key: const Key('me_terms'),
+                icon: Icons.description_outlined,
+                title: context.l10n.account.terms,
+                hint: context.l10n.account.termsHint,
+                onTap: () => openLegalPage(context, LegalPage.terms),
+              ),
+            ],
+            _row(
+              key: const Key('me_deleteAccount'),
+              icon: Icons.delete_outline_rounded,
+              title: context.l10n.account.deleteTitle,
+              hint: context.l10n.account.deleteHint,
+              onTap: () => _open(context, const DeleteAccountPage()),
             ),
           ],
         ),

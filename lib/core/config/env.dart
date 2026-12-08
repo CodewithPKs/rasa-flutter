@@ -11,8 +11,19 @@ abstract final class Env {
   /// The base URL of the app's main backend (`ApiHost`'s first value).
   static String get baseUrl => _require('BASE_URL');
 
-  // ignore: unused_element
+  /// Where the privacy policy and terms are published, e.g.
+  /// `https://…/legal`. Null until they are; the app then shows no links.
+  static String? get legalUrl => _optional('LEGAL_URL');
+
+  /// The Firebase Android app (push and usage statistics). Any of them
+  /// missing keeps both off.
+  static String? get firebaseApiKey => _optional('FIREBASE_API_KEY');
+  static String? get firebaseAppId => _optional('FIREBASE_APP_ID');
+  static String? get firebaseProjectId => _optional('FIREBASE_PROJECT_ID');
+  static String? get firebaseSenderId => _optional('FIREBASE_SENDER_ID');
+
   static String? _optional(String key) {
+    if (!dotenv.isInitialized) return null;
     final value = dotenv.maybeGet(key)?.trim();
     return value == null || value.isEmpty ? null : value;
   }

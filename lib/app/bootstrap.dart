@@ -1,5 +1,11 @@
 import 'package:flutter/foundation.dart';
+import 'package:firebase_analytics/firebase_analytics.dart';
 import 'package:flutter/widgets.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rasa/app/usage_observer.dart';
+import 'package:rasa/core/services/firebase/firebase_setup.dart';
+import 'package:rasa/core/services/usage/usage_stats.dart';
+import 'package:rasa/features/notifications/domain/usecases/push_usecases.dart';
 import 'package:rasa/app/app.dart';
 import 'package:rasa/core/config/env.dart';
 import 'package:rasa/core/di/injection_container.dart';
@@ -20,8 +26,14 @@ Future<void> bootstrap() async {
   await Env.load();
   await PrefUtils().init();
   await DeviceSecureStorage.init();
+  await initFirebase();
   configureDependencies();
   _catchErrors(sl<ErrorReporter>());
+  if (firebaseOn) {
+    Bloc.observer = UsageObserver(
+      FirebaseUsageStats(FirebaseAnalytics.instance),
+    );
+  }
 
   // One AuthBloc + one LocationBloc for the whole app and the router redirect,
   // and one LanguageBloc that every screen's words follow.
@@ -30,6 +42,14 @@ Future<void> bootstrap() async {
   final languageBloc = sl<LanguageBloc>()..add(const LanguageStarted());
   final appearanceBloc = sl<AppearanceBloc>()..add(const AppearanceStarted());
   final savedBloc = sl<SavedBloc>()..add(const SavedStarted());
+
+  // However someone was signed out, also while offline last time, this phone
+  // stops getting their notifications.
+  authBloc.stream
+      .map((s) => s.status)
+      .distinct()
+      .where((s) => s == AuthStatus.unauthenticated)
+      .listen((_) => sl<DisablePush>()());
 
   // The networking layer refreshes expired access tokens on its own; only when
   // the refresh token itself is dead does the user have to sign in again.

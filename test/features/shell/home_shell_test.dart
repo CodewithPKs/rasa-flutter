@@ -23,6 +23,7 @@ import 'package:rasa/features/location/domain/usecases/location_usecases.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
 import 'package:rasa/features/notifications/domain/entities/app_notification.dart';
 import 'package:rasa/features/notifications/domain/repositories/notifications_repository.dart';
+import 'package:rasa/features/notifications/domain/repositories/push_repository.dart';
 import 'package:rasa/features/profile/domain/entities/my_profile.dart';
 import 'package:rasa/features/profile/domain/repositories/my_profile_repository.dart';
 import 'package:rasa/features/profile/presentation/pages/me_tab.dart';
@@ -35,6 +36,7 @@ import 'package:rasa/features/stays/domain/repositories/stays_repository.dart';
 
 import '../../helpers/fake_auth_repository.dart';
 import '../../helpers/fake_dost.dart';
+import '../../helpers/fake_push.dart';
 import '../../helpers/fake_saved.dart';
 import '../../helpers/fake_stays.dart';
 import '../../helpers/preview.dart';
@@ -123,6 +125,7 @@ void main() {
       ..registerSingleton<StaysRepository>(FakeStaysRepository())
       ..registerSingleton<SavedRepository>(FakeSavedRepository())
       ..registerSingleton<NotificationsRepository>(_Inbox())
+      ..registerSingleton<PushRepository>(FakePushRepository())
       ..registerSingleton<MyBookingsRepository>(bookings)
       ..registerSingleton<DostRepository>(FakeDostRepository());
     registerAuthFeature();
@@ -133,6 +136,7 @@ void main() {
     registerStaysFeature();
     registerSavedFeature();
     registerNotificationsFeature();
+    registerPushFeature();
     registerMyBookingsFeature();
     registerDostFeature();
   });

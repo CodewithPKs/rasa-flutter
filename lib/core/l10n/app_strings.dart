@@ -1,4 +1,5 @@
 import 'app_language.dart';
+import 'strings/account_strings.dart';
 import 'strings/appearance_strings.dart';
 import 'strings/auth_strings.dart';
 import 'strings/bookings_strings.dart';
@@ -27,6 +28,7 @@ import 'strings/verification_strings.dart';
 class AppStrings {
   AppStrings._(this.language)
     : common = CommonStrings(language),
+      account = AccountStrings(language),
       languagePicker = LanguageStrings(language),
       appearance = AppearanceStrings(language),
       auth = AuthStrings(language),
@@ -56,6 +58,7 @@ class AppStrings {
   /// The language picker itself.
   final LanguageStrings languagePicker;
 
+  final AccountStrings account;
   final AppearanceStrings appearance;
   final AuthStrings auth;
   final BookingsStrings bookings;

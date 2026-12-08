@@ -2,8 +2,10 @@
 
 **The app is called Relaxxify.** That is the name everywhere a user can see it:
 the launcher, words on screen, shared texts, payments. `rasa` survives only
-inside the code (the Dart package, `com.rasa.rasa`, `RasaMark`, storage keys,
-API paths): don't rename those, and never show them.
+inside the code (the Dart package, the Android namespace `com.rasa.rasa`,
+`RasaMark`, storage keys, API paths): don't rename those, and never show them.
+The app's ID on phones and Google Play is `com.relaxxify.app`. It can never
+change once the app is on Play.
 
 This app follows the **standard architecture**, the one shared by every
 Katyayani Flutter app: the same folders, the same class and file names, the
@@ -44,6 +46,9 @@ asks for that change in so many words.
 | language | device-only | The app language (English by default, or Hinglish) in `PrefUtils` `app.language` (`StringConstants.appLanguage`), written only by `LanguageLocalDataSource`; the app-wide `LanguageBloc` (made in `bootstrap()`) loads it, and `NetworkingService` sends it as the `X-App-Language` header on every API request so the API can answer in it. Never cleared on sign-out. |
 | appearance | device-only | Dark (the default), light or the phone's own setting in `PrefUtils` `app.appearance`, written only by `AppearanceLocalDataSource`; the app-wide `AppearanceBloc` drives `MaterialApp.themeMode`. Never cleared on sign-out. |
 | saved | device-only | Places the user hearted (`PrefUtils` `saved.places`) and the last 12 they opened (`saved.recent`): kind, id, title, place, photo. Written only by `SavedLocalDataSource`; never sent to the API; deleted on sign-out through `SignOutHooks`. The app-wide `SavedBloc` keeps every heart in step. |
+| account | network-only | `GET /account/deletion` (what is unfinished, what would be lost) and `DELETE /account`; nothing cached. After a deletion the app signs out, which clears the phone. The way in is Profile → Delete account, in exactly those words: the public deletion page and the privacy policy name them. |
+| events: the door | network-only | `GET /events/organiser/events` and `POST /events/{id}/check-in` with a typed code. Never offline: a ticket counts only once the server has said yes. |
+| push | network + device token | `FirebasePushSource` asks for permission and gets this phone's token, `POST /notifications/devices` registers it, and nothing is stored by the app. `bootstrap()` deletes the token whenever nobody is signed in. Off without the Firebase keys. |
 
 Strategies:
 
@@ -74,6 +79,8 @@ Strategies:
 | Online payment | `razorpay_flutter` → `PaymentGateway` / `RazorpayPaymentGateway` in `lib/core/services/payments/` |
 | Other apps (dialer, SMS, WhatsApp, maps, share sheet) | `url_launcher`, `share_plus` → `ExternalActions` / `DeviceExternalActions` in `lib/core/services/external_actions.dart` (the only file that imports them; fake it in tests) |
 | Phone contacts ("hide me from my contacts") | `flutter_contacts` → `ContactBook` / `DeviceContactBook` in `lib/core/services/contact_book.dart` (the only file that imports it; read only by the safety data source) |
+| Push | `firebase_core`, `firebase_messaging` → `initFirebase()` in `lib/core/services/firebase/firebase_setup.dart` and `FirebasePushSource` in the notifications feature (the only file that imports `firebase_messaging`). Off unless all four `FIREBASE_…` keys are in `.env` |
+| Usage statistics | `firebase_analytics` → `UsageStats` in `lib/core/services/usage/`; the steps counted are listed only in `lib/app/usage_observer.dart`. **Only the step's name is sent: never a user, phone, city, search, message, profile, id or amount, and nothing from dating, chats, Dost, safety or verification** |
 | Words on screen (English / Hinglish) | `context.l10n` → `AppStrings` in `lib/core/l10n/` (section 23) |
 | Screenshot / screen-recording block | Android `FLAG_SECURE` via the `rasa/screen_guard` channel in `MainActivity.kt` → `ScreenGuard` / `ChannelScreenGuard` in `lib/core/services/screen_guard.dart` (counts holders); screens use `SecureScreen` |
 
@@ -342,9 +349,14 @@ second client.
 
 - Every configuration value comes from `.env` through a typed getter on
   `Env` (`lib/core/config/env.dart`), which throws if the value is missing.
+  An optional one (`LEGAL_URL`, the `FIREBASE_…` keys) is null and its feature
+  stays off.
   To add a key: add it to `.env`, add it with a placeholder to
   `.env.example`, add a getter on `Env`.
 - Never hardcode URLs, keys or IDs in Dart code.
+- The CI build writes `.env` from the repository's Actions *variables*. The
+  signing key comes only from Actions *secrets*; locally it is optional, in the
+  git-ignored `android/key.properties`.
 - `.env` is git-ignored and bundled as a Flutter asset, so it holds only
   client-safe values.
 

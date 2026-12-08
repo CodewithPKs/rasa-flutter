@@ -5,6 +5,9 @@ import '../localized_strings.dart';
 class NotificationsStrings extends LocalizedStrings {
   const NotificationsStrings(super.language);
 
+  /// On a notification that arrives while the app is open.
+  String get open => pick(en: 'Open', hinglish: 'Dekho');
+
   String get title => pick(en: 'Notifications', hinglish: 'Notifications');
 
   String get markAllRead =>

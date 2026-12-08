@@ -252,6 +252,74 @@ class EventsStrings extends LocalizedStrings {
   String get published =>
       pick(en: 'Event published! 🎉', hinglish: 'Event publish ho gaya! 🎉');
 
+  // ── Your events and the door (plain: staff read it in a hurry) ─────────
+
+  String get myEvents => pick(en: 'Your events', hinglish: 'Tumhare events');
+
+  String get myEventsHint => pick(
+    en: 'Tickets sold and entry at the door',
+    hinglish: 'Kitne tickets bike aur gate pe entry',
+  );
+
+  String get noHosted =>
+      pick(en: 'No events yet', hinglish: 'Abhi koi event nahi');
+
+  String get noHostedHint => pick(
+    en: 'Publish an event and its tickets and door show up here.',
+    hinglish: 'Event publish karo, uske tickets aur entry yahan dikhenge.',
+  );
+
+  String get hostedPast => pick(en: 'Past events', hinglish: 'Purane events');
+
+  /// People let in, out of people with a paid ticket.
+  String insideOf(int inside, int sold) => pick(
+    en: '$inside of $sold inside',
+    hinglish: '$sold mein se $inside andar',
+  );
+
+  String get door => pick(en: 'Door check-in', hinglish: 'Gate pe entry');
+
+  String get ticketCodeLabel =>
+      pick(en: 'Code on the ticket', hinglish: 'Ticket ka code');
+  String get ticketCodeHint =>
+      pick(en: 'e.g. EV-7K2M9QXP', hinglish: 'jaise EV-7K2M9QXP');
+  String get ticketCodeMissing =>
+      pick(en: 'Type the ticket code', hinglish: 'Ticket ka code likho');
+
+  String get letIn => pick(en: 'Check ticket', hinglish: 'Ticket check karo');
+
+  String doorWelcome(String name) =>
+      pick(en: 'Let $name in', hinglish: '$name ko andar aane do');
+
+  String doorPeople(int n) => pick(
+    en: n == 1 ? '1 person on this ticket' : '$n people on this ticket',
+    hinglish: n == 1 ? 'Is ticket pe 1 insaan' : 'Is ticket pe $n log',
+  );
+
+  String get doorStop =>
+      pick(en: 'Don’t let in', hinglish: 'Andar mat aane do');
+
+  /// No answer from the server, so nobody was checked in.
+  String get doorNotChecked =>
+      pick(en: 'Couldn’t check', hinglish: 'Check nahi hua');
+
+  String get doorNotATicket => pick(
+    en: 'No ticket has this code. Read it again.',
+    hinglish: 'Is code ka koi ticket nahi. Dobara dekho.',
+  );
+  String get doorOtherEvent => pick(
+    en: 'This ticket is for a different event.',
+    hinglish: 'Ye ticket kisi aur event ka hai.',
+  );
+  String get doorAlreadyIn => pick(
+    en: 'This ticket was already used.',
+    hinglish: 'Ye ticket pehle use ho chuka hai.',
+  );
+  String get doorNotValid => pick(
+    en: 'This ticket isn’t paid for, or it was cancelled.',
+    hinglish: 'Is ticket ka payment nahi hua, ya cancel ho gaya.',
+  );
+
   // ── Nearby (plain: it is about where people are) ───────────────────────
 
   String get youAreVisible =>

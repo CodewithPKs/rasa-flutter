@@ -135,6 +135,24 @@ import 'package:rasa/features/saved/domain/repositories/saved_repository.dart';
 import 'package:rasa/features/saved/domain/usecases/saved_usecases.dart';
 import 'package:rasa/features/saved/presentation/bloc/saved_bloc.dart';
 
+import 'package:rasa/features/account/data/datasources/account_remote_data_source.dart';
+import 'package:rasa/features/account/data/repositories/account_repository_impl.dart';
+import 'package:rasa/features/account/domain/repositories/account_repository.dart';
+import 'package:rasa/features/account/domain/usecases/account_usecases.dart';
+import 'package:rasa/features/account/presentation/delete/bloc/delete_account_bloc.dart';
+import 'package:rasa/features/events/data/datasources/door_remote_data_source.dart';
+import 'package:rasa/features/events/data/repositories/door_repository_impl.dart';
+import 'package:rasa/features/events/domain/repositories/door_repository.dart';
+import 'package:rasa/features/events/domain/usecases/door_usecases.dart';
+import 'package:rasa/features/events/presentation/door/bloc/door_bloc.dart';
+import 'package:rasa/features/events/presentation/door/bloc/hosted_events_bloc.dart';
+import 'package:rasa/features/notifications/data/datasources/device_push_source.dart';
+import 'package:rasa/features/notifications/data/datasources/push_remote_data_source.dart';
+import 'package:rasa/features/notifications/data/repositories/push_repository_impl.dart';
+import 'package:rasa/features/notifications/domain/repositories/push_repository.dart';
+import 'package:rasa/features/notifications/domain/usecases/push_usecases.dart';
+import 'package:rasa/features/notifications/presentation/push/bloc/push_bloc.dart';
+
 final GetIt sl = GetIt.instance;
 
 /// Called once by `bootstrap()`, after `Env.load()` and the storage `init()`s.
@@ -175,6 +193,12 @@ void configureDependencies() {
   registerReviewsFeature();
   _registerDostData();
   registerDostFeature();
+  _registerAccountData();
+  registerAccountFeature();
+  _registerDoorData();
+  registerDoorFeature();
+  _registerPushData();
+  registerPushFeature();
 }
 
 void _registerDostData() {
@@ -219,6 +243,66 @@ void registerDostFeature() {
         actions: sl(),
       ),
     );
+}
+
+void _registerAccountData() {
+  sl
+    ..registerLazySingleton<AccountRemoteDataSource>(
+      () => AccountRemoteDataSourceImpl(networking: sl()),
+    )
+    ..registerLazySingleton<AccountRepository>(
+      () => AccountRepositoryImpl(remote: sl()),
+    );
+}
+
+/// Deleting the account. Depends only on [AccountRepository].
+void registerAccountFeature() {
+  sl
+    ..registerLazySingleton(() => CheckDeletion(sl()))
+    ..registerLazySingleton(() => DeleteAccount(sl()))
+    ..registerFactory(
+      () => DeleteAccountBloc(checkDeletion: sl(), deleteAccount: sl()),
+    );
+}
+
+void _registerDoorData() {
+  sl
+    ..registerLazySingleton<DoorRemoteDataSource>(
+      () => DoorRemoteDataSourceImpl(networking: sl()),
+    )
+    ..registerLazySingleton<DoorRepository>(
+      () => DoorRepositoryImpl(remote: sl()),
+    );
+}
+
+/// The events someone hosts and their door. Depends only on
+/// [DoorRepository].
+void registerDoorFeature() {
+  sl
+    ..registerLazySingleton(() => GetHostedEvents(sl()))
+    ..registerLazySingleton(() => CheckInTicket(sl()))
+    ..registerFactory(() => HostedEventsBloc(getHostedEvents: sl()))
+    ..registerFactory(() => DoorBloc(checkIn: sl()));
+}
+
+void _registerPushData() {
+  sl
+    ..registerLazySingleton<DevicePushSource>(FirebasePushSource.new)
+    ..registerLazySingleton<PushRemoteDataSource>(
+      () => PushRemoteDataSourceImpl(networking: sl()),
+    )
+    ..registerLazySingleton<PushRepository>(
+      () => PushRepositoryImpl(device: sl(), remote: sl()),
+    );
+}
+
+/// Notifications on the phone itself. Depends only on [PushRepository].
+void registerPushFeature() {
+  sl
+    ..registerLazySingleton(() => EnablePush(sl()))
+    ..registerLazySingleton(() => WatchPush(sl()))
+    ..registerLazySingleton(() => DisablePush(sl()))
+    ..registerFactory(() => PushBloc(enablePush: sl(), watchPush: sl()));
 }
 
 void _registerNotificationsData() {

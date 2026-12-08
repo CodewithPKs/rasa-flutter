@@ -11,6 +11,10 @@ class Endpoints {
   static const String refresh = '/auth/refresh';
   static const String logout = '/auth/logout';
 
+  // ----- account -----
+  static const String account = '/account';
+  static const String accountDeletion = '/account/deletion';
+
   // ----- app health -----
   static const String clientErrors = '/client-errors';
 
@@ -98,6 +102,12 @@ class Endpoints {
   static const String notificationsUnread = '/notifications/unread';
   static const String notificationsRead = '/notifications/read';
   static const String notificationRead = '/notifications/{id}/read';
+
+  static const String notificationDevices = '/notifications/devices';
+
+  // ----- hosting an event
+  static const String hostedEvents = '/events/organiser/events';
+  static const String eventCheckIn = '/events/{id}/check-in';
 
   // ----- my bookings
   static const String myTickets = '/events/tickets/mine';

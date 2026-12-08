@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
+import 'package:rasa/features/notifications/presentation/push/widgets/push_listener.dart';
 import 'package:rasa/core/di/injection_container.dart';
 import 'package:rasa/core/theme/app_tokens.dart';
 import 'package:rasa/core/widgets/art/page_aura.dart';
@@ -82,47 +83,49 @@ class _HomeShellState extends State<HomeShell>
           context.read<SpaListBloc>().add(_spaLoad(l));
           context.read<DiscoverBloc>().add(DiscoverRequested(city: l.city));
         },
-        child: Builder(
-          builder: (context) => PopScope(
-            // Back goes to Explore first, then leaves the app.
-            canPop: _tab == ShellTab.explore,
-            onPopInvokedWithResult: (didPop, _) {
-              if (!didPop) _go(context, ShellTab.explore);
-            },
-            child: Scaffold(
-              extendBody: true,
-              body: Stack(
-                children: [
-                  const Positioned(
-                    left: 0,
-                    right: 0,
-                    top: 0,
-                    child: PageAura(height: 300),
-                  ),
-                  SafeArea(
-                    bottom: false,
-                    child: FadeTransition(
-                      opacity: _arriving,
-                      child: SlideTransition(
-                        position: Tween(
-                          begin: const Offset(0, 0.03),
-                          end: Offset.zero,
-                        ).animate(_arriving),
-                        child: IndexedStack(
-                          index: _tab.index,
-                          children: [
-                            for (final tab in ShellTab.values)
-                              _page(context, tab),
-                          ],
+        child: PushListener(
+          child: Builder(
+            builder: (context) => PopScope(
+              // Back goes to Explore first, then leaves the app.
+              canPop: _tab == ShellTab.explore,
+              onPopInvokedWithResult: (didPop, _) {
+                if (!didPop) _go(context, ShellTab.explore);
+              },
+              child: Scaffold(
+                extendBody: true,
+                body: Stack(
+                  children: [
+                    const Positioned(
+                      left: 0,
+                      right: 0,
+                      top: 0,
+                      child: PageAura(height: 300),
+                    ),
+                    SafeArea(
+                      bottom: false,
+                      child: FadeTransition(
+                        opacity: _arriving,
+                        child: SlideTransition(
+                          position: Tween(
+                            begin: const Offset(0, 0.03),
+                            end: Offset.zero,
+                          ).animate(_arriving),
+                          child: IndexedStack(
+                            index: _tab.index,
+                            children: [
+                              for (final tab in ShellTab.values)
+                                _page(context, tab),
+                            ],
+                          ),
                         ),
                       ),
                     ),
-                  ),
-                ],
-              ),
-              bottomNavigationBar: AppNavBar(
-                current: _tab,
-                onTap: (tab) => _go(context, tab),
+                  ],
+                ),
+                bottomNavigationBar: AppNavBar(
+                  current: _tab,
+                  onTap: (tab) => _go(context, tab),
+                ),
               ),
             ),
           ),

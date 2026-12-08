@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Build Android app
 
 on:
   push:
@@ -11,6 +11,10 @@ permissions:
 jobs:
   build-apk:
     runs-on: ubuntu-latest
+    env:
+      # The Play signing key. Without it the APK is signed with a throwaway
+      # debug key and no app bundle is made.
+      KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
     steps:
       - uses: actions/checkout@v4
 
@@ -25,35 +29,79 @@ jobs:
           channel: stable
           cache: true
 
-      - name: Write .env (public BASE_URL only — no secrets)
-        run: echo "BASE_URL=https://jiifto.in/rasa/api/v1" > .env
+      # Everything in .env ships inside the app, so none of it is secret. The
+      # values come from the repository's Actions variables.
+      - name: Write .env
+        env:
+          LEGAL_URL: ${{ vars.LEGAL_URL }}
+          FIREBASE_API_KEY: ${{ vars.FIREBASE_API_KEY }}
+          FIREBASE_APP_ID: ${{ vars.FIREBASE_APP_ID }}
+          FIREBASE_PROJECT_ID: ${{ vars.FIREBASE_PROJECT_ID }}
+          FIREBASE_SENDER_ID: ${{ vars.FIREBASE_SENDER_ID }}
+        run: |
+          {
+            echo "BASE_URL=https://jiifto.in/rasa/api/v1"
+            echo "LEGAL_URL=$LEGAL_URL"
+            echo "FIREBASE_API_KEY=$FIREBASE_API_KEY"
+            echo "FIREBASE_APP_ID=$FIREBASE_APP_ID"
+            echo "FIREBASE_PROJECT_ID=$FIREBASE_PROJECT_ID"
+            echo "FIREBASE_SENDER_ID=$FIREBASE_SENDER_ID"
+          } > .env
 
       - name: Install dependencies
         run: flutter pub get
 
+      - name: Unpack the signing key
+        if: env.KEYSTORE_BASE64 != ''
+        env:
+          STORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/release.jks"
+            echo "storePassword=$STORE_PASSWORD"
+            echo "keyAlias=relaxxify"
+            echo "keyPassword=$STORE_PASSWORD"
+          } > android/key.properties
+
       - name: Build release APK
-        run: flutter build apk --release
+        run: flutter build apk --release --build-number ${{ github.run_number }}
 
-      - name: Stage APK
-        run: cp build/app/outputs/flutter-apk/app-release.apk rasa.apk
+      - name: Build app bundle for Google Play
+        if: env.KEYSTORE_BASE64 != ''
+        run: flutter build appbundle --release --build-number ${{ github.run_number }}
 
-      - name: Upload build artifact
+      - name: Stage files
+        run: |
+          cp build/app/outputs/flutter-apk/app-release.apk relaxxify.apk
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            cp build/app/outputs/bundle/release/app-release.aab relaxxify.aab
+          fi
+
+      - name: Remove the signing key
+        if: always()
+        run: rm -f "$RUNNER_TEMP/release.jks" android/key.properties
+
+      - name: Upload build
         uses: actions/upload-artifact@v4
         with:
-          name: rasa-apk
-          path: rasa.apk
+          name: relaxxify
+          path: |
+            relaxxify.apk
+            relaxxify.aab
 
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: v1.0.0-build${{ github.run_number }}
-          name: Rasa v1.0.0 (build ${{ github.run_number }})
-          files: rasa.apk
+          name: Relaxxify v1.0.0 (build ${{ github.run_number }})
+          files: |
+            relaxxify.apk
+            relaxxify.aab
           body: |
-            Rasa Android app — staging build.
+            Relaxxify for Android.
 
-            **Backend:** https://jiifto.in/rasa/api/v1
-            **Install:** download `rasa.apk`, allow "Install from unknown sources", open it.
+            **Install:** download `relaxxify.apk`, allow "Install unknown apps", open it.
+            An older app called Rasa, or a Relaxxify from before build 24, is a separate app: uninstall it.
 
-            OTP: the server is in staging mode with dev-echo on, so the verification
-            code appears on the login screen for testing (WhatsApp delivery comes later).
+            `relaxxify.aab`, when it is here, is the file for Google Play.

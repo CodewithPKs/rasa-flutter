@@ -5,6 +5,7 @@ import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/theme/app_tokens.dart';
 import 'package:rasa/core/utils/input_rules.dart';
 import 'package:rasa/core/widgets/app_card.dart';
+import 'package:rasa/features/account/presentation/widgets/legal_links.dart';
 import 'package:rasa/core/widgets/buttons/primary_button.dart';
 import 'package:rasa/core/widgets/form_helper/field_config.dart';
 import 'package:rasa/core/widgets/form_helper/universal_form_field.dart';
@@ -191,6 +192,8 @@ class _LoginPageState extends State<LoginPage> {
                       isLoading: state.submitting,
                       onPressed: _sendOtp,
                     ),
+                    const SizedBox(height: AppSpace.sm),
+                    const LegalNote(),
                   ],
                 ),
               ),
