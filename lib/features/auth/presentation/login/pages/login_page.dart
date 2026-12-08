@@ -261,20 +261,24 @@ class _LoginPageState extends State<LoginPage> {
                   const SizedBox(height: AppSpace.lg),
                   AppCard(
                     padding: EdgeInsets.zero,
-                    child: CheckboxListTile(
-                      key: const Key('login_ageCheckbox'),
-                      value: _ageConfirmed,
-                      onChanged: (v) =>
-                          setState(() => _ageConfirmed = v ?? false),
-                      controlAffinity: ListTileControlAffinity.leading,
-                      contentPadding: const EdgeInsets.symmetric(
-                        horizontal: AppSpace.md,
-                        vertical: AppSpace.xs,
-                      ),
+                    // Set on the theme: CheckboxListTile has no such option on
+                    // the Flutter version CI builds with.
+                    child: ListTileTheme.merge(
                       horizontalTitleGap: AppSpace.sm,
-                      title: Text(
-                        words.ageConfirm,
-                        style: theme.textTheme.titleSmall,
+                      child: CheckboxListTile(
+                        key: const Key('login_ageCheckbox'),
+                        value: _ageConfirmed,
+                        onChanged: (v) =>
+                            setState(() => _ageConfirmed = v ?? false),
+                        controlAffinity: ListTileControlAffinity.leading,
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: AppSpace.md,
+                          vertical: AppSpace.xs,
+                        ),
+                        title: Text(
+                          words.ageConfirm,
+                          style: theme.textTheme.titleSmall,
+                        ),
                       ),
                     ),
                   ),
