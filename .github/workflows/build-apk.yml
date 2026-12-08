@@ -75,10 +75,8 @@ jobs:
         if: failure()
         run: |
           if [ -f build.log ]; then
-            why=$(grep -nE '^e: |error:|FAILED|went wrong|Missing class|Error:' -A 6 build.log | head -c 3500)
-            why=${why//'%'/'%25'}
-            echo "::error::${why//$'
-'/'%0A'}"
+            grep -nE '^e: |error:|FAILED|went wrong|Missing class|Error:' -A 6 build.log | head -c 3500 > why.txt || true
+            python3 -c "print('::error::' + open('why.txt').read().replace('%', '%25').replace(chr(10), '%0A'))"
           fi
 
       - name: Build app bundle for Google Play
