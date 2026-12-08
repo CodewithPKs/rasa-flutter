@@ -65,7 +65,21 @@ jobs:
           } > android/key.properties
 
       - name: Build release APK
-        run: flutter build apk --release --build-number ${{ github.run_number }}
+        run: |
+          set -o pipefail
+          flutter build apk --release --build-number ${{ github.run_number }} 2>&1 | tee build.log
+
+      # Shows the reason on the run's page, which needs no login to read. The
+      # log holds no secrets: the signing values are masked and never printed.
+      - name: Explain a failed build
+        if: failure()
+        run: |
+          if [ -f build.log ]; then
+            why=$(grep -nE '^e: |error:|FAILED|went wrong|Missing class|Error:' -A 6 build.log | head -c 3500)
+            why=${why//'%'/'%25'}
+            echo "::error::${why//$'
+'/'%0A'}"
+          fi
 
       - name: Build app bundle for Google Play
         if: env.KEYSTORE_BASE64 != ''
