@@ -6,6 +6,8 @@ import 'package:rasa/core/theme/app_tones.dart';
 import 'package:rasa/core/widgets/app_card.dart';
 import 'package:rasa/core/widgets/buttons/primary_button.dart';
 import 'package:rasa/core/widgets/buttons/secondary_button.dart';
+import 'package:rasa/core/web/web_scope.dart';
+import 'package:rasa/core/widgets/web/app_only.dart';
 
 import '../bloc/privacy_bloc.dart';
 
@@ -76,6 +78,9 @@ class HideFromContactsSection extends StatelessWidget {
             isLoading: state.contactsBusy,
             onPressed: state.contactsBusy
                 ? null
+                // The website has no address book to read.
+                : context.inBrowser
+                ? () => showAppOnlySheet(context, AppOnly.contacts)
                 : () => bloc.add(const HideFromContactsPressed()),
           ),
         ),

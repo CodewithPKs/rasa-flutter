@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
+import 'package:rasa/core/theme/app_tokens.dart';
 
 import '../buttons/circle_icon_button.dart';
 import '../buttons/primary_button.dart';
@@ -31,6 +32,7 @@ class AppInfoSheet extends StatelessWidget {
     this.tone = AppInfoSheetTone.info,
     this.icon,
     this.actionLabel,
+    this.extra,
   });
 
   /// The sheet's button and its close button, for tests.
@@ -46,6 +48,9 @@ class AppInfoSheet extends StatelessWidget {
 
   /// Null reads "Got it" in the app language.
   final String? actionLabel;
+
+  /// Shown under the message, e.g. a QR code.
+  final Widget? extra;
 
   /// Null disables the button.
   final VoidCallback? onAction;
@@ -73,6 +78,7 @@ class AppInfoSheet extends StatelessWidget {
     AppInfoSheetTone tone = AppInfoSheetTone.info,
     IconData? icon,
     String? actionLabel,
+    Widget? extra,
     Key? key,
   }) async {
     final acted = await showModalBottomSheet<bool>(
@@ -89,6 +95,7 @@ class AppInfoSheet extends StatelessWidget {
         tone: tone,
         icon: icon,
         actionLabel: actionLabel,
+        extra: extra,
         onAction: () => Navigator.of(sheetContext).pop(true),
         onClose: () => Navigator.of(sheetContext).pop(false),
       ),
@@ -157,12 +164,21 @@ class AppInfoSheet extends StatelessWidget {
           Flexible(
             child: SingleChildScrollView(
               padding: const EdgeInsets.fromLTRB(20, 20, 20, 24),
-              child: Text(
-                message,
-                style: theme.textTheme.bodyLarge?.copyWith(
-                  color: colors.onSurfaceVariant,
-                  height: 1.45,
-                ),
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  Text(
+                    message,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: colors.onSurfaceVariant,
+                      height: 1.45,
+                    ),
+                  ),
+                  if (extra case final extra?) ...[
+                    const SizedBox(height: AppSpace.lg),
+                    extra,
+                  ],
+                ],
               ),
             ),
           ),

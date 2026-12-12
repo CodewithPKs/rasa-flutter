@@ -36,7 +36,7 @@ class ErrorReporter {
           'stack': _clip(trace, 4000),
           'context': _clip(context, 200),
           'fatal': fatal,
-          'platform': defaultTargetPlatform.name,
+          'platform': kIsWeb ? 'web' : defaultTargetPlatform.name,
           'release': kReleaseMode,
         },
       );

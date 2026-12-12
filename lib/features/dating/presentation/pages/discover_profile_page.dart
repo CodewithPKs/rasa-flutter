@@ -13,6 +13,8 @@ import 'package:rasa/core/widgets/photo_scrim.dart';
 import 'package:rasa/core/widgets/secure_screen.dart';
 import 'package:rasa/core/widgets/section_header.dart';
 import 'package:rasa/features/profile/presentation/builder/builder_catalogue.dart';
+import 'package:rasa/core/web/web_scope.dart';
+import 'package:rasa/core/widgets/web/app_only.dart';
 
 import '../../domain/entities/dating_entities.dart';
 import '../widgets/discover_card.dart';
@@ -35,6 +37,8 @@ class DiscoverProfilePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The website leaves this to the phone app.
+    if (context.inBrowser) return const AppOnlyPage(feature: AppOnly.dating);
     final tones = AppTones.of(context);
     final colors = Theme.of(context).colorScheme;
     return SecureScreen(

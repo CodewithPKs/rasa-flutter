@@ -12,6 +12,8 @@ import 'package:rasa/features/saved/presentation/widgets/place_photo_header.dart
 import 'package:rasa/core/widgets/app_skeleton.dart';
 import 'package:rasa/features/saved/presentation/bloc/saved_bloc.dart';
 import 'package:rasa/features/verification/presentation/verify/pages/verify_page.dart';
+import 'package:rasa/core/web/web_scope.dart';
+import 'package:rasa/core/widgets/web/app_only.dart';
 
 import '../../../domain/entities/stay_entities.dart';
 import '../../trips/pages/trip_detail_page.dart';
@@ -37,6 +39,8 @@ class StayDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The website leaves this to the phone app.
+    if (context.inBrowser) return const AppOnlyPage(feature: AppOnly.stays);
     return BlocProvider(
       create: (_) {
         final bloc = sl<StayDetailBloc>()..add(StayDetailOpened(stayId));

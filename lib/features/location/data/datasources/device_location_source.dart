@@ -1,5 +1,6 @@
 import 'dart:async';
 
+import 'package:flutter/foundation.dart';
 import 'package:geolocator/geolocator.dart';
 
 /// Thrown by [DeviceLocationSource]; the repository maps these to failures.
@@ -46,7 +47,12 @@ class GeolocatorLocationSource implements DeviceLocationSource {
       );
       return (lat: pos.latitude, lng: pos.longitude);
     } on TimeoutException {
-      final last = await Geolocator.getLastKnownPosition();
+      // Browsers have no last known position.
+      final last = kIsWeb
+          ? null
+          : await Geolocator.getLastKnownPosition().catchError(
+              (Object _) => null,
+            );
       if (last != null) return (lat: last.latitude, lng: last.longitude);
       throw const LocationUnavailableException();
     } catch (_) {

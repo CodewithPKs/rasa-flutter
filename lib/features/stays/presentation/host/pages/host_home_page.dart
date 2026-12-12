@@ -14,6 +14,8 @@ import 'package:rasa/core/widgets/section_header.dart';
 import 'package:rasa/core/widgets/app_skeleton.dart';
 import 'package:rasa/features/location/domain/entities/user_location.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
+import 'package:rasa/core/web/web_scope.dart';
+import 'package:rasa/core/widgets/web/app_only.dart';
 
 import '../../../domain/entities/stay_entities.dart';
 import '../../host_editor/pages/listing_editor_page.dart';
@@ -31,6 +33,8 @@ class HostHomePage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The website leaves this to the phone app.
+    if (context.inBrowser) return const AppOnlyPage(feature: AppOnly.stays);
     return BlocProvider(
       create: (_) => sl<HostHomeBloc>()..add(const HostHomeOpened()),
       child: const _HostHomeView(),

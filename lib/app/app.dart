@@ -1,10 +1,14 @@
+import 'package:flutter/foundation.dart';
+import 'package:flutter/gestures.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rasa/core/l10n/app_strings.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
+import 'package:rasa/core/router/web_history.dart';
 import 'package:rasa/core/theme/app_theme.dart';
+import 'package:rasa/core/web/web_scope.dart';
 import 'package:rasa/features/appearance/domain/entities/app_appearance.dart';
 import 'package:rasa/features/appearance/presentation/bloc/appearance_bloc.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
@@ -21,6 +25,7 @@ class App extends StatelessWidget {
     required this.languageBloc,
     required this.appearanceBloc,
     required this.savedBloc,
+    this.inBrowser = kIsWeb,
   });
 
   final GoRouter router;
@@ -39,6 +44,9 @@ class App extends StatelessWidget {
 
   /// The one app-wide SavedBloc: places the user saved or opened.
   final SavedBloc savedBloc;
+
+  /// The website rather than the phone app (`WebScope`). Tests set it.
+  final bool inBrowser;
 
   @override
   Widget build(BuildContext context) {
@@ -74,17 +82,30 @@ class App extends StatelessWidget {
                 AppAppearance.dark => ThemeMode.dark,
               },
               debugShowCheckedModeBanner: false,
-              routerConfig: router,
+              // On the website Back closes the open page (web_history.dart).
+              routeInformationProvider: inBrowser
+                  ? SingleEntryRouteInformationProvider(
+                      router.routeInformationProvider,
+                    )
+                  : router.routeInformationProvider,
+              routeInformationParser: router.routeInformationParser,
+              routerDelegate: router.routerDelegate,
+              backButtonDispatcher: router.backButtonDispatcher,
+              // On a computer a mouse drags rows sideways, like a finger.
+              scrollBehavior: inBrowser ? const _WebScrollBehavior() : null,
               // Every route, sheet and dialog sits under the chosen language.
-              builder: (context, child) => AppStringsScope(
-                strings: AppStrings.of(language),
-                // The status bar follows the theme; a page with a photo or a
-                // drawing under it sets its own.
-                child: AnnotatedRegion<SystemUiOverlayStyle>(
-                  value:
-                      Theme.of(context).appBarTheme.systemOverlayStyle ??
-                      SystemUiOverlayStyle.light,
-                  child: child ?? const SizedBox.shrink(),
+              builder: (context, child) => WebScope(
+                inBrowser: inBrowser,
+                child: AppStringsScope(
+                  strings: AppStrings.of(language),
+                  // The status bar follows the theme; a page with a photo or a
+                  // drawing under it sets its own.
+                  child: AnnotatedRegion<SystemUiOverlayStyle>(
+                    value:
+                        Theme.of(context).appBarTheme.systemOverlayStyle ??
+                        SystemUiOverlayStyle.light,
+                    child: child ?? const SizedBox.shrink(),
+                  ),
                 ),
               ),
             );
@@ -93,4 +114,13 @@ class App extends StatelessWidget {
       ),
     );
   }
+}
+
+/// Scrolling on the website: a mouse or a trackpad drags as a finger does,
+/// so rows of cards move sideways without a touch screen.
+class _WebScrollBehavior extends MaterialScrollBehavior {
+  const _WebScrollBehavior();
+
+  @override
+  Set<PointerDeviceKind> get dragDevices => PointerDeviceKind.values.toSet();
 }

@@ -13,6 +13,8 @@ import 'package:rasa/core/widgets/heat_ring.dart';
 import 'package:rasa/core/widgets/motion/reveal.dart';
 import 'package:rasa/core/widgets/page_header.dart';
 import 'package:rasa/core/widgets/secure_screen.dart';
+import 'package:rasa/core/web/web_scope.dart';
+import 'package:rasa/core/widgets/web/app_only.dart';
 
 import '../../domain/entities/event_entities.dart';
 import '../bloc/nearby_bloc.dart';
@@ -34,6 +36,8 @@ class NearbyPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The website leaves this to the phone app.
+    if (context.inBrowser) return const AppOnlyPage(feature: AppOnly.dating);
     return BlocProvider(
       create: (_) => sl<NearbyBloc>(),
       child: SecureScreen(

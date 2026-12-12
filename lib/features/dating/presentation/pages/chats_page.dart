@@ -12,6 +12,8 @@ import 'package:rasa/core/widgets/page_header.dart';
 import 'package:rasa/core/widgets/reload_widget.dart';
 import 'package:rasa/core/widgets/search/app_search_bar.dart';
 import 'package:rasa/core/widgets/secure_screen.dart';
+import 'package:rasa/core/web/web_scope.dart';
+import 'package:rasa/core/widgets/web/app_only.dart';
 
 import '../../domain/entities/dating_entities.dart';
 import '../bloc/chats_bloc.dart';
@@ -47,6 +49,12 @@ class DatingChatsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The website leaves matches and messages to the phone app.
+    if (context.inBrowser) {
+      return showBack
+          ? const AppOnlyPage(feature: AppOnly.chats)
+          : _WebMessagesTab(top: top);
+    }
     return BlocProvider(
       create: (_) => sl<ChatsBloc>()..add(const ChatsRequested()),
       child: SecureScreen(
@@ -377,5 +385,44 @@ class _ChatsViewState extends State<_ChatsView> {
         itemBuilder: (_, i) => row(rows[i + _arriving]),
       ),
     ];
+  }
+}
+
+/// The Messages tab on the website: the way in to Dost ([top]) and a word
+/// about where the chats are.
+class _WebMessagesTab extends StatelessWidget {
+  const _WebMessagesTab({required this.top});
+
+  final Widget? top;
+
+  @override
+  Widget build(BuildContext context) {
+    final top = this.top;
+    return ListView(
+      padding: const EdgeInsets.only(bottom: AppSpace.tabBottom),
+      children: [
+        Padding(
+          padding: const EdgeInsets.fromLTRB(
+            AppSpace.page,
+            AppSpace.sm,
+            AppSpace.page,
+            AppSpace.md,
+          ),
+          child: Semantics(
+            header: true,
+            child: Text(
+              context.l10n.dating.chatsTitle,
+              style: Theme.of(context).textTheme.displayMedium,
+            ),
+          ),
+        ),
+        if (top != null)
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: AppSpace.page),
+            child: top,
+          ),
+        const AppOnlyPanel(feature: AppOnly.chats),
+      ],
+    );
   }
 }

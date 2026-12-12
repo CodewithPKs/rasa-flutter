@@ -8,6 +8,7 @@ import 'package:rasa/core/l10n/app_strings.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/services/payments/payment_gateway.dart';
 import 'package:rasa/core/theme/app_theme.dart';
+import 'package:rasa/core/web/web_scope.dart';
 import 'package:rasa/features/auth/domain/usecases/request_otp.dart';
 import 'package:rasa/features/auth/domain/usecases/restore_session.dart';
 import 'package:rasa/features/auth/domain/usecases/sign_out.dart';
@@ -103,18 +104,25 @@ void main() {
   });
 
   /// English unless [strings] is given.
-  Future<void> pump(WidgetTester tester, {AppStrings? strings}) async {
+  Future<void> pump(
+    WidgetTester tester, {
+    AppStrings? strings,
+    bool inBrowser = false,
+  }) async {
     tester.view.physicalSize = const Size(390 * 3, 844 * 3);
     tester.view.devicePixelRatio = 3;
     addTearDown(tester.view.reset);
     await tester.pumpWidget(
-      MaterialApp(
-        theme: AppTheme.dark,
-        builder: strings == null
-            ? null
-            : (context, child) =>
-                  AppStringsScope(strings: strings, child: child!),
-        home: BlocProvider.value(value: auth, child: const PlusPage()),
+      WebScope(
+        inBrowser: inBrowser,
+        child: MaterialApp(
+          theme: AppTheme.dark,
+          builder: strings == null
+              ? null
+              : (context, child) =>
+                    AppStringsScope(strings: strings, child: child!),
+          home: BlocProvider.value(value: auth, child: const PlusPage()),
+        ),
       ),
     );
     await tester.pump();
@@ -145,6 +153,14 @@ void main() {
     expect(gateway.lastCheckout.description, 'Relaxxify Plus monthly');
     expect(find.text(en.activated), findsOneWidget);
     expect(find.text(en.isActive), findsOneWidget);
+  });
+
+  testWidgets('the website sends the payment to the app', (tester) async {
+    await pump(tester, inBrowser: true);
+    await subscribe(tester, AppStrings.english.plus.subscribe);
+    await tester.pump(const Duration(milliseconds: 500));
+    expect(find.text(AppStrings.english.web.paymentTitle), findsOneWidget);
+    expect(gateway.checkouts, isEmpty);
   });
 
   testWidgets('Plus in Hinglish, and a closed payment sheet', (tester) async {

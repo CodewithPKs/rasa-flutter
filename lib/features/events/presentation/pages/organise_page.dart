@@ -14,6 +14,8 @@ import '../widgets/organise_form.dart';
 import '../widgets/organiser_pass.dart';
 import 'package:rasa/core/widgets/app_skeleton.dart';
 import 'package:rasa/core/widgets/motion/reveal.dart';
+import 'package:rasa/core/web/web_scope.dart';
+import 'package:rasa/core/widgets/web/app_only.dart';
 
 class OrganisePage extends StatelessWidget {
   const OrganisePage({super.key});
@@ -114,12 +116,15 @@ class _PassOffer extends StatelessWidget {
             key: const Key('organise_becomeOrganiser'),
             label: words.becomeOrganiser,
             isLoading: becoming,
-            onPressed: () => context.read<OrganiserBloc>().add(
-              OrganiserBecomePressed(
-                contact: contact == null ? null : '+$contact',
-                paymentDescription: words.organiserPassPaymentDescription,
-              ),
-            ),
+            // The website leaves payments to the phone app.
+            onPressed: context.inBrowser
+                ? () => showAppOnlySheet(context, AppOnly.payment)
+                : () => context.read<OrganiserBloc>().add(
+                    OrganiserBecomePressed(
+                      contact: contact == null ? null : '+$contact',
+                      paymentDescription: words.organiserPassPaymentDescription,
+                    ),
+                  ),
           ),
         ),
       ],

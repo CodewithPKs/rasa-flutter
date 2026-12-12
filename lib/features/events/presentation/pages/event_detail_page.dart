@@ -23,6 +23,8 @@ import '../widgets/event_format.dart';
 import '../widgets/event_poster.dart';
 import 'package:rasa/features/saved/presentation/widgets/place_photo_header.dart';
 import 'package:rasa/core/widgets/app_skeleton.dart';
+import 'package:rasa/core/web/web_scope.dart';
+import 'package:rasa/core/widgets/web/app_only.dart';
 
 class EventDetailPage extends StatelessWidget {
   const EventDetailPage({super.key, required this.eventId});
@@ -207,6 +209,9 @@ class _BuyBar extends StatelessWidget {
         isLoading: state.stage == TicketStage.processing,
         onPressed: soldOut
             ? null
+            // The website leaves payments to the phone app.
+            : context.inBrowser
+            ? () => showAppOnlySheet(context, AppOnly.payment)
             : () => context.read<EventDetailBloc>().add(
                 EventBookPressed(
                   contact: contact == null ? null : '+$contact',

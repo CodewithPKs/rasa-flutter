@@ -17,6 +17,8 @@ import 'package:rasa/features/verification/presentation/verify/pages/verify_page
 
 import '../../../domain/entities/stay_entities.dart';
 import 'package:rasa/core/widgets/buttons/button_pair.dart';
+import 'package:rasa/core/web/web_scope.dart';
+import 'package:rasa/core/widgets/web/app_only.dart';
 import '../../widgets/stay_words.dart';
 import '../../widgets/stays_failure_message.dart';
 import '../bloc/listing_editor_bloc.dart';
@@ -37,6 +39,8 @@ class ListingEditorPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The website leaves this to the phone app.
+    if (context.inBrowser) return const AppOnlyPage(feature: AppOnly.stays);
     return BlocProvider(
       create: (_) =>
           sl<ListingEditorBloc>()

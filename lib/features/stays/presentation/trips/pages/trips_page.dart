@@ -10,6 +10,8 @@ import 'package:rasa/core/widgets/page_header.dart';
 import 'package:rasa/core/widgets/reload_widget.dart';
 import 'package:rasa/core/widgets/section_header.dart';
 import 'package:rasa/core/widgets/app_skeleton.dart';
+import 'package:rasa/core/web/web_scope.dart';
+import 'package:rasa/core/widgets/web/app_only.dart';
 
 import '../../../domain/entities/stay_entities.dart';
 import '../../browse/pages/stays_page.dart';
@@ -24,6 +26,8 @@ class TripsPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The website leaves this to the phone app.
+    if (context.inBrowser) return const AppOnlyPage(feature: AppOnly.stays);
     return BlocProvider(
       create: (_) => sl<TripsBloc>()..add(const TripsOpened()),
       child: Scaffold(

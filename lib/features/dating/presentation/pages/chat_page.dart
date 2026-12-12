@@ -15,6 +15,8 @@ import 'package:rasa/core/widgets/secure_screen.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rasa/features/safety/domain/entities/safety_entities.dart';
 import 'package:rasa/features/safety/presentation/safety_actions/widgets/safety_actions_sheet.dart';
+import 'package:rasa/core/web/web_scope.dart';
+import 'package:rasa/core/widgets/web/app_only.dart';
 
 import '../bloc/chat_bloc.dart';
 import '../utils/dating_failure_message.dart';
@@ -40,6 +42,8 @@ class DatingChatPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    // The website leaves this to the phone app.
+    if (context.inBrowser) return const AppOnlyPage(feature: AppOnly.chats);
     final myId = context.read<AuthBloc>().state.user?.id ?? '';
     return BlocProvider(
       create: (_) =>

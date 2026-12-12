@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart';
 import 'package:firebase_analytics/firebase_analytics.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter/widgets.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:rasa/app/usage_observer.dart';
@@ -23,6 +24,9 @@ import 'package:rasa/features/saved/presentation/bloc/saved_bloc.dart';
 
 Future<void> bootstrap() async {
   WidgetsFlutterBinding.ensureInitialized();
+  // On the website the browser's Back closes the open page
+  // (core/router/web_history.dart).
+  if (kIsWeb) await SystemNavigator.selectSingleEntryHistory();
   await Env.load();
   await PrefUtils().init();
   await DeviceSecureStorage.init();
