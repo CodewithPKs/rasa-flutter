@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
-import 'package:rasa/core/l10n/strings/shell_strings.dart';
 import 'package:rasa/core/theme/app_tokens.dart';
 import 'package:rasa/core/theme/app_tones.dart';
 import 'package:rasa/core/widgets/motion/press_scale.dart';
@@ -26,8 +25,7 @@ class AppNavBar extends StatelessWidget {
   static const double _side = 14;
   static const double _button = 62;
 
-  /// A place's icon, and its icon while open. The side bar shares them.
-  static (IconData, IconData) icons(ShellTab tab) => switch (tab) {
+  static (IconData, IconData) _icons(ShellTab tab) => switch (tab) {
     ShellTab.explore => (Icons.explore_outlined, Icons.explore_rounded),
     ShellTab.bookings => (
       Icons.confirmation_number_outlined,
@@ -44,20 +42,19 @@ class AppNavBar extends StatelessWidget {
     ShellTab.profile => (Icons.person_outline_rounded, Icons.person_rounded),
   };
 
-  /// A place's name. The side bar shares it.
-  static String label(ShellTab tab, ShellStrings words) => switch (tab) {
-    ShellTab.explore => words.explore,
-    ShellTab.bookings => words.bookings,
-    ShellTab.discover => words.discover,
-    ShellTab.messages => words.messages,
-    ShellTab.profile => words.profile,
-  };
-
   @override
   Widget build(BuildContext context) {
     final words = context.l10n.shell;
     final colors = Theme.of(context).colorScheme;
     final tones = AppTones.of(context);
+
+    String label(ShellTab tab) => switch (tab) {
+      ShellTab.explore => words.explore,
+      ShellTab.bookings => words.bookings,
+      ShellTab.discover => words.discover,
+      ShellTab.messages => words.messages,
+      ShellTab.profile => words.profile,
+    };
 
     void tap(ShellTab tab) {
       if (tab != current) HapticFeedback.selectionClick();
@@ -113,8 +110,8 @@ class AppNavBar extends StatelessWidget {
                           Expanded(
                             child: _Place(
                               key: Key('nav_${tab.name}'),
-                              label: label(tab, words),
-                              icons: icons(tab),
+                              label: label(tab),
+                              icons: _icons(tab),
                               on: tab == current,
                               middle: tab == ShellTab.discover,
                               height: tab == ShellTab.discover

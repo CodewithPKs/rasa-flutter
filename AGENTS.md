@@ -7,10 +7,6 @@ inside the code (the Dart package, the Android namespace `com.rasa.rasa`,
 The app's ID on phones and Google Play is `com.relaxxify.app`. It can never
 change once the app is on Play.
 
-**The same code is also the website**, https://jiifto.in/rasa/ (Flutter web).
-What the website leaves to the phone app, and how it looks on a big screen,
-is in [section 24](#24-the-website). Every change must keep working there.
-
 This app follows the **standard architecture**, the one shared by every
 Katyayani Flutter app: the same folders, the same class and file names, the
 same services and the same UI kit. Someone who knows one of these apps can
@@ -353,8 +349,8 @@ second client.
 
 - Every configuration value comes from `.env` through a typed getter on
   `Env` (`lib/core/config/env.dart`), which throws if the value is missing.
-  An optional one (`LEGAL_URL`, `APP_DOWNLOAD_URL`, the `FIREBASE_…` keys) is
-  null and its feature stays off.
+  An optional one (`LEGAL_URL`, the `FIREBASE_…` keys) is null and its feature
+  stays off.
   To add a key: add it to `.env`, add it with a placeholder to
   `.env.example`, add a getter on `Env`.
 - Never hardcode URLs, keys or IDs in Dart code.
@@ -457,8 +453,7 @@ second client.
   `ThemeExtension` registered on both themes; read them with
   `AppTones.of(context).success`.
 - **Tokens:** spacing, radius and motion come from `AppSpace`, `AppRadius` and
-  `AppMotion` (`app_tokens.dart`); the website's widths on a big screen from
-  `AppLayout`. Page margin `AppSpace.page`; a tab's content
+  `AppMotion` (`app_tokens.dart`). Page margin `AppSpace.page`; a tab's content
   ends with `AppSpace.tabBottom`. Wrap durations in `AppMotion.of(context, …)`.
 - **Gradients:** `art.fire` (red into magenta: the main button, like, the open
   tab or chosen chip, ticket stubs, small icon tiles, my chat bubbles, the Plus
@@ -748,7 +743,7 @@ a feature widget and stays in the feature.
 | `AppCard` | `app_card.dart` | A rounded surface grouping one block of a page | `child`, `padding`, `title`, `icon`, `trailing`, `onHeaderTap`, `headerKey`, `accent`, `onTap`; `AppCard.divider(context)` |
 | `ReloadWidget` | `reload_widget.dart` | Centred error message with a retry button, for `status == failure` | `errorMessage`, `onReload`, `color`; its button is a refresh icon whose tooltip is "Retry" in the app language |
 | `ProgressIndecator` | `progress_indecator.dart` | Spinner for a pane with no skeleton | `color`, `strokeWidth` |
-| `AppInfoSheet` | `sheets/app_info_sheet.dart` | A message the user acknowledges (section 22) | `title`, `message`, `tone`, `icon`, `actionLabel`, `extra` (shown under the message, e.g. a QR code); `show` → `bool` |
+| `AppInfoSheet` | `sheets/app_info_sheet.dart` | A message the user acknowledges (section 22) | `title`, `message`, `tone`, `icon`, `actionLabel`; `show` → `bool` |
 | `AppPickerSheet` | `sheets/app_picker_sheet.dart` | A bottom sheet to choose something | `title`, `icon`, `child`, `footer`; `show<T>` |
 | `OptionTile` | `sheets/option_tile.dart` | One row of a pick-one list | `label`, `selected`, `onTap`, `icon`, `subtitle` |
 | `AppNetworkImage` | `app_network_image.dart` | Every image from a URL (section 19) | `url`, `placeholderIcon`, `placeholder`, `fit`, `alignment`, `width`, `height` |
@@ -782,18 +777,6 @@ a feature widget and stays in the feature.
 | `AppSkeleton` | `app_skeleton.dart` | Wraps a page's real widgets as a loading skeleton in theme colours; still under reduced motion | `child` |
 | `AppErrorFallback` | `app_error_fallback.dart` | Shown (release builds only) by `ErrorWidget.builder` in place of a widget that failed to build; never placed by hand | none |
 | `SecureScreen` | `secure_screen.dart` | Wrap a screen that shows other people's photos (Discover, chats, Nearby); blocks screenshots and recording while it is visible | `child`, `active` (for a tab that stays mounted), `guard` |
-
-### The website — `lib/core/widgets/web/`
-
-| Component | File | Use it for | Options |
-|---|---|---|---|
-| `AppOnly` | `app_only.dart` | What the website leaves to the phone app: `spa`, `stays`, `dating`, `chats`, `verification`, `payment`, `contacts`, each with its words and icon | `words(WebStrings)`, `icon` |
-| `AppOnlyPanel` | `app_only.dart` | Says a feature lives in the app, with a photo or drawing, and "Get the app" (a button on a phone, the QR code on a big screen); never wider than 480; put it in a scroll view | `feature`, `padding` |
-| `AppOnlyPage` | `app_only.dart` | The page the website opens in place of an app-only page | `feature` |
-| `showAppOnlySheet` | `app_only.dart` | An action the website leaves to the app (paying, reading contacts) | `context`, `feature` |
-| `GetAppQr` | `get_app_card.dart` | The QR code of the app's download, with "Scan with your phone camera"; nothing without `APP_DOWNLOAD_URL` | `size`, `captionColor` |
-| `GetAppCard` | `get_app_card.dart` | A wine card about the app with its QR code, beside the website's column | none |
-| `WebGateFrame` | `web_gate_frame.dart` | The welcome screens (sign-in, location) on a big screen: the screen at a phone's width beside a wine welcome panel | `child` |
 
 ### Form inputs
 Every input goes through `UniversalFormField` (section 13). A chat box that
@@ -881,8 +864,6 @@ PrimaryButton(label: context.l10n.common.retry, onPressed: _retry)
   code, and the widget turns it into words. A server message
   (`failure.message`) is shown as it is unless the feature maps its error
   code to an entry.
-- The website's own words (what lives in the app, "Get the app") are in
-  `context.l10n.web`.
 - `context.l10n` works anywhere under `App`: pages, sheets and dialogs.
   Outside the widget tree, e.g. a test finder, use
   `AppStrings.english.<feature>.<entry>`. Widget tests run in English unless
@@ -912,54 +893,3 @@ cheeky — Gen-Z. One emoji per line at most, and not on every line.
   OTP and sign-in, and any error the user must act on.
 - Don't assume the user's gender in Hinglish ("tum kamaal ho", "tumne sahi
   kiya"; not "achhi ho" / "ache ho").
-
----
-
-## 24. The website
-
-The app is also built for browsers (`flutter build web`, in the same CI run as
-the APK) and served by the API server at https://jiifto.in/rasa/. The server
-repo's `scripts/deploy-web.sh` puts a release's `relaxxify-web.tar.gz` there.
-
-- **Where am I?** `context.inBrowser` and `context.wideWeb` (`WebScope`,
-  `lib/core/web/web_scope.dart`, placed by `App`). Widgets never read `kIsWeb`:
-  tests can't change it. Start-up and services may (`bootstrap`, Firebase, the
-  location data source).
-- **What lives only in the phone app** is the `AppOnly` list: spa pages and
-  booking, stays (pages, trips, hosting), Discover, people's profiles and
-  Nearby, matches and chats (other people's photos, which only the app keeps
-  from screenshots), the selfie and ID check, every payment (tickets, Plus,
-  the organiser pass) and hiding from contacts. On the website:
-  - a page of such a feature starts its `build` with
-    `if (context.inBrowser) return const AppOnlyPage(feature: AppOnly.x);`,
-    so every way in is covered and nothing loads;
-  - a tab shows `AppOnlyPanel` (Discover; Messages keeps the way in to Dost);
-  - an action opens `showAppOnlySheet`. A payment is stopped at its button,
-    before the bloc's event: the bloc reserves the seat or slot on the server
-    before it asks for money.
-  A new feature that pays, uses the camera, the contacts or other people's
-  photos joins this list.
-- **Everything else works in a browser:** Explore (spa and stay lists
-  included, their pages ask for the app), events and their pages, Dost,
-  bookings, notifications, saved places, the profile and its photos, safety,
-  settings, deleting the account, and the organiser's door check-in.
-- **"Get the app"** leads to `APP_DOWNLOAD_URL`, the server's `/get` link,
-  which sends Android to the app's download (APK now, Google Play later: change
-  the server's `APP_DOWNLOAD_URL`, not the app) and an iPhone to a page about
-  it. `AppAssets.getAppQr` encodes https://jiifto.in/rasa/get: draw it again if
-  the website moves.
-- **Layout:** below `AppLayout.wide` (760) the website looks exactly like the
-  phone app. From there `HomeShell` has a side bar (`ShellSideNav`; with words
-  from `AppLayout.desktop`), the tabs lie in a column `AppLayout.column` (640)
-  wide, and a page opened from a tab opens **inside the column** (the shell's
-  own `Navigator`), so the side bar stays. Pages see the column's width in
-  `MediaQuery`. From `AppLayout.aside` the `GetAppCard` sits on the right. The
-  welcome screens use `WebGateFrame`. A mouse drags rows sideways like a finger.
-- **Back:** the browser keeps one history entry and its Back closes the open
-  page, then the open tab, then leaves (`core/router/web_history.dart`).
-- **Off in a browser:** Firebase (push, usage statistics: its keys are the
-  Android app's), the screenshot block, the phone's contacts.
-- **Check a page on a big screen too:** put `WebScope(inBrowser: true, …)`
-  above `MaterialApp` and use `usePhone(tester, width: 1440, height: 900,
-  ratio: 1)`; see `test/features/shell/home_shell_test.dart`.
-

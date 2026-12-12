@@ -10,8 +10,6 @@ import 'package:rasa/core/widgets/page_header.dart';
 import 'package:rasa/core/widgets/reload_widget.dart';
 import 'package:rasa/core/widgets/sticky_action_bar.dart';
 import 'package:rasa/features/saved/presentation/bloc/saved_bloc.dart';
-import 'package:rasa/core/web/web_scope.dart';
-import 'package:rasa/core/widgets/web/app_only.dart';
 
 import '../../domain/entities/spa.dart';
 import '../../domain/entities/spa_detail.dart';
@@ -40,8 +38,6 @@ class SpaDetailPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The website leaves this to the phone app.
-    if (context.inBrowser) return const AppOnlyPage(feature: AppOnly.spa);
     return RepositoryProvider<ExternalActions>(
       create: (_) => sl(),
       child: BlocProvider(

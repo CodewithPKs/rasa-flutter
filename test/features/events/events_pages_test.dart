@@ -8,7 +8,6 @@ import 'package:rasa/core/l10n/app_strings.dart';
 import 'package:rasa/core/l10n/app_strings_scope.dart';
 import 'package:rasa/core/services/payments/payment_gateway.dart';
 import 'package:rasa/core/theme/app_theme.dart';
-import 'package:rasa/core/web/web_scope.dart';
 import 'package:rasa/features/auth/domain/usecases/request_otp.dart';
 import 'package:rasa/features/auth/domain/usecases/restore_session.dart';
 import 'package:rasa/features/auth/domain/usecases/sign_out.dart';
@@ -189,25 +188,21 @@ void main() {
     Widget page, {
     AppStrings? strings,
     double height = 844,
-    bool inBrowser = false,
   }) async {
     usePhone(tester, height: height);
     await tester.pumpWidget(
-      WebScope(
-        inBrowser: inBrowser,
-        child: MaterialApp(
-          theme: AppTheme.dark,
-          builder: strings == null
-              ? null
-              : (context, child) =>
-                    AppStringsScope(strings: strings, child: child!),
-          home: MultiBlocProvider(
-            providers: [
-              BlocProvider.value(value: location),
-              BlocProvider.value(value: auth),
-            ],
-            child: Scaffold(body: page),
-          ),
+      MaterialApp(
+        theme: AppTheme.dark,
+        builder: strings == null
+            ? null
+            : (context, child) =>
+                  AppStringsScope(strings: strings, child: child!),
+        home: MultiBlocProvider(
+          providers: [
+            BlocProvider.value(value: location),
+            BlocProvider.value(value: auth),
+          ],
+          child: Scaffold(body: page),
         ),
       ),
     );
@@ -292,17 +287,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 50));
       expect(gateway.lastCheckout.description, 'Relaxxify event ticket EV-9');
       expect(find.text(en.ticketBooked), findsOneWidget);
-    });
-
-    testWidgets('the website sends the ticket payment to the app', (
-      tester,
-    ) async {
-      await pump(tester, const EventDetailPage(eventId: 'e1'), inBrowser: true);
-      await tester.tap(find.text(AppStrings.english.events.book));
-      await tester.pump();
-      await tester.pump(const Duration(milliseconds: 500));
-      expect(find.text(AppStrings.english.web.paymentTitle), findsOneWidget);
-      expect(gateway.checkouts, isEmpty);
     });
 
     testWidgets('the event page in Hinglish, and a failed payment', (

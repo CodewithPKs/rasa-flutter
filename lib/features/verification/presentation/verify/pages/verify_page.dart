@@ -12,8 +12,6 @@ import 'package:rasa/core/widgets/buttons/secondary_button.dart';
 import 'package:rasa/core/widgets/page_header.dart';
 import 'package:rasa/core/widgets/reload_widget.dart';
 import 'package:rasa/core/widgets/sticky_action_bar.dart';
-import 'package:rasa/core/web/web_scope.dart';
-import 'package:rasa/core/widgets/web/app_only.dart';
 
 import '../../../domain/entities/verification_entities.dart';
 import '../../utils/verification_failure_message.dart';
@@ -30,10 +28,6 @@ class VerifyPage extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // The website leaves this to the phone app.
-    if (context.inBrowser) {
-      return const AppOnlyPage(feature: AppOnly.verification);
-    }
     return BlocProvider(
       create: (_) => sl<VerifyBloc>()..add(const VerifyOpened()),
       child: const _VerifyView(),

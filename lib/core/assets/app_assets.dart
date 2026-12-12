@@ -7,8 +7,4 @@ abstract final class AppAssets {
   static const String staysPhoto = 'assets/images/stays.jpg';
   static const String duskPhoto = 'assets/images/dusk.jpg';
   static const String rooftopPhoto = 'assets/images/rooftop.jpg';
-
-  /// A QR code of https://jiifto.in/rasa/get, the server's link to the app's
-  /// download (`APP_DOWNLOAD_URL`). Draw it again if the website moves.
-  static const String getAppQr = 'assets/images/get_app_qr.png';
 }

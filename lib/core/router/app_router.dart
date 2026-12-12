@@ -3,7 +3,6 @@ import 'dart:async';
 import 'package:flutter/widgets.dart';
 import 'package:go_router/go_router.dart';
 import 'package:rasa/core/theme/app_tokens.dart';
-import 'package:rasa/core/widgets/web/web_gate_frame.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rasa/features/auth/presentation/login/pages/login_page.dart';
 import 'package:rasa/features/location/presentation/bloc/location_bloc.dart';
@@ -63,14 +62,13 @@ class AppRouter {
       GoRoute(
         path: AppRoute.login.path,
         name: AppRoute.login.name,
-        pageBuilder: (_, state) =>
-            _fadeIn(state, const WebGateFrame(child: LoginPage())),
+        pageBuilder: (_, state) => _fadeIn(state, const LoginPage()),
       ),
       GoRoute(
         path: AppRoute.locationOnboarding.path,
         name: AppRoute.locationOnboarding.name,
         pageBuilder: (_, state) =>
-            _fadeIn(state, const WebGateFrame(child: LocationOnboardingPage())),
+            _fadeIn(state, const LocationOnboardingPage()),
       ),
       GoRoute(
         path: AppRoute.home.path,

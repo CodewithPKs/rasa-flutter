@@ -10,8 +10,6 @@ import 'package:rasa/core/widgets/sticky_action_bar.dart';
 import 'package:rasa/features/auth/presentation/bloc/auth_bloc.dart';
 import 'package:rasa/features/payments/presentation/utils/payment_failure_message.dart';
 import 'package:skeletonizer/skeletonizer.dart';
-import 'package:rasa/core/web/web_scope.dart';
-import 'package:rasa/core/widgets/web/app_only.dart';
 
 import '../../domain/entities/plus_entities.dart';
 import '../bloc/plus_bloc.dart';
@@ -157,9 +155,6 @@ class PlusPage extends StatelessWidget {
               isLoading: s.subscribing,
               onPressed: s.active
                   ? null
-                  // The website leaves payments to the phone app.
-                  : context.inBrowser
-                  ? () => showAppOnlySheet(context, AppOnly.payment)
                   : () => context.read<PlusBloc>().add(
                       PlusSubscribePressed(
                         contact: contact == null ? null : '+$contact',

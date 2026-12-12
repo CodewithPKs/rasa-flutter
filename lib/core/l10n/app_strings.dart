@@ -21,7 +21,6 @@ import 'strings/shell_strings.dart';
 import 'strings/spa_strings.dart';
 import 'strings/stays_strings.dart';
 import 'strings/verification_strings.dart';
-import 'strings/web_strings.dart';
 
 /// Every word the app shows, in one [language], grouped by feature. Read it
 /// with `context.l10n` (from `app_strings_scope.dart`); outside the widget
@@ -49,8 +48,7 @@ class AppStrings {
       shell = ShellStrings(language),
       spa = SpaStrings(language),
       stays = StaysStrings(language),
-      verification = VerificationStrings(language),
-      web = WebStrings(language);
+      verification = VerificationStrings(language);
 
   final AppLanguage language;
 
@@ -80,9 +78,6 @@ class AppStrings {
   final SpaStrings spa;
   final StaysStrings stays;
   final VerificationStrings verification;
-
-  /// Words only the website shows.
-  final WebStrings web;
 
   static final AppStrings english = AppStrings._(AppLanguage.english);
   static final AppStrings hinglish = AppStrings._(AppLanguage.hinglish);

@@ -180,14 +180,10 @@ abstract final class AppTheme {
         color: colors.primary,
         linearTrackColor: colors.surfaceContainerHighest,
       ),
-      // Computers (the website) move like Android.
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {
           TargetPlatform.android: FadeForwardsPageTransitionsBuilder(),
           TargetPlatform.iOS: CupertinoPageTransitionsBuilder(),
-          TargetPlatform.windows: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.macOS: FadeForwardsPageTransitionsBuilder(),
-          TargetPlatform.linux: FadeForwardsPageTransitionsBuilder(),
         },
       ),
     );

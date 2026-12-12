@@ -11,8 +11,6 @@ import 'package:rasa/features/plus/presentation/pages/plus_page.dart';
 import 'package:rasa/features/safety/domain/entities/safety_entities.dart';
 import 'package:rasa/features/safety/presentation/safety_actions/widgets/safety_actions_sheet.dart';
 import 'package:skeletonizer/skeletonizer.dart';
-import 'package:rasa/core/web/web_scope.dart';
-import 'package:rasa/core/widgets/web/app_only.dart';
 
 import '../../domain/entities/dating_entities.dart';
 import '../bloc/discover_bloc.dart';
@@ -108,13 +106,6 @@ class _DiscoverPageState extends State<DiscoverPage> {
 
   @override
   Widget build(BuildContext context) {
-    // The website leaves swiping to the phone app.
-    if (context.inBrowser) {
-      return const SingleChildScrollView(
-        padding: EdgeInsets.only(bottom: AppSpace.tabBottom),
-        child: AppOnlyPanel(feature: AppOnly.dating),
-      );
-    }
     return MultiBlocListener(
       listeners: [
         BlocListener<DiscoverBloc, DiscoverState>(
